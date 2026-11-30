@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/http"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+
+	"rel/pkg/http"
 )
 
 type Environment string

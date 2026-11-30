@@ -14,9 +14,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/redis"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"rel/pkg/redis"
 )
 
 func setupTestRedis() *redis.Redis {

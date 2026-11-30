@@ -7,13 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
+
+	"rel/pkg/log"
 )
 
 var (

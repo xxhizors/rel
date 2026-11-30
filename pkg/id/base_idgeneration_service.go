@@ -1,6 +1,6 @@
 package id
 
-import "github.com/xxhizors/rel/pkg/lib"
+import "rel/pkg/lib"
 
 // IdType represents a type of ID that can be generated
 type IdType string

@@ -6,10 +6,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 // MultiTenantDBManager manages multiple database connections for multi-tenancy

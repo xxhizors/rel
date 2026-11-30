@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/xxhizors/rel/pkg/filter"
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/filter"
+	"rel/pkg/lib"
 )
 
 type OpaResult struct {

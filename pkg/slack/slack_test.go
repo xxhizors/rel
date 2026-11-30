@@ -13,9 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"rel/pkg/lib"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

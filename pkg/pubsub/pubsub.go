@@ -7,14 +7,15 @@ import (
 	"time"
 
 	"cloud.google.com/go/pubsub"
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/api/option"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 // PubSubAPI defines the subset of pubsub.Client methods used by the adapter

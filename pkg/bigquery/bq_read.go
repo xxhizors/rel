@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/http"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+
+	"rel/pkg/http"
 )
 
 // BqReaderConfig configures the BigQuery reader. It targets the same Giva API gateway as

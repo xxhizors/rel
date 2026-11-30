@@ -12,9 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/auth"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
+
+	"rel/pkg/auth"
 )
 
 // generateKeyPair creates an RSA key pair for testing JWT operations.

@@ -9,11 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/auth"
-	"github.com/xxhizors/rel/pkg/log"
 	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
+
+	"rel/pkg/auth"
+	"rel/pkg/log"
 )
 
 type KeycloakClient struct {

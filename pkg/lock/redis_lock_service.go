@@ -6,8 +6,8 @@ import (
 
 	"github.com/bsm/redislock"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/redis"
+	"rel/pkg/lib"
+	"rel/pkg/redis"
 )
 
 type RedisLock struct {

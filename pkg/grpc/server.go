@@ -8,14 +8,15 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
-	"github.com/xxhizors/rel/pkg/metrics"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
+
+	"rel/pkg/log"
+	"rel/pkg/metrics"
 )
 
 type GRPCConfig struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/lib"
 )
 
 type BaseNotification interface {

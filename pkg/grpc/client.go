@@ -10,8 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
-	"github.com/xxhizors/rel/pkg/metrics"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -22,6 +20,9 @@ import (
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+
+	"rel/pkg/log"
+	"rel/pkg/metrics"
 )
 
 // Client represents a gRPC client with connection management

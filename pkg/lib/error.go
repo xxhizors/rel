@@ -4,8 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"go.uber.org/zap"
+
+	"rel/pkg/log"
 )
 
 type ErrorCode string

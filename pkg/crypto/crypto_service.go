@@ -17,7 +17,7 @@ import (
 	"hash"
 	"math/big"
 
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/lib"
 )
 
 type CryptoService struct{}

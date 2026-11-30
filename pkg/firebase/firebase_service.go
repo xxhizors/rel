@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/http"
+	"rel/pkg/http"
 )
 
 type BaseFirebaseService interface {

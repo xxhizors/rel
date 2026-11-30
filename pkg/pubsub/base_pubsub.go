@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/lib"
 )
 
 // PublishFuture is the completion handle for an asynchronous publish. The publish is

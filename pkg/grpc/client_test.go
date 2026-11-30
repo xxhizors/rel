@@ -4,10 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"go.uber.org/zap"
 
-	"github.com/xxhizors/rel/pkg/grpc"
+	"rel/pkg/log"
+
+	"rel/pkg/grpc"
 )
 
 // ExampleNewClient demonstrates how to create a new gRPC client

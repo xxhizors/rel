@@ -7,8 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
 	"github.com/stretchr/testify/assert"
+
+	"rel/pkg/lib"
 )
 
 type TestDoc struct {

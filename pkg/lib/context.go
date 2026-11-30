@@ -5,10 +5,11 @@ import (
 	"errors"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/grpc"
-	"github.com/xxhizors/rel/pkg/lib/common"
-	"github.com/xxhizors/rel/pkg/log"
-	"github.com/xxhizors/rel/pkg/metrics"
+
+	"rel/pkg/grpc"
+	"rel/pkg/lib/common"
+	"rel/pkg/log"
+	"rel/pkg/metrics"
 )
 
 type CustomContext struct {

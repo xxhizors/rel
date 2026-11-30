@@ -8,11 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/http"
-	"github.com/xxhizors/rel/pkg/lib"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+
+	"rel/pkg/http"
+	"rel/pkg/lib"
 )
 
 var tracer = otel.Tracer("notification")

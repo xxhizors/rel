@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	sqsPkg "github.com/xxhizors/rel/pkg/sqs"
 	"github.com/stretchr/testify/assert"
+
+	"rel/pkg/lib"
+	sqsPkg "rel/pkg/sqs"
 )
 
 // TestMessage represents a test message structure

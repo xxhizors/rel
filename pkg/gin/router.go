@@ -6,8 +6,8 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"github.com/xxhizors/rel/pkg/log"
-	"github.com/xxhizors/rel/pkg/metrics"
+	"rel/pkg/log"
+	"rel/pkg/metrics"
 )
 
 func NewRouter() *gin.Engine {

@@ -7,14 +7,15 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
 	"github.com/opensearch-project/opensearch-go/v2"
 	"github.com/opensearch-project/opensearch-go/v2/opensearchapi"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 // OpenSearch implements the BaseOpenSearch interface

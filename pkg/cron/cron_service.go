@@ -6,13 +6,14 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
-	"github.com/xxhizors/rel/pkg/redis"
 	redislock "github.com/go-co-op/gocron-redis-lock/v2"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
+	"rel/pkg/redis"
 )
 
 // CronService implements BaseCronService using gocron/v2

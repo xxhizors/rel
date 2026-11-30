@@ -11,8 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"go.uber.org/zap"
+
+	"rel/pkg/log"
 )
 
 // AdminClient provides minimal Keycloak Admin REST operations needed by the app.

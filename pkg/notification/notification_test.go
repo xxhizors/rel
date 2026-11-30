@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
-	givahttp "github.com/xxhizors/rel/pkg/http"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	givahttp "rel/pkg/http"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

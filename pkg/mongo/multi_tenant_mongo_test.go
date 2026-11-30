@@ -11,10 +11,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 type MultiTenantTestConfig struct {

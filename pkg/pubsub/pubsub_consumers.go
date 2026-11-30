@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 // PubSubConsumerConfig configures a single Pub/Sub consumer

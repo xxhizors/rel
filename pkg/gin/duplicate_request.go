@@ -14,8 +14,9 @@ import (
 	"context"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/log"
-	"github.com/xxhizors/rel/pkg/redis"
+
+	"rel/pkg/log"
+	"rel/pkg/redis"
 )
 
 // DuplicateRequestConfig holds configuration for duplicate request detection

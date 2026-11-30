@@ -11,10 +11,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"github.com/stretchr/testify/assert"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
+
+	"rel/pkg/log"
 )
 
 type TestDocument struct {

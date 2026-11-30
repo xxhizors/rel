@@ -8,8 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"go.uber.org/zap"
+
+	"rel/pkg/log"
 )
 
 var (

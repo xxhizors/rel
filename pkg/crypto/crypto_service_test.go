@@ -7,9 +7,10 @@ import (
 	"crypto/x509"
 	"testing"
 
-	"github.com/xxhizors/rel/pkg/lib"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"rel/pkg/lib"
 )
 
 func testCBCIV() []byte {

@@ -16,9 +16,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/xxhizors/rel/pkg/log"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+
+	"rel/pkg/log"
 )
 
 type S3Service struct {

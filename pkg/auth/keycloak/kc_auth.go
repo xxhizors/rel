@@ -1,8 +1,8 @@
 package keycloak
 
 import (
-	"github.com/xxhizors/rel/pkg/auth"
-	"github.com/xxhizors/rel/pkg/auth/opa"
+	"rel/pkg/auth"
+	"rel/pkg/auth/opa"
 )
 
 type KCJWTAuth struct {

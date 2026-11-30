@@ -8,11 +8,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"github.com/redis/go-redis/v9"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+
+	"rel/pkg/log"
 )
 
 var (

@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 // SQSMessageHandler defines the interface for handling SQS messages.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/lib"
 )
 
 // MultiTenantSQS wraps SQS to provide multi-tenant support by automatically

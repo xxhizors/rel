@@ -6,9 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
 	"gorm.io/gorm"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 // MultiTenantDBManager manages multiple PostgreSQL connections for multi-tenancy.

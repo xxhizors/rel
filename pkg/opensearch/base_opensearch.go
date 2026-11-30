@@ -3,7 +3,7 @@ package opensearch
 import (
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/lib"
 )
 
 // BaseOpenSearch defines the interface for OpenSearch operations

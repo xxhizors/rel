@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/log"
 	"go.uber.org/zap"
 
+	"rel/pkg/log"
+
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/auth"
-	"github.com/xxhizors/rel/pkg/filter"
+
+	"rel/pkg/auth"
+	"rel/pkg/filter"
 )
 
 type OpaClient struct {

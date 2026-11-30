@@ -1,7 +1,7 @@
 package crypto
 
 import (
-	"github.com/xxhizors/rel/pkg/lib"
+	"rel/pkg/lib"
 )
 
 type EncryptionAlgorithm string

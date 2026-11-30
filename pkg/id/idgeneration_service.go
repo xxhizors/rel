@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/mongo"
+	"rel/pkg/lib"
+	"rel/pkg/mongo"
 )
 
 const (

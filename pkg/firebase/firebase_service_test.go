@@ -9,8 +9,9 @@ import (
 	"testing"
 	"time"
 
-	httppkg "github.com/xxhizors/rel/pkg/http"
 	"github.com/stretchr/testify/assert"
+
+	httppkg "rel/pkg/http"
 )
 
 func TestNewFirebaseService(t *testing.T) {

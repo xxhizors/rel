@@ -6,10 +6,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/metrics"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
+
+	"rel/pkg/metrics"
 )
 
 type LogMiddleware struct {

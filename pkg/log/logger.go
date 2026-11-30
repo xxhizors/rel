@@ -3,9 +3,10 @@ package log
 import (
 	"context"
 
-	"github.com/xxhizors/rel/pkg/lib/common"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
+
+	"rel/pkg/lib/common"
 )
 
 var logger *zap.Logger

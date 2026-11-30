@@ -7,8 +7,9 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/log"
+
+	"rel/pkg/lib"
+	"rel/pkg/log"
 )
 
 const (

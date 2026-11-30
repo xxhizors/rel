@@ -1,4 +1,4 @@
-module github.com/xxhizors/rel
+module rel
 
 go 1.24.0
 

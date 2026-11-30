@@ -5,8 +5,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/mongo"
+
+	"rel/pkg/lib"
+	"rel/pkg/mongo"
 )
 
 // TenantMiddlewareConfig configures the tenant middleware behavior

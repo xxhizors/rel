@@ -10,9 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xxhizors/rel/pkg/lib"
-	"github.com/xxhizors/rel/pkg/redis"
 	"github.com/stretchr/testify/assert"
+
+	"rel/pkg/lib"
+	"rel/pkg/redis"
 )
 
 func setupTestRedisLock() *RedisLockService {
