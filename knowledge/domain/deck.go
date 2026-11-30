@@ -73,6 +73,7 @@ type DeckVersion struct {
 	DeckID      string        `json:"deckId" bson:"deckId"`
 	Version     int           `json:"version" bson:"version"`
 	Status      VersionStatus `json:"status" bson:"status"`
+	ContentHash string        `json:"contentHash,omitempty" bson:"contentHash,omitempty"`
 	Title       string        `json:"title" bson:"title"`
 	Cards       []CardRef     `json:"cards" bson:"cards"`
 	Tags        []string      `json:"tags" bson:"tags"`
@@ -103,6 +104,9 @@ func (v DeckVersion) Validate() error {
 	}
 	if !v.Status.IsValid() {
 		return fmt.Errorf("deck %s v%d: unknown status %q", v.DeckID, v.Version, v.Status)
+	}
+	if v.Status != StatusDraft && v.ContentHash == "" {
+		return fmt.Errorf("deck %s v%d: a %s version needs a content hash", v.DeckID, v.Version, v.Status)
 	}
 	if strings.TrimSpace(v.Title) == "" {
 		return fmt.Errorf("deck %s v%d: title is required", v.DeckID, v.Version)
