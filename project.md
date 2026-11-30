@@ -69,7 +69,12 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 - **No single-card decks.** A deck must be a meaningful, standalone sitting.
 - **No core medium.** Text is not required; each card uses whatever media best convey its idea.
 - **Sizes are targets, not limits.** Card (1–2 min) and deck (10–15 min) sizes are starting points, tuned for everyone using learner data such as time on card and where learners drop off.
-- **Closure** _(proposed)_. If a card in a deck requires a card outside it, either the deck includes that card, or the deck has a `requires` deck relation to a deck that does.
+- **Decks pin card versions.** A deck version points to the exact card versions it was reviewed with. When a card gets a new version, the deck author is notified and can publish a new deck version.
+- **Learners stay on the version they started.** An in-progress deck stays on its started version until finished; new starts and re-reads get the latest version.
+- **Deck relations are authored.** Authors set them; the system validates them against card relations.
+- **Closure is a warning, not a block.** If a card in a deck requires a card that is neither in the deck nor in a `requires`-related deck, the author is warned.
+- **A deck is complete when the learner presses Finish deck.** Which cards were completed is recorded either way.
+- **Non-text media items carry a text equivalent.** Every image, audio, video or interactive item has a required short transcript, caption or alt text. Text is still not required as content.
 
 ### Parked
 
@@ -78,13 +83,10 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 
 ### Under discussion
 
-- **Version pinning.** Does a deck version point to specific card versions (pinned), or always to the latest version of each card?
-- **Which version a learner sees.** Does a learner keep the deck version they started, or switch to the newest one on their next visit?
-- **Deck relations: authored or derived?** Can they be computed from the card relations that cross deck boundaries?
-- **Deck completion.** Is a deck complete when every card is complete, or when Finish deck is pressed?
+_Deferred until implementation; none of these change the core model._
+
 - **Track progress formula.** Decks completed / decks in track, or weighted by cards?
 - **Already-seen cards.** In deck B, should a card completed in deck A be marked "seen before" (and maybe used as a spaced-review moment)?
-- **Text equivalent for non-text media.** Should every non-text media item carry a short text equivalent (transcript, caption, alt text)? Without one, verification, search, AI drafting, accessibility and audio output all get harder.
 - **Hooks.** Should a deck open with a "why should I care" question, or is that dropped?
 - **Review standard.** Cards have no fixed template, so a written review standard for cards and decks has to keep out padding, teasers and cliffhangers.
 - **Card ownership.** Who can edit a card that other authors' decks reuse?
@@ -220,6 +222,16 @@ Every creator platform drifts toward clickbait because creators optimise for wha
 ### Cold start: a tool first, the network later
 
 Expert creators already have long-form content that people don't finish. The way in is a tool: **"Turn your long-form content into completable decks."** AI splits the content into cards and drafts checks and relations; the creator edits and verifies. Creators get value on day one without needing an audience, and every deck they publish adds to the shared graph, so the network effect builds up as a side effect. Substack grew the same way: a useful tool first, the network later.
+
+---
+
+## Technical direction
+
+- **Domain-driven design (DDD) from day 1.** Bounded contexts follow the ubiquitous language above; each context owns its data.
+- **Modular monolith in a monorepo**, deployed as a single container for now. Contexts are split into services later.
+- **Go**, with **protobuf contracts from day 1**. Sync calls use gRPC; async domain events use SQS or Kafka.
+- **Datastore:** local files or a graph database, still to be decided.
+- Details live in [technical.md](technical.md).
 
 ---
 
