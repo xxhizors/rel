@@ -12,12 +12,12 @@ func TestMediaItemValidate(t *testing.T) {
 	}{
 		{"text with text", textItem(), false},
 		{"text without text", MediaItem{Type: MediaText, Text: "  "}, true},
-		{"image with uri and alt text", MediaItem{Type: MediaImage, URI: "s3://a.png", TextEquivalent: "a diagram"}, false},
-		{"image without text equivalent", MediaItem{Type: MediaImage, URI: "s3://a.png"}, true},
-		{"video without uri", MediaItem{Type: MediaVideo, TextEquivalent: "transcript"}, true},
-		{"audio with transcript", MediaItem{Type: MediaAudio, URI: "s3://a.mp3", TextEquivalent: "transcript"}, false},
-		{"interactive without text equivalent", MediaItem{Type: MediaInteractive, URI: "https://x"}, true},
-		{"unknown type", MediaItem{Type: "gif", URI: "s3://a.gif", TextEquivalent: "x"}, true},
+		{"image with uri and alt text", MediaItem{Type: MediaImage, AssetID: "a1", TextEquivalent: "a diagram"}, false},
+		{"image without text equivalent", MediaItem{Type: MediaImage, AssetID: "a1"}, true},
+		{"video without asset id", MediaItem{Type: MediaVideo, TextEquivalent: "transcript"}, true},
+		{"audio with transcript", MediaItem{Type: MediaAudio, AssetID: "a2", TextEquivalent: "transcript"}, false},
+		{"interactive without text equivalent", MediaItem{Type: MediaInteractive, AssetID: "a3"}, true},
+		{"unknown type", MediaItem{Type: "gif", AssetID: "a4", TextEquivalent: "x"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,8 +62,10 @@ func TestCardVersionValidate(t *testing.T) {
 		{"missing card id", func(v *CardVersion) { v.CardID = "" }, true},
 		{"version zero", func(v *CardVersion) { v.Version = 0 }, true},
 		{"unknown status", func(v *CardVersion) { v.Status = "archived" }, true},
+		{"in review without hash", func(v *CardVersion) { v.Status = StatusInReview }, true},
+		{"published with hash", func(v *CardVersion) { v.Status, v.ContentHash = StatusPublished, "sha256:x" }, false},
 		{"no media items", func(v *CardVersion) { v.MediaItems = nil }, true},
-		{"invalid media item", func(v *CardVersion) { v.MediaItems = append(v.MediaItems, MediaItem{Type: MediaImage, URI: "x"}) }, true},
+		{"invalid media item", func(v *CardVersion) { v.MediaItems = append(v.MediaItems, MediaItem{Type: MediaImage, AssetID: "x"}) }, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,6 +101,7 @@ func TestDeckVersionValidate(t *testing.T) {
 		{"invalid check", func(v *DeckVersion) { v.Checks[0].Answer = "" }, true},
 		{"duplicate check", func(v *DeckVersion) { v.Checks = append(v.Checks, v.Checks[0]) }, true},
 		{"unknown status", func(v *DeckVersion) { v.Status = "" }, true},
+		{"published without hash", func(v *DeckVersion) { v.Status = StatusPublished }, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -125,6 +128,7 @@ func TestTrackVersionValidate(t *testing.T) {
 		{"empty deck id", func(v *TrackVersion) { v.DeckIDs[0] = "" }, true},
 		{"duplicate deck", func(v *TrackVersion) { v.DeckIDs[1] = "d1" }, true},
 		{"missing title", func(v *TrackVersion) { v.Title = "" }, true},
+		{"in review without hash", func(v *TrackVersion) { v.Status = StatusInReview }, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -31,6 +31,7 @@ type TrackVersion struct {
 	TrackID     string        `json:"trackId" bson:"trackId"`
 	Version     int           `json:"version" bson:"version"`
 	Status      VersionStatus `json:"status" bson:"status"`
+	ContentHash string        `json:"contentHash,omitempty" bson:"contentHash,omitempty"`
 	Title       string        `json:"title" bson:"title"`
 	DeckIDs     []string      `json:"deckIds" bson:"deckIds"`
 	CreatedBy   string        `json:"createdBy" bson:"createdBy"`
@@ -49,6 +50,9 @@ func (v TrackVersion) Validate() error {
 	}
 	if !v.Status.IsValid() {
 		return fmt.Errorf("track %s v%d: unknown status %q", v.TrackID, v.Version, v.Status)
+	}
+	if v.Status != StatusDraft && v.ContentHash == "" {
+		return fmt.Errorf("track %s v%d: a %s version needs a content hash", v.TrackID, v.Version, v.Status)
 	}
 	if strings.TrimSpace(v.Title) == "" {
 		return fmt.Errorf("track %s v%d: title is required", v.TrackID, v.Version)

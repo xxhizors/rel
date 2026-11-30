@@ -28,6 +28,7 @@ type CardVersion struct {
 	CardID      string        `json:"cardId" bson:"cardId"`
 	Version     int           `json:"version" bson:"version"`
 	Status      VersionStatus `json:"status" bson:"status"`
+	ContentHash string        `json:"contentHash,omitempty" bson:"contentHash,omitempty"`
 	MediaItems  []MediaItem   `json:"mediaItems" bson:"mediaItems"`
 	Tags        []string      `json:"tags" bson:"tags"`
 	CreatedBy   string        `json:"createdBy" bson:"createdBy"`
@@ -51,6 +52,9 @@ func (v CardVersion) Validate() error {
 	}
 	if !v.Status.IsValid() {
 		return fmt.Errorf("card %s v%d: unknown status %q", v.CardID, v.Version, v.Status)
+	}
+	if v.Status != StatusDraft && v.ContentHash == "" {
+		return fmt.Errorf("card %s v%d: a %s version needs a content hash", v.CardID, v.Version, v.Status)
 	}
 	if len(v.MediaItems) == 0 {
 		return fmt.Errorf("card %s v%d: at least one media item is required", v.CardID, v.Version)
