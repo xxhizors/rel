@@ -15,20 +15,38 @@
 - **Sync: gRPC. Async: SQS or Kafka.** Queries and commands between modules use gRPC (in-process for now). Domain events go through a message broker (SQS or Kafka) once modules are split; an in-process event bus with the same interface is used until then.
 - **Storage per module.** Each module picks the store that fits its model (local files, graph database, or other). Not decided yet.
 
-### Module layout (draft)
+### Repository layout (draft)
+
+Every service and app is its own folder at the repo root. Every Go service folder has the same internal structure.
 
 ```
-/services/<service>/
-  domain/          aggregates, value objects, domain events (no framework or storage code)
-  application/     use cases (commands, queries), event handlers
-  infrastructure/  storage adapters, event bus adapter
-  api/             the service's public interface; the only thing other services may import
-/gateway/          BFF: HTTP routes for reader and creator apps, auth check, aggregation
-/contracts/        .proto definitions for service APIs and events
-/pkg/              shared Go libraries (logging, config, gRPC, broker adapters)
-/app/              composition root: wires all services and the gateway into one process and one container
-/web/              reader and creator web apps
+/go.work                      Go workspace tying all Go modules together
+/user/        go.mod (rel/user)       domain/ repository/ service/
+/knowledge/   go.mod (rel/knowledge)  domain/ repository/ service/
+/review/      go.mod (rel/review)     domain/ repository/ service/
+/learning/    go.mod (rel/learning)   domain/ repository/ service/
+/gateway/     go.mod (rel/gateway)    handler/ (BFF: HTTP routes, auth middleware, aggregation; no domain)
+/monolith/    go.mod (rel/monolith)   main.go: composition root that wires every service into one process
+/contracts/   go.mod (rel/contracts)  .proto definitions and generated code for service APIs and events
+/pkg/         go.mod (rel/pkg)        shared Go libraries (copied from go-commons)
+/dashboard/                   Next.js: creator and internal (review) dashboards
+/app/                         viewer app: mobile-first (stack below)
 ```
+
+**One Go module per folder from day 1.** A service can only import another service's exported packages through its module, and the boundary is visible in each `go.mod`. Only `monolith/` depends on every service.
+
+**Viewer app stack (proposed):** React web, mobile-first, installable as a PWA. One codebase for phone and desktop, no app-store releases, and it shares TypeScript types and schemas with the Next.js dashboard. Move to React Native (Expo) only if a native-only feature becomes essential.
+
+### Code conventions (from iroh)
+
+- **Layers:** handler → service → repository → domain. Domain does no I/O and imports nothing from other packages in the repo.
+- **Domain:** entities own their invariants via `Validate()` and pure functions that take values and return values. No helpers that mutate silently.
+- **No cross-service imports of internals.** A service's domain never imports another service's domain; it refers to other services' objects by ID only.
+- **Interfaces:** prefixed `Base…` (`BaseDeckRepository`, `BaseReviewService`), each with a pegomock `//go:generate` directive. Implementations named by technology (`File…`, `Postgres…`, `Mock…`).
+- **Context and errors:** every service and repository method takes `lib.CustomContext` and returns `lib.CustomError`.
+- **Wiring:** manual constructor injection in `main.go`.
+- **Tests:** table-driven `*_test.go` next to the code; mocks injected for service tests.
+- **Domain review gate:** domain changes are shown for review before they are written.
 
 ---
 
@@ -49,7 +67,7 @@ Five services. Each is one bounded context (except the gateway, which has no dom
 | Service | Owns | Domain type |
 |---|---|---|
 | **User** | Identity, login, roles (creator, viewer, reviewer), profiles | Generic |
-| **Knowledge** | Cards, media items, decks, tracks, tags, relations, deck relations, all versions (draft to published), traversal APIs | Core |
+| **Knowledge** | Cards, media items, decks, tracks, tags, relations (between cards or decks), all versions (draft to published), traversal APIs | Core |
 | **Review** | The verification workflow: submissions, reviewers, decisions, review standard, content audit trail | Core (the moat) |
 | **Learning** | Deck sessions, track progress, card completion, time on card, check attempts, recall, spaced checks | Core (outcomes) |
 | **Gateway** | One BFF with separate route groups for reader and creator apps; auth check; aggregation across services | No domain logic |
@@ -72,9 +90,9 @@ Aggregates:
 
 - **Card** — identity + list of **card versions**. A card version holds ordered media items and tags.
 - **Deck** — identity + list of **deck versions**. A deck version holds an ordered list of pinned card versions, tags and its checks.
-- **Track** — named, ordered list of decks.
-- **Relation** — card → card, typed (`requires`, `follows`, `updates / contradicts`).
-- **Deck relation** — deck → deck, authored.
+- **Track** — identity + list of **track versions**. A track version holds a title and an ordered list of deck ids (not pinned: each deck version is itself reviewed).
+- **Relation** — a directed link between two nodes (card or deck), read as "From <type> To", with optional data (`map[string]string`). Carries a status; reviewed with the submission that adds it.
+- **Relation type** — a closed enum with one table of rules per type: allowed endpoints, whether it orders reading, whether it must stay acyclic, allowed data keys. Graph checks read these rules instead of hard-coding types. First cut: `requires` (card→card, deck→deck; orders reading; acyclic), `follows`, `updates` (needs `reason`), `contradicts` (needs `reason`, optional `source`).
 - **Tag list** — the fixed, reviewed list of tags.
 
 **Version status:** `draft` → `in review` → `published`, or back to `draft` if rejected. Only Review's decision moves a version to `published`. Published versions are immutable.
@@ -86,7 +104,7 @@ Invariants:
 - A deck version pins card versions, never "latest".
 - Readers only ever see published versions.
 - A deck's card order respects `requires` (hard rule); closure gaps produce warnings (soft rule).
-- Each step in a track is a deck relation.
+- Each step in a track follows a deck → deck relation that orders reading.
 - No `requires` cycles.
 
 Traversal APIs: prerequisites of a card or deck, "builds on" / "leads to", next deck in a track, cards and decks by tag.
@@ -109,7 +127,7 @@ Rules:
 
 - Only a user with the **reviewer** role can approve or reject a submission.
 - At least one reviewer exists at all times.
-- **Proposed:** an author cannot approve their own submission.
+- **Self-approval is allowed.** A reviewer may approve their own submission; the decision is recorded as self-approved in the audit trail.
 
 ### Learning
 
@@ -155,8 +173,7 @@ Invariants:
 
 ## Open technical questions
 
-- **Self-review.** If the only reviewer is also the author, should self-approval be allowed (and marked as self-approved), or blocked?
 - **Datastore per service.** Knowledge: local files (git) or a graph database. Learning: per-learner event data (relational fits). User and Review: small, relational.
 - **SQS or Kafka.** Which broker for domain events once services are split.
-- **Boundary enforcement.** Go `internal/` packages per service, plus an import lint rule so services only import each other's `api/`.
+- **Check format and recall grading.** Deferred. `Check` holds only a prompt and an answer for now.
 - **Phase 0 scope.** Which services are built first, how authoring happens, and which media are supported.

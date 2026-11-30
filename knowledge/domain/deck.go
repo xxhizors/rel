@@ -1,0 +1,134 @@
+package domain
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// MinDeckCards is the smallest number of cards in a deck: there are no
+// single-card decks.
+const MinDeckCards = 2
+
+// CardRef pins one exact card version.
+type CardRef struct {
+	CardID  string `json:"cardId" bson:"cardId"`
+	Version int    `json:"version" bson:"version"`
+}
+
+func (r CardRef) Validate() error {
+	if r.CardID == "" {
+		return errors.New("card ref: card id is required")
+	}
+	if r.Version < 1 {
+		return fmt.Errorf("card ref %s: must pin a version >= 1", r.CardID)
+	}
+	return nil
+}
+
+// Check is one recall question offered at the end of a deck. Its answer format
+// (and how recall is graded) is not decided yet, so it holds only a prompt and
+// an answer.
+type Check struct {
+	ID     string `json:"id" bson:"id"`
+	Prompt string `json:"prompt" bson:"prompt"`
+	Answer string `json:"answer" bson:"answer"`
+}
+
+func (c Check) Validate() error {
+	if c.ID == "" {
+		return errors.New("check: id is required")
+	}
+	if strings.TrimSpace(c.Prompt) == "" {
+		return fmt.Errorf("check %s: prompt is required", c.ID)
+	}
+	if strings.TrimSpace(c.Answer) == "" {
+		return fmt.Errorf("check %s: answer is required", c.ID)
+	}
+	return nil
+}
+
+// Deck is the identity of an ordered set of cards. Its content lives in deck
+// versions.
+type Deck struct {
+	ID        string `json:"id" bson:"id"`
+	AuthorID  string `json:"authorId" bson:"authorId"`
+	CreatedAt int64  `json:"createdAt" bson:"createdAt"`
+}
+
+func (d Deck) Validate() error {
+	if d.ID == "" {
+		return errors.New("deck: id is required")
+	}
+	if d.AuthorID == "" {
+		return fmt.Errorf("deck %s: author id is required", d.ID)
+	}
+	return nil
+}
+
+// DeckVersion is one snapshot of a deck: its title, its cards in reading order
+// (each pinned to an exact version), its tags and its checks. Versions start at
+// 1 and are immutable once published.
+type DeckVersion struct {
+	DeckID      string        `json:"deckId" bson:"deckId"`
+	Version     int           `json:"version" bson:"version"`
+	Status      VersionStatus `json:"status" bson:"status"`
+	Title       string        `json:"title" bson:"title"`
+	Cards       []CardRef     `json:"cards" bson:"cards"`
+	Tags        []string      `json:"tags" bson:"tags"`
+	Checks      []Check       `json:"checks" bson:"checks"`
+	CreatedBy   string        `json:"createdBy" bson:"createdBy"`
+	CreatedAt   int64         `json:"createdAt" bson:"createdAt"`
+	PublishedAt int64         `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+}
+
+// CardIDs returns the deck's card ids in reading order.
+func (v DeckVersion) CardIDs() []string {
+	ids := make([]string, len(v.Cards))
+	for i, c := range v.Cards {
+		ids[i] = c.CardID
+	}
+	return ids
+}
+
+// Validate checks the version's own invariants. Card order against requires
+// relations is checked separately with ValidateDeckOrder; tags with
+// ValidateTags.
+func (v DeckVersion) Validate() error {
+	if v.DeckID == "" {
+		return errors.New("deck version: deck id is required")
+	}
+	if v.Version < 1 {
+		return fmt.Errorf("deck %s: version must be >= 1", v.DeckID)
+	}
+	if !v.Status.IsValid() {
+		return fmt.Errorf("deck %s v%d: unknown status %q", v.DeckID, v.Version, v.Status)
+	}
+	if strings.TrimSpace(v.Title) == "" {
+		return fmt.Errorf("deck %s v%d: title is required", v.DeckID, v.Version)
+	}
+	if len(v.Cards) < MinDeckCards {
+		return fmt.Errorf("deck %s v%d: needs at least %d cards, has %d", v.DeckID, v.Version, MinDeckCards, len(v.Cards))
+	}
+	seenCards := make(map[string]bool, len(v.Cards))
+	for _, c := range v.Cards {
+		if err := c.Validate(); err != nil {
+			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
+		}
+		if seenCards[c.CardID] {
+			return fmt.Errorf("deck %s v%d: card %s appears more than once", v.DeckID, v.Version, c.CardID)
+		}
+		seenCards[c.CardID] = true
+	}
+	seenChecks := make(map[string]bool, len(v.Checks))
+	for _, ch := range v.Checks {
+		if err := ch.Validate(); err != nil {
+			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
+		}
+		if seenChecks[ch.ID] {
+			return fmt.Errorf("deck %s v%d: check %s appears more than once", v.DeckID, v.Version, ch.ID)
+		}
+		seenChecks[ch.ID] = true
+	}
+	return nil
+}
