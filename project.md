@@ -68,7 +68,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 - **Progress is per deck, per learner.** Card reuse does not carry progress between decks.
 - **Completion ≠ recall.** Moving forward completes a card (drives progress bars); only a passed check counts as recall (drives outcomes and pay). Keeps progress free of quizzes while outcomes stay measurable.
 - **Checks live at the end of a deck.** Cards contain no checks; checks are offered at Finish deck and again days later, always optional.
-- **No single-card decks.** A deck must be a meaningful, standalone sitting.
+- **Single-card decks are allowed.** Deck size (10–15 minutes) is a target, not a minimum.
 - **No core medium.** Text is not required; each card uses whatever media best convey its idea.
 - **Sizes are targets, not limits.** Card (1–2 min) and deck (10–15 min) sizes are starting points, tuned for everyone using learner data such as time on card and where learners drop off.
 - **Decks pin card versions.** A deck version points to the exact card versions it was reviewed with. When a card gets a new version, the deck author is notified and can publish a new deck version.
