@@ -166,6 +166,83 @@ Invariants:
 
 ---
 
+## Knowledge service design
+
+### Storage: three stores, one source of truth
+
+| Store | Role | Holds |
+|---|---|---|
+| **MongoDB** | **Source of truth** | Everything: cards, card versions, decks, deck versions, tracks, track versions, relations, tags, media assets (metadata). |
+| **S3** (SeaweedFS locally) | Heavy media files | `assets/{assetId}`. Immutable: a new file is a new asset, so assets are reused safely across versions. |
+| **Neo4j** | **Projection** for traversal, listing and rule checks | A copy of only the fields it needs. Can always be rebuilt from MongoDB. |
+
+- **Writes go to MongoDB only**, in a transaction when several documents change (Submit, ApplyDecision).
+- **A projector** follows MongoDB change streams and upserts the matching nodes and relationships in Neo4j. Every upsert is idempotent, so replays are safe.
+- **Rebuild** replays every MongoDB document into an empty Neo4j. This is also how we would move to another graph database.
+- **Reads:** traversal, lists and "which decks pin this card version" come from Neo4j. Full version details come from MongoDB. Published versions never change, so they can be cached (HTTP cache or CDN) in front of the API.
+- **Content hash:** each card and deck version stores a SHA-256 of its content (including each referenced asset's hash). Review records the hash it approved, so what was verified is provably what learners see.
+
+### MongoDB collections
+
+`cards`, `card_versions`, `decks`, `deck_versions`, `tracks`, `track_versions`, `relations`, `tags`, `media_assets`. Version collections are keyed by (id, version). Published versions are never modified except for status fields set at publish time.
+
+### Media assets
+
+- **MediaAsset**: id, type, S3 key, MIME type, size, SHA-256, uploaded by, created at. Immutable.
+- A card's media item references an asset by id and carries its own **text equivalent** (the same image may need different alt text in different cards).
+- Uploads go straight from the dashboard to S3 using a presigned URL; the knowledge service then records the asset.
+
+### Neo4j projection model
+
+```
+(:Card)──HAS_VERSION──▶(:CardVersion)──TAGGED──▶(:Tag)
+   │                         ▲
+   │ REQUIRES / FOLLOWS /    │ CONTAINS {position}      (pinned card version)
+   │ UPDATES / CONTRADICTS   │
+   ▼                         │
+(:Card)              (:DeckVersion)◀──HAS_VERSION──(:Deck)──REQUIRES──▶(:Deck)
+                             │                        ▲
+                             └──TAGGED──▶(:Tag)       │ INCLUDES {position}   (not pinned)
+                                                      │
+                                     (:TrackVersion)◀──HAS_VERSION──(:Track)
+```
+
+| Node | Properties copied from MongoDB |
+|---|---|
+| `Card`, `Deck`, `Track` | `id`, `authorId` |
+| `CardVersion` | `cardId`, `version`, `status`, `contentHash` |
+| `DeckVersion`, `TrackVersion` | as above, plus `title` |
+| `Tag` | `slug`, `name` |
+
+| Relationship | Properties |
+|---|---|
+| `HAS_VERSION`, `TAGGED` | none |
+| `CONTAINS` (DeckVersion → CardVersion), `INCLUDES` (TrackVersion → Deck) | `position` |
+| `REQUIRES`, `FOLLOWS`, `UPDATES`, `CONTRADICTS` (one Neo4j type per relation type) | `id`, `status`, `data_<key>` |
+
+- **Domain relations attach to Card and Deck identities, not versions.** A relation is a fact about the idea. Review enforces that a new version keeps the same idea; a changed idea is a new card.
+- Draft and published relations live side by side; reading and traversal filter on `status = 'published'`.
+- Constraints: unique `Card.id`, `Deck.id`, `Track.id`, `Tag.slug`; unique (`cardId`, `version`) on versions.
+
+### API (gRPC, minimum)
+
+The caller's user id comes from the request context, set by the gateway; requests never carry an author id.
+
+| Group | RPC | Notes |
+|---|---|---|
+| Tags | `ListTags`, `CreateTag` | |
+| Media | `CreateAssetUpload`, `RegisterAsset` | Presigned upload URL, then record the asset. |
+| Cards | `SaveCardDraft`, `GetCard` | Save…Draft: no id creates v1; latest draft is updated; latest published starts a new draft version; in review is refused. Only the author edits drafts. |
+| Decks | `SaveDeckDraft`, `GetDeck`, `CheckDeck` | CheckDeck returns errors (order, cycles, tags) and closure warnings before submitting. |
+| Tracks | `SaveTrackDraft`, `GetTrack` | |
+| Relations | `AddRelation`, `RemoveRelation` | Draft relations only. |
+| Publishing | `Submit` | Moves the subject to in review. A deck submission automatically includes the draft card versions it pins; relations are listed explicitly. A track submission requires all its decks to be published. Publishes `VersionSubmitted`. |
+| | `ApplyDecision` | Publishes or returns to draft everything in a decided submission. Idempotent. |
+| Reading | `GetPublishedDeck`, `GetPublishedTrack`, `ListPublishedDecks` | Latest published version, with card content resolved. |
+| Traversal | `GetPrerequisites`, `GetDependents` | Direct or transitive, published relations whose type orders reading; results in reading order. |
+
+---
+
 ## Domain events (draft)
 
 | Event | Published by | Consumed by |
@@ -182,7 +259,7 @@ Invariants:
 
 ## Open technical questions
 
-- **Datastore per service.** Knowledge: local files (git) or a graph database. Learning: per-learner event data (relational fits). User and Review: small, relational.
+- **Datastore per service.** Knowledge: decided (MongoDB + S3 + Neo4j, see above). Learning, User and Review: not decided.
 - **SQS or Kafka.** Which broker for domain events once services are split.
 - **Check format and recall grading.** Deferred. `Check` holds only a prompt and an answer for now.
 - **Phase 0 scope.** Which services are built first, how authoring happens, and which media are supported.
