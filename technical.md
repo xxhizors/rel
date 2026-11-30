@@ -78,9 +78,14 @@ Later, not in scope yet: **Creator** (creator profile, ownership, earnings), **P
 
 ### User
 
-- **User** — identity, login, profile.
+- **User** — id, identity-provider subject id, name, email, roles.
 - **Role** — creator, viewer, reviewer. One user can hold several roles. Roles are not called "tags"; tag means a content label.
-- Kept deliberately thin; a wrapper around an off-the-shelf identity provider. No learning data lives here.
+- Kept deliberately thin; login and email verification belong to an off-the-shelf identity provider. No learning data lives here.
+
+Invariants:
+
+- A user always has at least one role.
+- The last reviewer cannot lose the reviewer role (the caller passes the current reviewer count).
 
 ### Knowledge
 
@@ -100,7 +105,7 @@ Aggregates:
 Invariants:
 
 - Every non-text media item has a text equivalent.
-- A deck version has at least two cards (no single-card decks).
+- A deck version has at least one card.
 - A deck version pins card versions, never "latest".
 - Readers only ever see published versions.
 - A deck's card order respects `requires` (hard rule); closure gaps produce warnings (soft rule).
@@ -137,18 +142,20 @@ Owns everything a learner does with published content.
 
 Aggregates:
 
-- **Deck session** — one learner, one pinned deck version: completed cards, time on card, finished or not.
-- **Track progress** — one learner, one track; derived from deck sessions.
-- **Check attempt** — learner, check, answer, correct or not, when.
-- **Spaced schedule** — when each learner's checks come back.
+- **Deck session** — one learner, one pinned deck version: a copy of the card order, current position, completed cards, time on card, finished or not. Changed only through `MoveForward`, `JumpTo` and `Finish`, which return a new session.
+- **Track enrollment** — a learner following a track.
+- **Track progress** — computed, not stored: decks finished / decks in the track, plus the next unfinished deck.
+- **Check attempt, recall, spaced schedule** — deferred until the check format is decided.
 
 Invariants:
 
 - Jumping ahead does not complete skipped cards.
 - Going back never undoes completion.
 - A session stays on the deck version it started with.
-- A deck is complete on Finish deck.
-- Recall is computed from check attempts and is separate from completion.
+- A deck is complete on Finish deck, which is only available on the last card.
+- A finished session never changes; reading the deck again starts a new session.
+- Time on card adds up across visits and is never negative.
+- Recall is separate from completion (model deferred).
 
 ### Gateway
 

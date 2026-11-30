@@ -6,9 +6,9 @@ import (
 	"strings"
 )
 
-// MinDeckCards is the smallest number of cards in a deck: there are no
-// single-card decks.
-const MinDeckCards = 2
+// MinDeckCards is the smallest number of cards in a deck. Single-card decks
+// are allowed.
+const MinDeckCards = 1
 
 // CardRef pins one exact card version.
 type CardRef struct {
