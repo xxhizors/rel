@@ -115,10 +115,12 @@ Owns the journey of content from creation to publish, not the content itself.
 
 Aggregates:
 
-- **Submission** — what is sent for review, with its current state and assigned reviewer. Two kinds:
-  - **Deck submission** — a deck version **plus every new or changed card version it introduces**, reviewed and approved together as one unit.
+- **Submission** — what is sent for review, approved or rejected as one unit, with status `open` → `approved` / `rejected` and an optional assigned reviewer. Three kinds:
+  - **Deck submission** — a deck version **plus every new or changed card version it introduces**.
   - **Card submission** — a card version edited on its own (outside any deck change).
-- **Review decision** — approve or reject, by whom, against which review-standard checklist, with comments.
+  - **Track submission** — a track version.
+  - Any submission may also carry the relations it adds.
+- **Review decision** — approve or reject, by whom, against which review-standard version, with a result for every checklist item and a comment. Approving requires every item to pass; rejecting requires a comment. Marked **self-reviewed** when the reviewer is the author.
 - **Review standard** — the written checklist that reviewers apply (sources per claim, fact vs opinion, no teasers or padding, text equivalents present).
 
 Every step is recorded, forming the content audit trail.
@@ -162,7 +164,7 @@ Invariants:
 | Event | Published by | Consumed by |
 |---|---|---|
 | `VersionSubmitted` | Knowledge | Review (open a submission) |
-| `VersionApproved` / `VersionRejected` | Review | Knowledge (publish, or return to draft) |
+| `SubmissionApproved` / `SubmissionRejected` | Review | Knowledge (publish the versions and relations together, or return them to draft) |
 | `CardVersionPublished` | Knowledge | Knowledge (notify authors of decks that pin an older version) |
 | `DeckVersionPublished` | Knowledge | Learning (register the deck's checks) |
 | `CardCompleted` | Learning | Analytics (later) |
