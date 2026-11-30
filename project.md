@@ -26,6 +26,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 |---|---|---|
 | **Card** | The smallest reusable unit of knowledge: **multimedia content** (one or more media items) that conveys one idea in about **1–2 minutes**. | No fixed internal structure. Does **not** have to stand alone; it may rely on the cards before it in a deck. Exists on its own in the graph and is not owned by a deck. **Versioned.** |
 | **Media item** | One piece of content inside a card: text, image/diagram, video, audio, or interactive. | A card is made of one or more media items. |
+| **Media asset** | A heavy media file (image, audio, video, interactive) stored once and referenced by media items. | Never changes; replacing a file creates a new asset. Reused across card versions. The text equivalent lives on the media item, not the asset. |
 | **Tag** | A label from a **fixed, consistent, reviewed list** (e.g. `consistency-models`). Cards and decks can each carry many tags. | Powers tag pages, RSS per tag and filtering. New tags are added only through review. |
 | **Deck** | An **ordered** sequence of cards that takes about **10–15 minutes** (roughly 5–10 cards) and is finished in one sitting. | **The smallest unit that stands on its own**: meaningful enough to feel worth it, light enough to finish. Curated by a human. Different decks can explain the same subject (share tags) in different ways. Inherits its cards' tags as suggestions; the author makes the final choice. **Versioned.** |
 | **Track** | A saved, named sequence of decks, where each step follows a `requires` relation between the two decks (e.g. "Distributed systems: Replication → Consensus → Raft in production"). | Spread over several sittings. Has per-learner progress. |
@@ -63,6 +64,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 ### Rules
 
 - **Order respects** `requires`**.** Within a deck, a card never comes before a card it requires.
+- **A new version keeps the same idea.** Wording, examples and media can change between versions; if the idea itself changes, it is a new card. This is why relations attach to cards, not versions.
 - **Tracks follow relations.** For each step from deck A to deck B, there is a relation "B requires A".
 - **Everything is reviewed before publishing.** Cards, decks and tracks are versioned and reviewed. Relations are reviewed as part of the submission that adds them.
 - **Progress is per deck, per learner.** Card reuse does not carry progress between decks.

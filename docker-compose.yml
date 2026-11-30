@@ -1,0 +1,88 @@
+# Local infrastructure for REL.
+#
+#   docker compose up -d        start
+#   docker compose down         stop (data is kept in named volumes)
+#   docker compose down -v      stop and delete all data
+#
+# MongoDB  (source of truth)   mongodb://localhost:27017/?replicaSet=rs0&directConnection=true
+# Neo4j    (graph projection)  Browser http://localhost:7474, Bolt bolt://localhost:7687
+#                              user neo4j, password from NEO4J_PASSWORD (default relpassword)
+# S3       (media assets)      http://localhost:8333, bucket rel-media (SeaweedFS, S3-compatible)
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: rel-mongo
+    # Single-node replica set: required for transactions and change streams.
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # Initiates the replica set on first run, then reports its status.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}).ok }"
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: rel-neo4j
+    ports:
+      - "7474:7474" # Browser (HTTP)
+      - "7687:7687" # Bolt (drivers)
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-relpassword}
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1g
+      NEO4J_server_memory_pagecache_size: 512m
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    container_name: rel-s3
+    command: "server -dir=/data -s3 -s3.port=8333"
+    ports:
+      - "8333:8333"
+    volumes:
+      - s3-data:/data
+
+  # One-off: creates the media bucket once S3 is up.
+  s3-init:
+    image: amazon/aws-cli:2.22.0
+    container_name: rel-s3-init
+    depends_on:
+      - s3
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        until aws --endpoint-url http://s3:8333 s3 ls >/dev/null 2>&1; do sleep 2; done;
+        aws --endpoint-url http://s3:8333 s3 mb s3://rel-media 2>/dev/null || true;
+        echo "bucket rel-media ready"
+    restart: "no"
+
+volumes:
+  mongo-data:
+  neo4j-data:
+  neo4j-logs:
+  s3-data:
