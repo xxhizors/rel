@@ -28,7 +28,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 | **Media item** | One piece of content inside a card: text, image/diagram, video, audio, or interactive. | A card is made of one or more media items. |
 | **Tag** | A label from a **fixed, consistent, reviewed list** (e.g. `consistency-models`). Cards and decks can each carry many tags. | Powers tag pages, RSS per tag and filtering. New tags are added only through review. |
 | **Deck** | An **ordered** sequence of cards that takes about **10–15 minutes** (roughly 5–10 cards) and is finished in one sitting. | **The smallest unit that stands on its own**: meaningful enough to feel worth it, light enough to finish. Curated by a human. Different decks can explain the same subject (share tags) in different ways. Inherits its cards' tags as suggestions; the author makes the final choice. **Versioned.** |
-| **Track** | A saved, named sequence of decks, where each step follows a **deck relation** (e.g. "Distributed systems: Replication → Consensus → Raft in production"). | Spread over several sittings. Has per-learner progress. |
+| **Track** | A saved, named sequence of decks, where each step follows a `requires` relation between the two decks (e.g. "Distributed systems: Replication → Consensus → Raft in production"). | Spread over several sittings. Has per-learner progress. |
 | **Card reuse** | One card included in many decks, and so in many tracks. | An **authoring** idea: write once, use everywhere. No effect on learner progress. |
 | **Version** | An immutable snapshot of a card or a deck. Edits create a new version. | Decks are finished in one sitting, so outdated deck versions mid-progress are not handled for now. |
 
@@ -36,17 +36,18 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 
 | Term | Definition | Notes |
 |---|---|---|
-| **Relation** | A directed, typed link from one card to another (A → B). | Types below. |
-| **Deck relation** | A directed link from one deck to another. | Tracks are built from deck relations. |
-| **Knowledge graph** | All cards plus all relations between them. | The core asset. Decks and tracks are views over it. |
+| **Relation** | A directed, typed link between two cards or two decks, read as a sentence: *From* <type> *To* (e.g. "B requires A"). Can carry **relation data**: properties whose allowed keys are set by the type (e.g. a reason). | Optional: authors add one only for a real connection; deck order is the main thing they write. Reviewed as part of the submission that adds it. |
+| **Relation type** | The meaning of a relation. A closed list; each type defines which nodes it may connect, whether it sets reading order, whether it must stay acyclic, and which data keys it allows. | New types are added in one place, by code change. |
+| **Knowledge graph** | All cards and decks plus all relations between them. | The core asset. Decks and tracks are views over it. |
 
 **Relation types (draft):**
 
-| Relation | Meaning | What it gives you |
-|---|---|---|
-| **requires** | A must be understood before B | Reading order inside decks |
-| **follows** | B is the next development after A in a story | Continuity, "catch me up" |
-| **updates / contradicts** | B revises or corrects A | Trust, corrections |
+| Type | Meaning | Connects | Rules | Data |
+|---|---|---|---|---|
+| **requires** | B requires A: A must be understood before B | card → card, deck → deck | Sets reading order; no cycles | — |
+| **follows** | B follows A: B is the next development after A in a story | card → card | — | — |
+| **updates** | B updates A: B revises A | card → card | — | `reason` (required) |
+| **contradicts** | B contradicts A: B corrects A | card → card | — | `reason` (required), `source` |
 
 ### Learner activity
 
@@ -61,8 +62,9 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 
 ### Rules
 
-- **Order respects `requires`.** Within a deck, a card never comes before a card it requires.
-- **Tracks follow deck relations.** Each step from one deck to the next is a deck relation.
+- **Order respects** `requires`**.** Within a deck, a card never comes before a card it requires.
+- **Tracks follow relations.** For each step from deck A to deck B, there is a relation "B requires A".
+- **Everything is reviewed before publishing.** Cards, decks and tracks are versioned and reviewed. Relations are reviewed as part of the submission that adds them.
 - **Progress is per deck, per learner.** Card reuse does not carry progress between decks.
 - **Completion ≠ recall.** Moving forward completes a card (drives progress bars); only a passed check counts as recall (drives outcomes and pay). Keeps progress free of quizzes while outcomes stay measurable.
 - **Checks live at the end of a deck.** Cards contain no checks; checks are offered at Finish deck and again days later, always optional.
@@ -71,7 +73,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 - **Sizes are targets, not limits.** Card (1–2 min) and deck (10–15 min) sizes are starting points, tuned for everyone using learner data such as time on card and where learners drop off.
 - **Decks pin card versions.** A deck version points to the exact card versions it was reviewed with. When a card gets a new version, the deck author is notified and can publish a new deck version.
 - **Learners stay on the version they started.** An in-progress deck stays on its started version until finished; new starts and re-reads get the latest version.
-- **Deck relations are authored.** Authors set them; the system validates them against card relations.
+- **Relations between decks are authored.** Authors set them; the system checks them against relations between cards.
 - **Closure is a warning, not a block.** If a card in a deck requires a card that is neither in the deck nor in a `requires`-related deck, the author is warned.
 - **A deck is complete when the learner presses Finish deck.** Which cards were completed is recorded either way.
 - **Non-text media items carry a text equivalent.** Every image, audio, video or interactive item has a required short transcript, caption or alt text. Text is still not required as content.
@@ -229,6 +231,7 @@ Expert creators already have long-form content that people don't finish. The way
 
 - **Domain-driven design (DDD) from day 1.** Bounded contexts follow the ubiquitous language above; each context owns its data.
 - **Modular monolith in a monorepo**, deployed as a single container for now. Contexts are split into services later.
+- **Five services:** User, Knowledge, Review, Learning, and a Gateway (BFF).
 - **Go**, with **protobuf contracts from day 1**. Sync calls use gRPC; async domain events use SQS or Kafka.
 - **Datastore:** local files or a graph database, still to be decided.
 - Details live in [technical.md](technical.md).

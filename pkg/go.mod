@@ -1,4 +1,4 @@
-module rel
+module rel/pkg
 
 go 1.24.0
 

@@ -1,0 +1,64 @@
+package domain
+
+import (
+	"errors"
+	"fmt"
+)
+
+// Card is the identity of one idea. Its content lives in card versions.
+type Card struct {
+	ID        string `json:"id" bson:"id"`
+	AuthorID  string `json:"authorId" bson:"authorId"`
+	CreatedAt int64  `json:"createdAt" bson:"createdAt"`
+}
+
+func (c Card) Validate() error {
+	if c.ID == "" {
+		return errors.New("card: id is required")
+	}
+	if c.AuthorID == "" {
+		return fmt.Errorf("card %s: author id is required", c.ID)
+	}
+	return nil
+}
+
+// CardVersion is one snapshot of a card's content. Versions start at 1 and are
+// immutable once published.
+type CardVersion struct {
+	CardID      string        `json:"cardId" bson:"cardId"`
+	Version     int           `json:"version" bson:"version"`
+	Status      VersionStatus `json:"status" bson:"status"`
+	MediaItems  []MediaItem   `json:"mediaItems" bson:"mediaItems"`
+	Tags        []string      `json:"tags" bson:"tags"`
+	CreatedBy   string        `json:"createdBy" bson:"createdBy"`
+	CreatedAt   int64         `json:"createdAt" bson:"createdAt"`
+	PublishedAt int64         `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+}
+
+// Ref returns the pinned reference to this version.
+func (v CardVersion) Ref() CardRef {
+	return CardRef{CardID: v.CardID, Version: v.Version}
+}
+
+// Validate checks the version's own invariants. Tags are checked against the
+// tag list separately with ValidateTags.
+func (v CardVersion) Validate() error {
+	if v.CardID == "" {
+		return errors.New("card version: card id is required")
+	}
+	if v.Version < 1 {
+		return fmt.Errorf("card %s: version must be >= 1", v.CardID)
+	}
+	if !v.Status.IsValid() {
+		return fmt.Errorf("card %s v%d: unknown status %q", v.CardID, v.Version, v.Status)
+	}
+	if len(v.MediaItems) == 0 {
+		return fmt.Errorf("card %s v%d: at least one media item is required", v.CardID, v.Version)
+	}
+	for i, m := range v.MediaItems {
+		if err := m.Validate(); err != nil {
+			return fmt.Errorf("card %s v%d: media item %d: %w", v.CardID, v.Version, i, err)
+		}
+	}
+	return nil
+}
