@@ -61,7 +61,7 @@ Later, not in scope yet: **Creator** (creator profile, ownership, earnings), **P
 ### User
 
 - **User** — identity, login, profile.
-- **Role** — creator, viewer, reviewer. One user can hold several roles.
+- **Role** — creator, viewer, reviewer. One user can hold several roles. Roles are not called "tags"; tag means a content label.
 - Kept deliberately thin; a wrapper around an off-the-shelf identity provider. No learning data lives here.
 
 ### Knowledge
@@ -97,11 +97,19 @@ Owns the journey of content from creation to publish, not the content itself.
 
 Aggregates:
 
-- **Submission** — a version (or set of versions) sent for review, with its current state and assigned reviewer.
+- **Submission** — what is sent for review, with its current state and assigned reviewer. Two kinds:
+  - **Deck submission** — a deck version **plus every new or changed card version it introduces**, reviewed and approved together as one unit.
+  - **Card submission** — a card version edited on its own (outside any deck change).
 - **Review decision** — approve or reject, by whom, against which review-standard checklist, with comments.
 - **Review standard** — the written checklist that reviewers apply (sources per claim, fact vs opinion, no teasers or padding, text equivalents present).
 
 Every step is recorded, forming the content audit trail.
+
+Rules:
+
+- Only a user with the **reviewer** role can approve or reject a submission.
+- At least one reviewer exists at all times.
+- **Proposed:** an author cannot approve their own submission.
 
 ### Learning
 
@@ -147,8 +155,7 @@ Invariants:
 
 ## Open technical questions
 
-- **Unit of review.** Is a card reviewed on its own, or are new cards reviewed together with the deck that introduces them? A deck can only pin published card versions, so reviewing card by card slows deck publishing.
-- **Phase 0 reviewer.** In phase 0 the author is also the only reviewer. Self-review undermines the "published verification standard" claim; is a second reviewer needed from day 1?
+- **Self-review.** If the only reviewer is also the author, should self-approval be allowed (and marked as self-approved), or blocked?
 - **Datastore per service.** Knowledge: local files (git) or a graph database. Learning: per-learner event data (relational fits). User and Review: small, relational.
 - **SQS or Kafka.** Which broker for domain events once services are split.
 - **Boundary enforcement.** Go `internal/` packages per service, plus an import lint rule so services only import each other's `api/`.
