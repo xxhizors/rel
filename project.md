@@ -229,6 +229,7 @@ Expert creators already have long-form content that people don't finish. The way
 
 - **Domain-driven design (DDD) from day 1.** Bounded contexts follow the ubiquitous language above; each context owns its data.
 - **Modular monolith in a monorepo**, deployed as a single container for now. Contexts are split into services later.
+- **Five services:** User, Knowledge, Review, Learning, and a Gateway (BFF).
 - **Go**, with **protobuf contracts from day 1**. Sync calls use gRPC; async domain events use SQS or Kafka.
 - **Datastore:** local files or a graph database, still to be decided.
 - Details live in [technical.md](technical.md).

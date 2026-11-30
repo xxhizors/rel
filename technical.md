@@ -18,67 +18,101 @@
 ### Module layout (draft)
 
 ```
-/contexts/<context>/
+/services/<service>/
   domain/          aggregates, value objects, domain events (no framework or storage code)
   application/     use cases (commands, queries), event handlers
   infrastructure/  storage adapters, event bus adapter
-  api/             the module's public interface; the only thing other modules may import
-/contracts/        .proto definitions for module APIs and events
+  api/             the service's public interface; the only thing other services may import
+/gateway/          BFF: HTTP routes for reader and creator apps, auth check, aggregation
+/contracts/        .proto definitions for service APIs and events
 /pkg/              shared Go libraries (logging, config, gRPC, broker adapters)
-/app/              composition root: wires modules into one process and one container
-/web/              learner-facing web app
+/app/              composition root: wires all services and the gateway into one process and one container
+/web/              reader and creator web apps
 ```
 
 ---
 
-## Bounded contexts (draft)
+## Services
 
-| Context | Owns | Type |
+Five services. Each is one bounded context (except the gateway, which has no domain), runs as a module inside the monolith today, and can become its own deployable later.
+
+```
+                 ┌─────────────── Gateway (BFF) ───────────────┐
+                 │  reader routes · creator routes · auth check │
+                 └──┬──────────┬──────────────┬──────────────┬──┘
+                    │          │              │              │
+              ┌─────▼───┐ ┌────▼──────┐ ┌─────▼─────┐ ┌──────▼─────┐
+              │  User   │ │ Knowledge │ │  Review   │ │  Learning  │
+              └─────────┘ └───────────┘ └───────────┘ └────────────┘
+```
+
+| Service | Owns | Domain type |
 |---|---|---|
-| **Content** | Cards, media items, decks, tracks, versions, the tag list | Core |
-| **Graph** | Relations between cards, deck relations, validation (ordering, closure, cycles) | Core |
-| **Learning** | Per-learner deck progress, track progress, card completion, time on card | Supporting |
-| **Assessment** | Check attempts, recall, spaced-check scheduling | Core (outcomes) |
-| **Identity** | Learners and authors, login | Generic (use off-the-shelf) |
-| **Reader API** | Composes data from the other services for the web app (backend-for-frontend) | Supporting |
+| **User** | Identity, login, roles (creator, viewer, reviewer), profiles | Generic |
+| **Knowledge** | Cards, media items, decks, tracks, tags, relations, deck relations, all versions (draft to published), traversal APIs | Core |
+| **Review** | The verification workflow: submissions, reviewers, decisions, review standard, content audit trail | Core (the moat) |
+| **Learning** | Deck sessions, track progress, card completion, time on card, check attempts, recall, spaced checks | Core (outcomes) |
+| **Gateway** | One BFF with separate route groups for reader and creator apps; auth check; aggregation across services | No domain logic |
 
-Later contexts, not in scope yet: **Creator** (onboarding, ownership), **Payouts**, **News**, **Analytics** (outcome metrics, creator ranking).
+Later, not in scope yet: **Creator** (creator profile, ownership, earnings), **Payouts**, **News**, **Analytics** (outcome metrics, creator ranking).
 
-### Content
+**Cross-cutting, not a service:** a system audit log (who did what, across all services) is shared middleware in `/pkg`. The content audit trail (who reviewed what and why) belongs to Review.
+
+### User
+
+- **User** — identity, login, profile.
+- **Role** — creator, viewer, reviewer. One user can hold several roles.
+- Kept deliberately thin; a wrapper around an off-the-shelf identity provider. No learning data lives here.
+
+### Knowledge
+
+Owns all content, **drafts included**: it is the only place content is stored.
 
 Aggregates:
 
-- **Card** — identity + list of **card versions**. A card version holds ordered media items and tags. Immutable once published.
-- **Deck** — identity + list of **deck versions**. A deck version holds an ordered list of pinned card versions, tags and its checks. Immutable once published.
+- **Card** — identity + list of **card versions**. A card version holds ordered media items and tags.
+- **Deck** — identity + list of **deck versions**. A deck version holds an ordered list of pinned card versions, tags and its checks.
 - **Track** — named, ordered list of decks.
+- **Relation** — card → card, typed (`requires`, `follows`, `updates / contradicts`).
+- **Deck relation** — deck → deck, authored.
 - **Tag list** — the fixed, reviewed list of tags.
+
+**Version status:** `draft` → `in review` → `published`, or back to `draft` if rejected. Only Review's decision moves a version to `published`. Published versions are immutable.
 
 Invariants:
 
 - Every non-text media item has a text equivalent.
-- A deck version has at least two cards. (No single-card decks.)
-- A deck version references card versions, never "latest".
+- A deck version has at least two cards (no single-card decks).
+- A deck version pins card versions, never "latest".
+- Readers only ever see published versions.
+- A deck's card order respects `requires` (hard rule); closure gaps produce warnings (soft rule).
+- Each step in a track is a deck relation.
+- No `requires` cycles.
 
-### Graph
+Traversal APIs: prerequisites of a card or deck, "builds on" / "leads to", next deck in a track, cards and decks by tag.
+
+### Review
+
+Owns the journey of content from creation to publish, not the content itself.
 
 Aggregates:
 
-- **Relation** — card → card, typed (`requires`, `follows`, `updates / contradicts`).
-- **Deck relation** — deck → deck, authored.
+- **Submission** — a version (or set of versions) sent for review, with its current state and assigned reviewer.
+- **Review decision** — approve or reject, by whom, against which review-standard checklist, with comments.
+- **Review standard** — the written checklist that reviewers apply (sources per claim, fact vs opinion, no teasers or padding, text equivalents present).
 
-Responsibilities:
-
-- Validate a deck's card order against `requires` (hard rule).
-- Warn on closure gaps (soft rule).
-- Validate that each step in a track is a deck relation.
-- Reject `requires` cycles.
+Every step is recorded, forming the content audit trail.
 
 ### Learning
+
+Owns everything a learner does with published content.
 
 Aggregates:
 
 - **Deck session** — one learner, one pinned deck version: completed cards, time on card, finished or not.
 - **Track progress** — one learner, one track; derived from deck sessions.
+- **Check attempt** — learner, check, answer, correct or not, when.
+- **Spaced schedule** — when each learner's checks come back.
 
 Invariants:
 
@@ -86,15 +120,14 @@ Invariants:
 - Going back never undoes completion.
 - A session stays on the deck version it started with.
 - A deck is complete on Finish deck.
+- Recall is computed from check attempts and is separate from completion.
 
-### Assessment
+### Gateway
 
-Aggregates:
-
-- **Check attempt** — learner, check, answer, correct or not, when.
-- **Spaced schedule** — when each learner's checks come back.
-
-Recall is computed from check attempts.
+- One BFF, with separate route groups for the reader app and the creator app.
+- Verifies the user's identity (via User) on every request, then calls services over gRPC (in-process for now).
+- Combines responses, e.g. a deck page = deck version from Knowledge + the learner's session from Learning.
+- Holds no domain rules and no data of its own.
 
 ---
 
@@ -102,22 +135,21 @@ Recall is computed from check attempts.
 
 | Event | Published by | Consumed by |
 |---|---|---|
-| `CardVersionPublished` | Content | Graph (re-validate decks), Content (notify deck authors) |
-| `DeckVersionPublished` | Content | Graph (validate), Assessment (register checks) |
-| `TrackPublished` | Content | Graph (validate) |
-| `RelationAdded` / `RelationRemoved` | Graph | Content (closure warnings shown to authors) |
+| `VersionSubmitted` | Knowledge | Review (open a submission) |
+| `VersionApproved` / `VersionRejected` | Review | Knowledge (publish, or return to draft) |
+| `CardVersionPublished` | Knowledge | Knowledge (notify authors of decks that pin an older version) |
+| `DeckVersionPublished` | Knowledge | Learning (register the deck's checks) |
 | `CardCompleted` | Learning | Analytics (later) |
-| `DeckFinished` | Learning | Assessment (offer checks, schedule spaced checks), Learning (track progress) |
-| `CheckAnswered` | Assessment | Analytics (later) |
+| `DeckFinished` | Learning | Learning (offer checks, schedule spaced checks, update track progress) |
+| `CheckAnswered` | Learning | Analytics (later) |
 
 ---
 
 ## Open technical questions
 
-- **Datastore per service.** Local files or a graph database for Content and Graph; what for Learning and Assessment?
-- **Content ↔ Graph coupling.** Publishing a deck needs a Graph check (ordering by `requires`). Synchronous call at publish time, or publish-then-validate?
-- **Track ownership.** Tracks are curated in Content but validated against deck relations in Graph. Should tracks live in Graph instead?
-- **SQS or Kafka.** Which broker for domain events once modules are split.
-- **Common libraries.** Source of shared Go code (logging, config, gRPC setup, IDs, broker adapters) in `/pkg`.
-- **Boundary enforcement.** Go `internal/` packages per module, plus an import lint rule so modules only import each other's `api/`.
-- **Phase 0 scope.** Which contexts are built first, how authoring happens, and which media are supported.
+- **Unit of review.** Is a card reviewed on its own, or are new cards reviewed together with the deck that introduces them? A deck can only pin published card versions, so reviewing card by card slows deck publishing.
+- **Phase 0 reviewer.** In phase 0 the author is also the only reviewer. Self-review undermines the "published verification standard" claim; is a second reviewer needed from day 1?
+- **Datastore per service.** Knowledge: local files (git) or a graph database. Learning: per-learner event data (relational fits). User and Review: small, relational.
+- **SQS or Kafka.** Which broker for domain events once services are split.
+- **Boundary enforcement.** Go `internal/` packages per service, plus an import lint rule so services only import each other's `api/`.
+- **Phase 0 scope.** Which services are built first, how authoring happens, and which media are supported.
