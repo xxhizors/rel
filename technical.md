@@ -27,7 +27,7 @@ Every service and app is its own folder at the repo root. Every Go service folde
 /learning/    go.mod (rel/learning)   domain/ repository/ service/
 /gateway/     go.mod (rel/gateway)    handler/ (BFF: HTTP routes, auth middleware, aggregation; no domain)
 /monolith/    go.mod (rel/monolith)   main.go: composition root that wires every service into one process
-/contracts/   go.mod (rel/contracts)  .proto definitions and generated code for service APIs and events
+/contracts/   go.mod (rel/contracts)  proto/rel/<service>/v1/*.proto → gen/go/rel/<service>/v1 (buf lint + buf generate)
 /pkg/         go.mod (rel/pkg)        shared Go libraries (copied from go-commons)
 /dashboard/                   Next.js: creator and internal (review) dashboards
 /app/                         viewer app: mobile-first (stack below)
