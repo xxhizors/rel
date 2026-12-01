@@ -64,6 +64,9 @@ service KnowledgeService {
   rpc GetPublishedDeck(GetPublishedDeckRequest) returns (GetPublishedDeckResponse);
   rpc GetPublishedTrack(GetPublishedTrackRequest) returns (GetPublishedTrackResponse);
   rpc ListPublishedDecks(ListPublishedDecksRequest) returns (ListPublishedDecksResponse);
+  // ListPublishedTracks returns the latest published version of every track
+  // with its stats, in the order those versions were published.
+  rpc ListPublishedTracks(ListPublishedTracksRequest) returns (ListPublishedTracksResponse);
 }
 
 // ---------------------------------------------------------------------------
@@ -90,6 +93,12 @@ enum MediaType {
 enum DiagramSyntax {
   DIAGRAM_SYNTAX_UNSPECIFIED = 0;
   DIAGRAM_SYNTAX_MERMAID = 1;
+}
+
+enum TrackStepKind {
+  TRACK_STEP_KIND_UNSPECIFIED = 0;
+  TRACK_STEP_KIND_DECK = 1;
+  TRACK_STEP_KIND_TRACK = 2;
 }
 
 enum NodeKind {
@@ -299,10 +308,20 @@ message TrackVersion {
   VersionStatus status = 3;
   string content_hash = 4;
   string title = 5;
-  repeated string deck_ids = 6;
+  reserved 6;
+  reserved "deck_ids";
   string created_by = 7;
   int64 created_at = 8;
   int64 published_at = 9;
+  // In reading order; each step is a deck or a nested track.
+  repeated TrackStep steps = 10;
+}
+
+// TrackStep points at a deck or a track by id; readers get its latest
+// published version.
+message TrackStep {
+  TrackStepKind kind = 1;
+  string id = 2;
 }
 
 message NodeRef {
@@ -503,7 +522,9 @@ message CreateTrackDraftResponse {
 message UpdateTrackDraftRequest {
   string track_id = 1;
   string title = 2;
-  repeated string deck_ids = 3;
+  reserved 3;
+  reserved "deck_ids";
+  repeated TrackStep steps = 4;
 }
 
 message UpdateTrackDraftResponse {
@@ -604,8 +625,37 @@ message GetPublishedTrackRequest {
 
 message GetPublishedTrackResponse {
   TrackVersion track = 1;
-  // Latest published version of each deck, in track order.
-  repeated PublishedDeckSummary decks = 2;
+  reserved 2;
+  reserved "decks";
+  // Each step resolved to a summary, in reading order.
+  repeated PublishedTrackStep steps = 3;
+  TrackStats stats = 4;
+}
+
+message PublishedTrackStep {
+  oneof item {
+    PublishedDeckSummary deck = 1;
+    PublishedTrackSummary track = 2;
+  }
+}
+
+// TrackStats are computed over every deck in the track, nested tracks
+// included.
+message TrackStats {
+  int32 deck_count = 1;
+  int32 estimated_minutes = 2;
+}
+
+message PublishedTrackSummary {
+  // Latest published version, with its steps by id.
+  TrackVersion track = 1;
+  TrackStats stats = 2;
+}
+
+message ListPublishedTracksRequest {}
+
+message ListPublishedTracksResponse {
+  repeated PublishedTrackSummary tracks = 1;
 }
 
 message ListPublishedDecksRequest {

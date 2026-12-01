@@ -251,8 +251,58 @@ func trackVersionToPB(v *domain.TrackVersion) *pb.TrackVersion {
 	}
 	return &pb.TrackVersion{
 		TrackId: v.TrackID, Version: int32(v.Version), Status: statusToPB[v.Status], ContentHash: v.ContentHash,
-		Title: v.Title, DeckIds: v.DeckIDs, CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
+		Title: v.Title, Steps: trackStepsToPB(v.Steps), CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
 	}
+}
+
+var stepKindToPB = map[domain.StepKind]pb.TrackStepKind{
+	domain.StepDeck:  pb.TrackStepKind_TRACK_STEP_KIND_DECK,
+	domain.StepTrack: pb.TrackStepKind_TRACK_STEP_KIND_TRACK,
+}
+
+func trackStepsToPB(steps []domain.TrackStep) []*pb.TrackStep {
+	out := make([]*pb.TrackStep, len(steps))
+	for i, s := range steps {
+		out[i] = &pb.TrackStep{Kind: stepKindToPB[s.Kind], Id: s.ID}
+	}
+	return out
+}
+
+// trackStepsFromPB maps steps; an unknown kind becomes an empty kind, which
+// the domain refuses.
+func trackStepsFromPB(steps []*pb.TrackStep) []domain.TrackStep {
+	out := make([]domain.TrackStep, len(steps))
+	for i, s := range steps {
+		var kind domain.StepKind
+		for k, v := range stepKindToPB {
+			if v == s.GetKind() {
+				kind = k
+			}
+		}
+		out[i] = domain.TrackStep{Kind: kind, ID: s.GetId()}
+	}
+	return out
+}
+
+func trackStatsToPB(s service.TrackStats) *pb.TrackStats {
+	return &pb.TrackStats{DeckCount: int32(s.DeckCount), EstimatedMinutes: int32(s.EstimatedMinutes)}
+}
+
+func trackSummaryToPB(t *service.PublishedTrackSummary) *pb.PublishedTrackSummary {
+	return &pb.PublishedTrackSummary{Track: trackVersionToPB(t.Track), Stats: trackStatsToPB(t.Stats)}
+}
+
+func publishedTrackStepsToPB(steps []*service.PublishedTrackStep) []*pb.PublishedTrackStep {
+	out := make([]*pb.PublishedTrackStep, 0, len(steps))
+	for _, s := range steps {
+		switch {
+		case s.Deck != nil:
+			out = append(out, &pb.PublishedTrackStep{Item: &pb.PublishedTrackStep_Deck{Deck: deckSummaryToPB(s.Deck)}})
+		case s.Track != nil:
+			out = append(out, &pb.PublishedTrackStep{Item: &pb.PublishedTrackStep_Track{Track: trackSummaryToPB(s.Track)}})
+		}
+	}
+	return out
 }
 
 func trackVersionsToPB(vs []*domain.TrackVersion) []*pb.TrackVersion {

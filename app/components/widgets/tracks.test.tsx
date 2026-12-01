@@ -1,0 +1,47 @@
+import { create } from "@bufbuild/protobuf";
+import { ShelfWidgetSchema, StepListWidgetSchema } from "@rel/contracts/gateway/v1/screens_pb";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { openScreen } from "../test-helpers";
+import { ShelfWidget } from "./ShelfWidget";
+import { StepListWidget } from "./StepListWidget";
+
+describe("ShelfWidget", () => {
+  it("draws decks and tracks in order, and skips item kinds it does not know", () => {
+    render(
+      <ShelfWidget
+        widget={create(ShelfWidgetSchema, {
+          title: "Learn the REL frontend",
+          items: [
+            { kind: { case: "deck", value: { deckId: "d1", title: "Overview", facts: ["Part 1", "8 cards", "6 min"], action: openScreen("deck", { deck_id: "d1", track_id: "t1" }) } } },
+            { kind: { case: "track", value: { trackId: "t2", title: "React and Next.js", facts: ["Part 2", "2 decks", "10 min"], action: openScreen("track", { track_id: "t2" }) } } },
+            {}, // from a newer catalogue
+          ],
+        })}
+      />,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/decks/d1?track=t1", "/tracks/t2"]);
+    expect(screen.getByRole("link", { name: "React and Next.js, Part 2, 2 decks, 10 min" })).toBeTruthy();
+  });
+});
+
+describe("StepListWidget", () => {
+  it("numbers the parts and marks nested tracks", () => {
+    render(
+      <StepListWidget
+        widget={create(StepListWidgetSchema, {
+          steps: [
+            { number: 1, title: "Overview", facts: ["8 cards"], action: openScreen("deck", { deck_id: "d1", track_id: "t1" }) },
+            { number: 2, title: "React and Next.js", facts: ["2 decks"], isTrack: true, action: openScreen("track", { track_id: "t2" }) },
+          ],
+        })}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Part 2, React and Next.js, 2 decks" }).getAttribute("href")).toBe("/tracks/t2");
+    expect(items[1]!.textContent).toContain("Track");
+    expect(items[0]!.textContent).not.toContain("Track");
+  });
+});

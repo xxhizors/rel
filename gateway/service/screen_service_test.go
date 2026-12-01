@@ -15,18 +15,18 @@ import (
 
 // fakeKnowledge answers like Knowledge's reading RPCs from fixed data.
 type fakeKnowledge struct {
-	tags  []*kpb.Tag
-	decks []*kpb.PublishedDeckSummary
-	deck  map[string]*kpb.GetPublishedDeckResponse
-	err   error
-}
-
-func (f *fakeKnowledge) ListTags(context.Context, *kpb.ListTagsRequest, ...grpc.CallOption) (*kpb.ListTagsResponse, error) {
-	return &kpb.ListTagsResponse{Tags: f.tags}, f.err
+	decks  []*kpb.PublishedDeckSummary
+	tracks []*kpb.PublishedTrackSummary
+	deck   map[string]*kpb.GetPublishedDeckResponse
+	err    error
 }
 
 func (f *fakeKnowledge) ListPublishedDecks(context.Context, *kpb.ListPublishedDecksRequest, ...grpc.CallOption) (*kpb.ListPublishedDecksResponse, error) {
 	return &kpb.ListPublishedDecksResponse{Decks: f.decks}, f.err
+}
+
+func (f *fakeKnowledge) ListPublishedTracks(context.Context, *kpb.ListPublishedTracksRequest, ...grpc.CallOption) (*kpb.ListPublishedTracksResponse, error) {
+	return &kpb.ListPublishedTracksResponse{Tracks: f.tracks}, f.err
 }
 
 func (f *fakeKnowledge) GetPublishedDeck(_ context.Context, in *kpb.GetPublishedDeckRequest, _ ...grpc.CallOption) (*kpb.GetPublishedDeckResponse, error) {
@@ -39,17 +39,64 @@ func (f *fakeKnowledge) GetPublishedDeck(_ context.Context, in *kpb.GetPublished
 	return nil, status.Error(codes.NotFound, "deck "+in.GetDeckId()+" has no published version")
 }
 
+// GetPublishedTrack resolves steps from the fake's own lists, as Knowledge does.
+func (f *fakeKnowledge) GetPublishedTrack(_ context.Context, in *kpb.GetPublishedTrackRequest, _ ...grpc.CallOption) (*kpb.GetPublishedTrackResponse, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	for _, t := range f.tracks {
+		if t.GetTrack().GetTrackId() != in.GetTrackId() {
+			continue
+		}
+		res := &kpb.GetPublishedTrackResponse{Track: t.GetTrack(), Stats: t.GetStats()}
+		for _, st := range t.GetTrack().GetSteps() {
+			if st.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_TRACK {
+				for _, n := range f.tracks {
+					if n.GetTrack().GetTrackId() == st.GetId() {
+						res.Steps = append(res.Steps, &kpb.PublishedTrackStep{Item: &kpb.PublishedTrackStep_Track{Track: n}})
+					}
+				}
+				continue
+			}
+			for _, d := range f.decks {
+				if d.GetDeckId() == st.GetId() {
+					res.Steps = append(res.Steps, &kpb.PublishedTrackStep{Item: &kpb.PublishedTrackStep_Deck{Deck: d}})
+				}
+			}
+		}
+		return res, nil
+	}
+	return nil, status.Error(codes.NotFound, "track "+in.GetTrackId()+" has no published version")
+}
+
+func deckStep(id string) *kpb.TrackStep {
+	return &kpb.TrackStep{Kind: kpb.TrackStepKind_TRACK_STEP_KIND_DECK, Id: id}
+}
+
+func trackStep(id string) *kpb.TrackStep {
+	return &kpb.TrackStep{Kind: kpb.TrackStepKind_TRACK_STEP_KIND_TRACK, Id: id}
+}
+
+// Path "learn" = intro, then series "Replication" (r1, r2), then outro.
+// Deck "loose" is in no track.
 func sampleKnowledge() *fakeKnowledge {
+	deck := func(id, title string, cards, mins int32) *kpb.PublishedDeckSummary {
+		return &kpb.PublishedDeckSummary{DeckId: id, Title: title, Tags: []string{"distributed"}, Stats: &kpb.DeckStats{CardCount: cards, EstimatedMinutes: mins}}
+	}
 	return &fakeKnowledge{
-		tags: []*kpb.Tag{{Slug: "replication", Name: "Replication"}, {Slug: "consensus", Name: "Consensus"}, {Slug: "storage", Name: "Storage"}},
 		decks: []*kpb.PublishedDeckSummary{
-			{DeckId: "d1", Title: "Replication basics", Tags: []string{"consensus", "replication"}, Stats: &kpb.DeckStats{CardCount: 6, EstimatedMinutes: 9}},
-			{DeckId: "d2", Title: "Raft", Tags: []string{"consensus"}, Stats: &kpb.DeckStats{CardCount: 1, EstimatedMinutes: 1}},
-			{DeckId: "d3", Title: "Odds and ends", Stats: &kpb.DeckStats{CardCount: 2, EstimatedMinutes: 2}},
+			deck("intro", "Why distribute?", 6, 9), deck("r1", "Leaders", 1, 1), deck("r2", "Lag", 2, 2),
+			deck("outro", "Putting it together", 3, 4), deck("loose", "Odds and ends", 2, 2),
+		},
+		tracks: []*kpb.PublishedTrackSummary{
+			{Track: &kpb.TrackVersion{TrackId: "series", Title: "Replication", Steps: []*kpb.TrackStep{deckStep("r1"), deckStep("r2")}},
+				Stats: &kpb.TrackStats{DeckCount: 2, EstimatedMinutes: 3}},
+			{Track: &kpb.TrackVersion{TrackId: "learn", Title: "Learn distributed systems", Steps: []*kpb.TrackStep{deckStep("intro"), trackStep("series"), deckStep("outro")}},
+				Stats: &kpb.TrackStats{DeckCount: 4, EstimatedMinutes: 16}},
 		},
 		deck: map[string]*kpb.GetPublishedDeckResponse{
-			"d1": {
-				Deck: &kpb.DeckVersion{DeckId: "d1", Version: 3, Title: "Replication basics", Checks: []*kpb.Check{{Id: "k1", Prompt: "Why replicate?", Answer: "Availability"}}},
+			"r2": {
+				Deck: &kpb.DeckVersion{DeckId: "r2", Version: 3, Title: "Lag", Checks: []*kpb.Check{{Id: "k1", Prompt: "Why replicate?", Answer: "Availability"}}},
 				Cards: []*kpb.CardVersion{
 					{CardId: "c1", Version: 1, MediaItems: []*kpb.MediaItem{{Id: "t1", Type: kpb.MediaType_MEDIA_TYPE_TEXT}},
 						Checks: []*kpb.Check{{Id: "k1", Prompt: "What is a replica?", Answer: "A copy"}}},
@@ -57,6 +104,7 @@ func sampleKnowledge() *fakeKnowledge {
 				},
 				Stats: &kpb.DeckStats{CardCount: 2, EstimatedMinutes: 4},
 			},
+			"outro": {Deck: &kpb.DeckVersion{DeckId: "outro", Version: 1, Title: "Putting it together"}, Stats: &kpb.DeckStats{CardCount: 3, EstimatedMinutes: 4}},
 		},
 	}
 }
@@ -70,100 +118,142 @@ func get(t *testing.T, k *fakeKnowledge, name string, params map[string]string) 
 	return screen
 }
 
-func TestHomeHasAShelfPerTagInTagOrder(t *testing.T) {
-	screen := get(t, sampleKnowledge(), ScreenHome, nil)
-	var ids []string
+func ids(screen *pb.Screen) []string {
+	var out []string
 	for _, w := range screen.GetWidgets() {
-		ids = append(ids, w.GetId())
+		out = append(out, w.GetId())
 	}
-	want := []string{"header", "shelf:replication", "shelf:consensus", "shelf:untagged"}
-	if len(ids) != len(want) {
-		t.Fatalf("widgets = %v, want %v (no shelf for a tag without decks)", ids, want)
-	}
-	for i := range want {
-		if ids[i] != want[i] {
-			t.Fatalf("widgets = %v, want %v", ids, want)
-		}
-	}
-	consensus := screen.GetWidgets()[2].GetShelf()
-	if consensus.GetTitle() != "Consensus" || len(consensus.GetDecks()) != 2 {
-		t.Fatalf("a deck with several tags is on each of their shelves: %+v", consensus)
-	}
+	return out
 }
 
-func TestDeckThumbnail(t *testing.T) {
+func equal(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestHomeGroupsByTrack(t *testing.T) {
 	screen := get(t, sampleKnowledge(), ScreenHome, nil)
-	shelf := screen.GetWidgets()[2].GetShelf()
-	d1, d2 := shelf.GetDecks()[0], shelf.GetDecks()[1]
-	if f := d1.GetFacts(); len(f) != 2 || f[0] != "6 cards" || f[1] != "9 min" {
-		t.Fatalf("facts = %v", f)
+	if got, want := ids(screen), []string{"header", "track:learn", "more"}; !equal(got, want) {
+		t.Fatalf("widgets = %v, want %v (only top-level tracks get a row; decks in no track go last)", got, want)
 	}
-	if f := d2.GetFacts(); f[0] != "1 card" {
-		t.Fatalf("singular card: %v", f)
+	row := screen.GetWidgets()[1].GetShelf()
+	if row.GetTitle() != "Learn distributed systems" || len(row.GetItems()) != 3 {
+		t.Fatalf("row = %+v", row)
 	}
-	open := d1.GetAction().GetOpenScreen()
-	if open.GetName() != ScreenDeck || open.GetParams()[ParamDeckID] != "d1" {
-		t.Fatalf("thumbnail opens the deck: %+v", open)
+	first := row.GetItems()[0].GetDeck()
+	if !equal(first.GetFacts(), []string{"Part 1", "6 cards", "9 min"}) {
+		t.Fatalf("facts = %v", first.GetFacts())
 	}
-	again := get(t, sampleKnowledge(), ScreenHome, nil).GetWidgets()[1].GetShelf().GetDecks()[0]
-	if again.GetCover().GetTone() != d1.GetCover().GetTone() || d1.GetCover().GetTone() >= CoverTones {
-		t.Fatal("a deck's cover tone is stable and within the palette")
+	if p := first.GetAction().GetOpenScreen().GetParams(); p[ParamDeckID] != "intro" || p[ParamTrackID] != "learn" {
+		t.Fatalf("a deck opened from a track remembers it: %v", p)
 	}
-	if d1.GetCover().GetTone() != coverTone(&kpb.PublishedDeckSummary{DeckId: "other", Tags: []string{"consensus"}}) {
-		t.Fatal("decks sharing a first tag share a cover tone")
+	series := row.GetItems()[1].GetTrack()
+	if series.GetTitle() != "Replication" || !equal(series.GetFacts(), []string{"Part 2", "2 decks", "3 min"}) {
+		t.Fatalf("nested track tile = %+v", series)
+	}
+	if a := series.GetAction().GetOpenScreen(); a.GetName() != ScreenTrack || a.GetParams()[ParamTrackID] != "series" {
+		t.Fatalf("the tile opens the track: %+v", a)
+	}
+	more := screen.GetWidgets()[2].GetShelf().GetItems()
+	if len(more) != 1 || more[0].GetDeck().GetDeckId() != "loose" || more[0].GetDeck().GetFacts()[0] != "2 cards" {
+		t.Fatalf("decks in no track, without part numbers: %+v", more)
 	}
 }
 
 func TestHomeWithoutDecksShowsEmptyState(t *testing.T) {
-	k := sampleKnowledge()
-	k.decks = nil
-	screen := get(t, k, ScreenHome, nil)
+	screen := get(t, &fakeKnowledge{}, ScreenHome, nil)
 	if len(screen.GetWidgets()) != 2 || screen.GetWidgets()[1].GetEmptyState() == nil {
-		t.Fatalf("header then empty state, got %v", screen.GetWidgets())
+		t.Fatalf("header then empty state, got %v", ids(screen))
+	}
+}
+
+func TestTrackScreenListsPartsInOrder(t *testing.T) {
+	screen := get(t, sampleKnowledge(), ScreenTrack, map[string]string{ParamTrackID: "learn"})
+	header := screen.GetWidgets()[0].GetHeader()
+	if header.GetTitle() != "Learn distributed systems" || header.GetSubtitle() != "3 parts · 16 min" {
+		t.Fatalf("header = %+v", header)
+	}
+	steps := screen.GetWidgets()[1].GetStepList().GetSteps()
+	if len(steps) != 3 || steps[0].GetNumber() != 1 || steps[1].GetTitle() != "Replication" || !steps[1].GetIsTrack() || steps[2].GetIsTrack() {
+		t.Fatalf("steps = %+v", steps)
+	}
+	if p := steps[2].GetAction().GetOpenScreen().GetParams(); p[ParamTrackID] != "learn" {
+		t.Fatalf("decks open with the track as context: %v", p)
+	}
+	missing := get(t, sampleKnowledge(), ScreenTrack, map[string]string{ParamTrackID: "nope"})
+	if missing.GetWidgets()[0].GetEmptyState() == nil {
+		t.Fatal("an unpublished track gets an empty state")
 	}
 }
 
 func TestDeckScreen(t *testing.T) {
-	screen := get(t, sampleKnowledge(), ScreenDeck, map[string]string{ParamDeckID: "d1"})
+	screen := get(t, sampleKnowledge(), ScreenDeck, map[string]string{ParamDeckID: "r2"})
 	reader := screen.GetWidgets()[0].GetDeckReader()
-	if screen.GetTitle() != "Replication basics" || reader.GetVersion() != 3 || reader.GetEstimatedMinutes() != 4 {
+	if reader.GetVersion() != 3 || reader.GetEstimatedMinutes() != 4 || len(reader.GetCards()) != 2 || len(reader.GetCards()[1].GetCitations()) != 1 {
 		t.Fatalf("reader = %+v", reader)
 	}
-	if len(reader.GetCards()) != 2 || reader.GetCards()[0].GetCardId() != "c1" || len(reader.GetCards()[0].GetMediaItems()) != 1 {
-		t.Fatalf("cards in reading order with their media items: %+v", reader.GetCards())
+	if reader.GetClose().GetOpenScreen().GetName() != ScreenHome || reader.GetFinish().GetOpenScreen().GetParams()[ParamTrackID] != "" {
+		t.Fatal("read on its own: close goes home, finish has no track")
 	}
-	if len(reader.GetCards()[1].GetCitations()) != 1 {
-		t.Fatal("citations are shown to readers")
+	inTrack := get(t, sampleKnowledge(), ScreenDeck, map[string]string{ParamDeckID: "r2", ParamTrackID: "learn"}).GetWidgets()[0].GetDeckReader()
+	if c := inTrack.GetClose().GetOpenScreen(); c.GetName() != ScreenTrack || c.GetParams()[ParamTrackID] != "learn" {
+		t.Fatalf("read in a track: close returns to the track: %+v", c)
 	}
-	if f := reader.GetFinish().GetOpenScreen(); f.GetName() != ScreenDeckFinish || f.GetParams()[ParamDeckID] != "d1" {
-		t.Fatalf("finish opens deck_finish: %+v", f)
+	if inTrack.GetFinish().GetOpenScreen().GetParams()[ParamTrackID] != "learn" {
+		t.Fatal("finish carries the track on")
 	}
 }
 
-func TestDeckFinishScreen(t *testing.T) {
-	screen := get(t, sampleKnowledge(), ScreenDeckFinish, map[string]string{ParamDeckID: "d1"})
-	if len(screen.GetWidgets()) != 1 {
-		t.Fatalf("only the finish widget (it carries the title), got %v", screen.GetWidgets())
-	}
-	finish := screen.GetWidgets()[0].GetFinish()
-	if finish.GetMessage() != "2 cards · 4 min" {
-		t.Fatalf("finish = %+v", finish)
-	}
-	checks := finish.GetChecks()
-	if len(checks) != 2 || checks[0].GetId() != "c1:k1" || checks[1].GetId() != "deck:k1" || checks[1].GetAnswer() != "Availability" {
-		t.Fatalf("card checks in reading order, then deck checks, with ids unique across both: %+v", checks)
-	}
-	if len(finish.GetActions()) != 2 || finish.GetActions()[0].GetAction().GetOpenScreen().GetName() != ScreenHome {
-		t.Fatalf("actions = %+v", finish.GetActions())
-	}
+func TestDeckFinish(t *testing.T) {
+	t.Run("on its own", func(t *testing.T) {
+		finish := get(t, sampleKnowledge(), ScreenDeckFinish, map[string]string{ParamDeckID: "r2"}).GetWidgets()[0].GetFinish()
+		checks := finish.GetChecks()
+		if finish.GetMessage() != "2 cards · 4 min" || len(checks) != 2 || checks[0].GetId() != "c1:k1" || checks[1].GetId() != "deck:k1" {
+			t.Fatalf("card checks in reading order, then deck checks: %+v", finish)
+		}
+		if finish.GetActions()[0].GetLabel() != "Back to home" {
+			t.Fatalf("actions = %+v", finish.GetActions())
+		}
+	})
+	t.Run("next deck in the track, across a nested track's end", func(t *testing.T) {
+		finish := get(t, sampleKnowledge(), ScreenDeckFinish, map[string]string{ParamDeckID: "r2", ParamTrackID: "learn"}).GetWidgets()[0].GetFinish()
+		next := finish.GetActions()[0]
+		if next.GetLabel() != "Next: Putting it together" || next.GetAction().GetOpenScreen().GetParams()[ParamDeckID] != "outro" {
+			t.Fatalf("next = %+v", next)
+		}
+		if finish.GetActions()[1].GetLabel() != "Back to Learn distributed systems" {
+			t.Fatalf("actions = %+v", finish.GetActions())
+		}
+	})
+	t.Run("last deck of the track", func(t *testing.T) {
+		finish := get(t, sampleKnowledge(), ScreenDeckFinish, map[string]string{ParamDeckID: "outro", ParamTrackID: "learn"}).GetWidgets()[0].GetFinish()
+		if finish.GetMessage() != "3 cards · 4 min. That was the last part of Learn distributed systems." || finish.GetActions()[0].GetLabel() != "Back to Learn distributed systems" {
+			t.Fatalf("finish = %+v", finish)
+		}
+	})
 }
 
 func TestDeckScreensForAMissingDeck(t *testing.T) {
 	for _, name := range []string{ScreenDeck, ScreenDeckFinish} {
 		screen := get(t, sampleKnowledge(), name, map[string]string{ParamDeckID: "gone"})
 		if len(screen.GetWidgets()) != 1 || screen.GetWidgets()[0].GetEmptyState() == nil {
-			t.Fatalf("%s: an unpublished deck gets an empty state, got %v", name, screen.GetWidgets())
+			t.Fatalf("%s: an unpublished deck gets an empty state, got %v", name, ids(screen))
 		}
+	}
+}
+
+func TestCoverTone(t *testing.T) {
+	a := coverTone(&kpb.PublishedDeckSummary{DeckId: "a", Tags: []string{"consensus"}})
+	b := coverTone(&kpb.PublishedDeckSummary{DeckId: "b", Tags: []string{"consensus", "x"}})
+	if a != b || a >= CoverTones {
+		t.Fatal("decks sharing a first tag share a tone within the palette")
 	}
 }
 
@@ -179,8 +269,9 @@ func TestGetScreenErrors(t *testing.T) {
 	}{
 		{"unknown screen", sampleKnowledge(), "settings", nil, connect.CodeNotFound},
 		{"deck without deck_id", sampleKnowledge(), ScreenDeck, nil, connect.CodeInvalidArgument},
+		{"track without track_id", sampleKnowledge(), ScreenTrack, nil, connect.CodeInvalidArgument},
 		{"knowledge down", unavailable, ScreenHome, nil, connect.CodeUnavailable},
-		{"knowledge down while reading", unavailable, ScreenDeck, map[string]string{ParamDeckID: "d1"}, connect.CodeUnavailable},
+		{"knowledge down while reading", unavailable, ScreenDeck, map[string]string{ParamDeckID: "r2"}, connect.CodeUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

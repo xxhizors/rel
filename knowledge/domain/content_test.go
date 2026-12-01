@@ -96,7 +96,7 @@ func TestDeckVersionValidate(t *testing.T) {
 
 func TestTrackVersionValidate(t *testing.T) {
 	valid := func() TrackVersion {
-		return TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft, Title: "Distributed systems", DeckIDs: []string{"d1", "d2"}}
+		return TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft, Title: "Distributed systems", Steps: []TrackStep{DeckStep("d1"), TrackStepOf("t2")}}
 	}
 	tests := []struct {
 		name    string
@@ -104,9 +104,12 @@ func TestTrackVersionValidate(t *testing.T) {
 		wantErr bool
 	}{
 		{"valid", func(*TrackVersion) {}, false},
-		{"no decks", func(v *TrackVersion) { v.DeckIDs = nil }, true},
-		{"empty deck id", func(v *TrackVersion) { v.DeckIDs[0] = "" }, true},
-		{"duplicate deck", func(v *TrackVersion) { v.DeckIDs[1] = "d1" }, true},
+		{"no steps", func(v *TrackVersion) { v.Steps = nil }, true},
+		{"empty step id", func(v *TrackVersion) { v.Steps[0].ID = "" }, true},
+		{"unknown step kind", func(v *TrackVersion) { v.Steps[0].Kind = "card" }, true},
+		{"duplicate step", func(v *TrackVersion) { v.Steps[1] = DeckStep("d1") }, true},
+		{"a deck and a track may share an id", func(v *TrackVersion) { v.Steps[1] = TrackStepOf("d1") }, false},
+		{"contains itself", func(v *TrackVersion) { v.Steps[1] = TrackStepOf("t1") }, true},
 		{"missing title", func(v *TrackVersion) { v.Title = "" }, true},
 		{"in review without hash", func(v *TrackVersion) { v.Status = StatusInReview }, true},
 	}
@@ -211,10 +214,10 @@ func TestValidateDraft(t *testing.T) {
 		// Tracks.
 		{"empty track draft", (&TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft}).ValidateDraft, false},
 		{"track draft with repeated deck", (&TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft,
-			DeckIDs: []string{"d1", "d1"}}).ValidateDraft, false},
+			Steps: []TrackStep{DeckStep("d1"), DeckStep("d1")}}).ValidateDraft, false},
 		{"empty track draft is not ready", (&TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft}).Validate, true},
 		{"track draft with empty deck id", (&TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft,
-			DeckIDs: []string{""}}).ValidateDraft, true},
+			Steps: []TrackStep{DeckStep("")}}).ValidateDraft, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

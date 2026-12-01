@@ -150,7 +150,14 @@ body {
 /* Horizontal shelves: scroll sideways, snap to decks, no visible bar. */
 .shelf-track {
   scroll-snap-type: x mandatory;
+  /* Snap to the padded edge, not the screen edge. */
+  scroll-padding-inline: 1rem;
   scrollbar-width: none;
+}
+@media (min-width: 640px) {
+  .shelf-track {
+    scroll-padding-inline: 0;
+  }
 }
 .shelf-track::-webkit-scrollbar {
   display: none;

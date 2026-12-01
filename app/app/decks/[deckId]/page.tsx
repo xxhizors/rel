@@ -3,15 +3,20 @@ import { loadScreen } from "@/lib/screens";
 import { Screens } from "@rel/core";
 import type { Metadata } from "next";
 
-type Props = { params: Promise<{ deckId: string }> };
+// ?track= is the track the deck is read as part of; ?card= is read by the
+// reader in the browser.
+type Props = { params: Promise<{ deckId: string }>; searchParams: Promise<{ track?: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { deckId } = await params;
-  return { title: (await loadScreen(Screens.deck, deckId)).title };
+async function screenParams({ params, searchParams }: Props) {
+  const [{ deckId }, { track }] = await Promise.all([params, searchParams]);
+  return { deck_id: deckId, track_id: typeof track === "string" ? track : undefined };
 }
 
-export default async function DeckPage({ params }: Props) {
-  const { deckId } = await params;
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  return { title: (await loadScreen(Screens.deck, await screenParams(props))).title };
+}
+
+export default async function DeckPage(props: Props) {
   // The reader draws its own full-screen layout.
-  return <ScreenView screen={await loadScreen(Screens.deck, deckId)} />;
+  return <ScreenView screen={await loadScreen(Screens.deck, await screenParams(props))} />;
 }

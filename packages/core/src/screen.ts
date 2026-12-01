@@ -3,6 +3,7 @@ import type { Action, Screen, Widget } from "@rel/contracts/gateway/v1/screens_p
 /** Screen names the gateway serves; app routes map one-to-one to them. */
 export const Screens = {
   home: "home",
+  track: "track",
   deck: "deck",
   deckFinish: "deck_finish",
 } as const;
@@ -44,15 +45,23 @@ export function resolveAction(action: Action | undefined): Destination {
   }
 }
 
+/**
+ * The app route for a screen. A deck read as part of a track keeps the track
+ * in the query (`?track=`), so closing and finishing return to it.
+ */
 export function screenPath(name: string, params: Record<string, string> = {}): Destination {
   const deckId = params["deck_id"];
+  const trackId = params["track_id"];
+  const inTrack = trackId ? `?track=${encodeURIComponent(trackId)}` : "";
   switch (name) {
     case Screens.home:
       return { kind: "path", path: "/" };
+    case Screens.track:
+      return trackId ? { kind: "path", path: `/tracks/${encodeURIComponent(trackId)}` } : { kind: "none" };
     case Screens.deck:
-      return deckId ? { kind: "path", path: `/decks/${encodeURIComponent(deckId)}` } : { kind: "none" };
+      return deckId ? { kind: "path", path: `/decks/${encodeURIComponent(deckId)}${inTrack}` } : { kind: "none" };
     case Screens.deckFinish:
-      return deckId ? { kind: "path", path: `/decks/${encodeURIComponent(deckId)}/finish` } : { kind: "none" };
+      return deckId ? { kind: "path", path: `/decks/${encodeURIComponent(deckId)}/finish${inTrack}` } : { kind: "none" };
     default:
       return { kind: "none" };
   }

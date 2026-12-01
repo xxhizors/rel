@@ -44,7 +44,8 @@ type BaseGraphRepository interface {
 	// tags.
 	UpsertDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) lib.CustomError
 	UpsertTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError
-	// UpsertTrackVersion sets hash and title and replaces its decks.
+	// UpsertTrackVersion sets hash and title and replaces its steps (INCLUDES
+	// edges to decks and nested tracks, with their position).
 	UpsertTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError
 	UpsertTag(ctx lib.CustomContext, tag *domain.Tag) lib.CustomError
 	// UpsertRelation creates or replaces the relation with this id.
@@ -180,9 +181,14 @@ func (r *Neo4jGraphRepository) UpsertTrack(ctx lib.CustomContext, track *domain.
 
 func (r *Neo4jGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError {
 	key := map[string]any{"trackId": v.TrackID, "version": v.Version}
-	decks := make([]map[string]any, len(v.DeckIDs))
-	for i, id := range v.DeckIDs {
-		decks[i] = map[string]any{"deckId": id, "position": i}
+	var decks, tracks []map[string]any
+	for i, step := range v.Steps {
+		row := map[string]any{"id": step.ID, "position": i}
+		if step.Kind == domain.StepTrack {
+			tracks = append(tracks, row)
+		} else {
+			decks = append(decks, row)
+		}
 	}
 	err := r.db.WriteMany(ctx.Ctx, []*neo4j.Query{
 		{Cypher: `
@@ -199,9 +205,15 @@ func (r *Neo4jGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v *doma
 		{Cypher: `
 			MATCH (v:TrackVersion {trackId: $trackId, version: $version})
 			UNWIND $decks AS deck
-			MERGE (d:Deck {id: deck.deckId})
+			MERGE (d:Deck {id: deck.id})
 			CREATE (v)-[:INCLUDES {position: deck.position}]->(d)`,
 			Params: merge(key, map[string]any{"decks": decks})},
+		{Cypher: `
+			MATCH (v:TrackVersion {trackId: $trackId, version: $version})
+			UNWIND $tracks AS track
+			MERGE (t:Track {id: track.id})
+			CREATE (v)-[:INCLUDES {position: track.position}]->(t)`,
+			Params: merge(key, map[string]any{"tracks": tracks})},
 	})
 	return r.graphErr(ctx, err, fmt.Sprintf("upsert track version %s v%d", v.TrackID, v.Version))
 }

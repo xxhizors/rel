@@ -1,0 +1,29 @@
+import { expect, test } from "@playwright/test";
+
+// Needs a published track with a nested track, e.g. from
+// `go run ./cmd/relify -proposal research/proposals/frontend-stack.yaml -accept-all -publish`.
+test("home → nested track → part 1 → finish → next part", async ({ page }) => {
+  await page.goto("/");
+  const tile = page.locator("a[href^='/tracks/']").first();
+  test.skip((await tile.count()) === 0, "no nested track published");
+
+  await tile.click();
+  await expect(page).toHaveURL(/\/tracks\//);
+  const parts = page.locator("ol a");
+  // Labels read "Part 2, <title>, <facts…>".
+  const second = (await parts.nth(1).getAttribute("aria-label"))!.split(", ")[1]!;
+  await parts.first().click();
+  await expect(page).toHaveURL(/\/decks\/[^/?]+\?track=/);
+
+  // Jump to the finish screen of part 1 and take the next part.
+  await page.goto(page.url().replace("?", "/finish?"));
+  const next = page.getByRole("link", { name: /^Next: / });
+  await expect(next).toHaveText(`Next: ${second}`);
+  await next.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(second);
+  await expect(page).toHaveURL(/\?track=/);
+
+  // Closing returns to the track, not home.
+  await page.getByRole("link", { name: "Close deck" }).click();
+  await expect(page).toHaveURL(/\/tracks\//);
+});

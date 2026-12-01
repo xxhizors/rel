@@ -15,7 +15,8 @@ option go_package = "rel/contracts/gen/go/rel/gateway/v1;gatewayv1";
 // newer than it are replaced by a fallback or left out.
 service ReaderService {
   // GetScreen returns a screen's layout and content.
-  // name: "home", "deck" (params: deck_id), "deck_finish" (params: deck_id).
+  // name: "home", "track" (params: track_id), "deck" and "deck_finish"
+  // (params: deck_id, and track_id when the deck is read as part of a track).
   rpc GetScreen(GetScreenRequest) returns (GetScreenResponse);
 }
 
@@ -49,6 +50,7 @@ message Widget {
     DeckReaderWidget deck_reader = 13;
     FinishWidget finish = 14;
     EmptyStateWidget empty_state = 15;
+    StepListWidget step_list = 16;
   }
 }
 
@@ -93,10 +95,22 @@ message HeaderWidget {
   Action back = 3;
 }
 
-// ShelfWidget is a titled row of decks that scrolls sideways.
+// ShelfWidget is a titled row of thumbnails that scrolls sideways.
+//
+// Pre-release change: `decks` became `items` so a shelf can hold tracks. No
+// app had shipped, so the catalogue version stays 1.
 message ShelfWidget {
   string title = 1;
-  repeated DeckThumbnail decks = 2;
+  reserved 2;
+  reserved "decks";
+  repeated ShelfItem items = 3;
+}
+
+message ShelfItem {
+  oneof kind {
+    DeckThumbnail deck = 1;
+    TrackThumbnail track = 2;
+  }
 }
 
 message DeckThumbnail {
@@ -108,6 +122,16 @@ message DeckThumbnail {
   repeated string facts = 4;
   repeated string tags = 5;
   Action action = 6;
+}
+
+// TrackThumbnail is a track shown as one tile, e.g. a series of parts.
+message TrackThumbnail {
+  string track_id = 1;
+  string title = 2;
+  Cover cover = 3;
+  // e.g. "Part 2", "3 decks", "13 min".
+  repeated string facts = 4;
+  Action action = 5;
 }
 
 // Cover is a deck's cover: an image when it has one, otherwise a generated
@@ -163,6 +187,23 @@ message FinishCheck {
   string id = 1;
   string prompt = 2;
   string answer = 3;
+}
+
+// StepListWidget lists a track's steps in reading order, numbered, like the
+// episodes of a series.
+message StepListWidget {
+  repeated Step steps = 1;
+}
+
+message Step {
+  // 1-based position in the track.
+  int32 number = 1;
+  string title = 2;
+  // e.g. "6 cards", "4 min", or "3 decks" for a nested track.
+  repeated string facts = 3;
+  // True when the step is itself a track (it opens a list, not a reader).
+  bool is_track = 4;
+  Action action = 5;
 }
 
 // EmptyStateWidget is shown when a screen has nothing to show.

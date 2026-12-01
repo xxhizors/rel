@@ -10,7 +10,7 @@ A learner opens REL on their phone, browses published decks on a home screen of 
 
 Done when:
 
-- the **home screen** shows published decks as thumbnails in shelves, one shelf per tag;
+- the **home screen** shows one row per top-level track (its parts in order; a nested track is one tile), then the decks that are in no track;
 - tapping a thumbnail opens the **deck**, which reads card by card to a finish screen;
 - every media template renders: text (restricted Markdown), image, video, audio, interactive, diagram (Mermaid);
 - **every screen's layout comes from the gateway** (server-driven), so most changes need no app release;
@@ -29,7 +29,7 @@ Done when:
 | Login | Not in this phase: published decks are readable without an account |
 | Media URLs | Short-lived presigned S3 URLs from the gateway now; CDN later |
 | Deck covers | Generated covers (title on a colour from the first tag) until decks get a cover image |
-| Home shelves | One shelf per tag, in tag-list order |
+| Home shelves | One row per top-level track, then "More decks" (tag shelves later) |
 | Widget compatibility | The app sends a **single widget catalogue version**; the gateway uses it to send fallbacks to older apps |
 | Analytics | Later; widgets already carry stable ids for it |
 
@@ -101,7 +101,9 @@ message Widget {
 | Widget | Shows | Used on |
 |---|---|---|
 | `HeaderWidget` | Title, optional subtitle, optional back action | home, finish |
-| `ShelfWidget` | Shelf title, a row of `DeckThumbnail`s scrolling sideways | home |
+| `ShelfWidget` | Shelf title, a row of `DeckThumbnail`s and `TrackThumbnail`s scrolling sideways | home |
+| `TrackThumbnail` (inside a shelf) | A track as one tile: title, deeper stacked cover, facts ("Part 2", "2 decks", "10 min"), action | home |
+| `StepListWidget` | A track's parts, numbered, each with facts and an action; nested tracks marked | track |
 | `DeckThumbnail` (inside a shelf) | Title, cover (generated colour or image URL), a list of short facts (e.g. "6 cards", "9 min"), tags, and an action | home |
 | `TextWidget` | A block of restricted Markdown | anywhere (e.g. an announcement) |
 | `DeckReaderWidget` | The whole deck: title, cards in order (media items, with media URLs). The app runs card-by-card reading inside it (position, progress, next/back, swipe). | deck |
@@ -119,7 +121,7 @@ Widgets never hard-code navigation; they carry an **action** the app performs:
 | `OpenScreen{name, params}` | Navigate to a server screen (e.g. `deck` with `deck_id`) |
 | `OpenURL{url}` | Open an external http(s) link |
 
-App routes map one-to-one to screens: `/` → `home`, `/decks/[deckId]` → `deck`, `/decks/[deckId]/finish` → `deck_finish`. The card number stays in the URL (`/decks/[deckId]?card=3`) so reloads and shared links land on the same card.
+App routes map one-to-one to screens: `/` → `home`, `/tracks/[trackId]` → `track`, `/decks/[deckId]` → `deck`, `/decks/[deckId]/finish` → `deck_finish`. A deck read as part of a track keeps it in the query (`?track=`): closing returns to the track, and the finish screen offers **Next: <next deck>** (nested tracks flattened). The card number stays in the URL (`/decks/[deckId]?card=3`) so reloads and shared links land on the same card.
 
 ### Compatibility rules
 
@@ -129,7 +131,7 @@ App routes map one-to-one to screens: `/` → `home`, `/decks/[deckId]` → `dec
 
 ### Where screens are defined
 
-- **Now:** in gateway code (one builder per screen: `home` builds a header plus one shelf per tag). A layout change is a backend deploy, never an app release.
+- **Now:** in gateway code (one builder per screen: `home` builds a header, one row per top-level track, then decks in no track). A layout change is a backend deploy, never an app release.
 - **Later:** screen definitions stored as data and edited from the dashboard (e.g. curated shelves, banners), so many changes need no deploy at all.
 
 ### What stays in the app
@@ -217,20 +219,25 @@ Study cards on a desk: cool grey-green paper, pine ink, one signal blue for prog
 ┌──────────────────────────────┐
 │ REL                          │   HeaderWidget
 │                              │
-│ Replication                  │   ShelfWidget (one per tag)
-│ ┌──────┐ ┌──────┐ ┌──────┐   │   DeckThumbnails scroll sideways
-│ │Repli-│ │Fail- │ │Lead- │ → │
-│ │cation│ │over  │ │ers   │   │
-│ │basics│ │      │ │      │   │
-│ │6 · 9m│ │      │ │      │   │   facts from the server
-│ └──────┘ └──────┘ └──────┘   │
+│ Learn the REL frontend       │   ShelfWidget (one per top-level track)
+│ ┌──────┐ ┌──────┐┐┐ ┌──────┐ │   parts in order, scrolling sideways
+│ │How   │ │React ││││ │Proto-│ │   a nested track is one deeper-stacked tile
+│ │the   │ │and   ││││ │buf   │ │
+│ │REL … │ │Next  ││││ │      │ │
+│ └──────┘ └──────┘┘┘ └──────┘ │
+│ Part 1   Part 2     Part 3   │   facts from the server
+│ 8 cards  2 decks    6 cards  │
 │                              │
-│ Consistency                  │
-│ ┌──────┐ ┌──────┐            │
-│ │ …    │ │ …    │            │
-│ └──────┘ └──────┘            │
+│ More decks                   │   decks in no track
+│ ┌──────┐                     │
+│ │ …    │                     │
+│ └──────┘                     │
 └──────────────────────────────┘
 ```
+
+### Track (StepListWidget)
+
+The track's parts as a numbered list, like a series' episodes: number, title, facts ("8 cards · 6 min", or "Track · 2 decks" for a nested track). A deck opens with the track as context; a nested track opens its own list.
 
 - A deck appears on every shelf of its tags. Later shelves: "Continue reading" (Learning), tracks, curated collections — all server-side.
 - **Calm by design**, even with a browse layout borrowed from streaming apps: no autoplaying previews, no "because you watched" engagement loops, a finite page, nothing that rewards time spent over decks finished.

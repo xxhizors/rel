@@ -66,14 +66,14 @@ func main() {
 		fmt.Printf("  wrote %s\n", *out)
 	}
 	must(err, "apply")
-	fmt.Printf("  %d cards, %d relations, %d decks, %d tracks are drafts\n",
+	fmt.Printf("  in Knowledge: %d cards, %d relations, %d decks, %d tracks (new and edited ones as drafts)\n",
 		count(applied.Cards, func(c *domain.ProposedCard) bool { return c.KnowledgeID != "" }),
 		count(applied.Relations, func(r *domain.ProposedRelation) bool { return r.KnowledgeID != "" }),
 		count(applied.Decks, func(d *domain.ProposedDeck) bool { return d.KnowledgeID != "" }),
 		count(applied.Tracks, func(t *domain.ProposedTrack) bool { return t.KnowledgeID != "" }))
 
 	if *publish {
-		publishAll(ctx, knowledge, applied)
+		publishAll(ctx, knowledge, p, applied)
 	}
 }
 
@@ -94,18 +94,32 @@ func refuseDuplicates(ctx context.Context, k kpb.KnowledgeServiceClient, p *doma
 	}
 }
 
-// publishAll submits each applied deck in proposal order with the relations
-// that start from it or its cards, approves it, then does the same for tracks.
-// It stands in for the creator (Submit) and the Review service (ApplyDecision).
-func publishAll(ctx context.Context, k kpb.KnowledgeServiceClient, p *domain.Proposal) {
+// publishAll submits what this run created or changed (before → p): each new
+// deck in proposal order with the relations that start from it or its cards,
+// then new or edited tracks, nested tracks first. It stands in for the
+// creator (Submit) and the Review service (ApplyDecision).
+func publishAll(ctx context.Context, k kpb.KnowledgeServiceClient, before, p *domain.Proposal) {
+	wasApplied := map[string]bool{}
+	for _, d := range before.Decks {
+		wasApplied["deck:"+d.Key] = d.KnowledgeID != ""
+	}
+	for _, r := range before.Relations {
+		wasApplied["relation:"+r.Key] = r.KnowledgeID != ""
+	}
+	for _, t := range before.Tracks {
+		wasApplied["track:"+t.Key] = t.KnowledgeID != "" && t.Status != domain.ItemEdited
+	}
 	fmt.Println("Publishing (standing in for the creator and Review)")
 	cardIDs := map[string]string{}
 	for _, c := range p.Cards {
 		cardIDs[c.Key] = c.KnowledgeID
 	}
 	submitted := map[string]bool{}
+	for _, r := range p.Relations {
+		submitted[r.KnowledgeID] = wasApplied["relation:"+r.Key]
+	}
 	for _, d := range p.Decks {
-		if d.KnowledgeID == "" {
+		if d.KnowledgeID == "" || wasApplied["deck:"+d.Key] {
 			continue
 		}
 		var rels []string
@@ -136,8 +150,8 @@ func publishAll(ctx context.Context, k kpb.KnowledgeServiceClient, p *domain.Pro
 			fmt.Printf("  note: relation %s starts outside every deck and stays a draft\n", r.Key)
 		}
 	}
-	for _, t := range p.Tracks {
-		if t.KnowledgeID == "" {
+	for _, t := range p.TracksInDependencyOrder() {
+		if t.KnowledgeID == "" || wasApplied["track:"+t.Key] {
 			continue
 		}
 		check, err := k.ValidateTrack(ctx, &kpb.ValidateTrackRequest{TrackId: t.KnowledgeID})

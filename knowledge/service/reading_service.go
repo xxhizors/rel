@@ -33,11 +33,32 @@ type PublishedDeckSummary struct {
 	Stats DeckStats
 }
 
-// PublishedTrack is the latest published version of a track with a summary of
-// the latest published version of each of its decks, in track order.
+// TrackStats are computed over every deck in a track, nested tracks included.
+type TrackStats struct {
+	DeckCount        int
+	EstimatedMinutes int
+}
+
+// PublishedTrackSummary is the latest published version of a track (steps by
+// id) and its stats.
+type PublishedTrackSummary struct {
+	Track *domain.TrackVersion
+	Stats TrackStats
+}
+
+// PublishedTrackStep is one step of a published track, resolved: exactly one
+// of Deck and Track is set.
+type PublishedTrackStep struct {
+	Deck  *PublishedDeckSummary
+	Track *PublishedTrackSummary
+}
+
+// PublishedTrack is the latest published version of a track with each step
+// resolved, in reading order.
 type PublishedTrack struct {
 	Track *domain.TrackVersion
-	Decks []*PublishedDeckSummary
+	Stats TrackStats
+	Steps []*PublishedTrackStep
 }
 
 // BaseReadingService serves published content to readers. It never returns
@@ -46,6 +67,9 @@ type PublishedTrack struct {
 type BaseReadingService interface {
 	GetPublishedDeck(ctx lib.CustomContext, deckID string) (*PublishedDeck, lib.CustomError)
 	GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError)
+	// ListPublishedTracks returns the latest published version of every track
+	// with its stats, in the order those versions were published.
+	ListPublishedTracks(ctx lib.CustomContext) ([]*PublishedTrackSummary, lib.CustomError)
 	// ListPublishedDecks returns the latest published version of every deck,
 	// optionally only those carrying tag.
 	ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*PublishedDeckSummary, lib.CustomError)
@@ -79,38 +103,96 @@ func (s *ReadingService) GetPublishedDeck(ctx lib.CustomContext, deckID string) 
 }
 
 func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError) {
-	versions, cerr := s.d.Tracks.ListTrackVersions(ctx, trackID)
+	cat, cerr := s.trackCatalogue(ctx)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	var latest *domain.TrackVersion
-	for _, v := range versions {
-		if v.Status == domain.StatusPublished {
-			latest = v
-		}
-	}
-	if latest == nil {
+	t, ok := cat.tracks[trackID]
+	if !ok {
 		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "track "+trackID+" has no published version")
 	}
-	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: latest.DeckIDs})
-	if cerr.IsNotEmpty() {
-		return nil, cerr
-	}
-	summaries, cerr := s.summaries(ctx, decks)
-	if cerr.IsNotEmpty() {
-		return nil, cerr
-	}
-	byID := make(map[string]*PublishedDeckSummary, len(summaries))
-	for _, d := range summaries {
-		byID[d.Deck.DeckID] = d
-	}
-	ordered := make([]*PublishedDeckSummary, 0, len(latest.DeckIDs))
-	for _, id := range latest.DeckIDs {
-		if d, ok := byID[id]; ok {
-			ordered = append(ordered, d)
+	out := &PublishedTrack{Track: t.Track, Stats: t.Stats}
+	for _, step := range t.Track.Steps {
+		switch step.Kind {
+		case domain.StepDeck:
+			if d, ok := cat.decks[step.ID]; ok {
+				out.Steps = append(out.Steps, &PublishedTrackStep{Deck: d})
+			}
+		case domain.StepTrack:
+			if nested, ok := cat.tracks[step.ID]; ok {
+				out.Steps = append(out.Steps, &PublishedTrackStep{Track: nested})
+			}
 		}
 	}
-	return &PublishedTrack{Track: latest, Decks: ordered}, lib.EmptyCustomError()
+	return out, lib.EmptyCustomError()
+}
+
+func (s *ReadingService) ListPublishedTracks(ctx lib.CustomContext) ([]*PublishedTrackSummary, lib.CustomError) {
+	cat, cerr := s.trackCatalogue(ctx)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	return cat.ordered, lib.EmptyCustomError()
+}
+
+// trackCatalogue is every published track with its stats, and a summary of
+// every deck the tracks name. Loaded in three queries (tracks, decks, cards);
+// fine while the catalogue is small, and the place to cache when it is not.
+type trackCatalogue struct {
+	ordered []*PublishedTrackSummary
+	tracks  map[string]*PublishedTrackSummary
+	decks   map[string]*PublishedDeckSummary
+}
+
+func (s *ReadingService) trackCatalogue(ctx lib.CustomContext) (*trackCatalogue, lib.CustomError) {
+	versions, cerr := s.d.Tracks.ListLatestPublishedTrackVersions(ctx)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	steps := make(map[string][]domain.TrackStep, len(versions))
+	var deckIDs []string
+	for _, v := range versions {
+		steps[v.TrackID] = v.Steps
+		for _, st := range v.Steps {
+			if st.Kind == domain.StepDeck {
+				deckIDs = append(deckIDs, st.ID)
+			}
+		}
+	}
+	cat := &trackCatalogue{tracks: map[string]*PublishedTrackSummary{}, decks: map[string]*PublishedDeckSummary{}}
+	if len(deckIDs) > 0 {
+		decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: deckIDs})
+		if cerr.IsNotEmpty() {
+			return nil, cerr
+		}
+		summaries, cerr := s.summaries(ctx, decks)
+		if cerr.IsNotEmpty() {
+			return nil, cerr
+		}
+		for _, d := range summaries {
+			cat.decks[d.Deck.DeckID] = d
+		}
+	}
+	for _, v := range versions {
+		var stats TrackStats
+		// Published tracks passed the same expansion in review. An error here
+		// means a nested track changed since; the stats stay zero rather than
+		// fail every reader's request.
+		decks, _ := domain.ExpandTrack(v.TrackID, v.Steps, func(id string) ([]domain.TrackStep, bool) {
+			st, ok := steps[id]
+			return st, ok
+		})
+		for _, id := range decks {
+			if d, ok := cat.decks[id]; ok {
+				stats.DeckCount++
+				stats.EstimatedMinutes += d.Stats.EstimatedMinutes
+			}
+		}
+		summary := &PublishedTrackSummary{Track: v, Stats: stats}
+		cat.ordered = append(cat.ordered, summary)
+		cat.tracks[v.TrackID] = summary
+	}
+	return cat, lib.EmptyCustomError()
 }
 
 func (s *ReadingService) ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*PublishedDeckSummary, lib.CustomError) {

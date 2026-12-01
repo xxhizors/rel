@@ -99,7 +99,7 @@ func TestClosureGapCoveredByARequiredDeck(t *testing.T) {
 func TestValidateTrackUsesTheLatestVersion(t *testing.T) {
 	e := newEnv(t)
 	e.stubTrack("t1", "u1",
-		&domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusPublished, ContentHash: "h", Title: "DS", DeckIDs: []string{"d1"}},
+		&domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusPublished, ContentHash: "h", Title: "DS", Steps: []domain.TrackStep{domain.DeckStep("d1")}},
 		&domain.TrackVersion{TrackID: "t1", Version: 2, Status: domain.StatusDraft},
 	)
 	res, cerr := NewTrackService(e.deps).ValidateTrack(e.ctx, "t1", 0)

@@ -165,7 +165,7 @@ func (h *KnowledgeHandler) CreateTrackDraft(ctx context.Context, _ *pb.CreateTra
 
 func (h *KnowledgeHandler) UpdateTrackDraft(ctx context.Context, req *pb.UpdateTrackDraftRequest) (*pb.UpdateTrackDraftResponse, error) {
 	res, cerr := h.s.Tracks.UpdateTrackDraft(requestContext(ctx), req.GetTrackId(), &service.TrackDraftContent{
-		Title: req.GetTitle(), DeckIDs: req.GetDeckIds(),
+		Title: req.GetTitle(), Steps: trackStepsFromPB(req.GetSteps()),
 	})
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
@@ -254,7 +254,19 @@ func (h *KnowledgeHandler) GetPublishedTrack(ctx context.Context, req *pb.GetPub
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
 	}
-	return &pb.GetPublishedTrackResponse{Track: trackVersionToPB(res.Track), Decks: deckSummariesToPB(res.Decks)}, nil
+	return &pb.GetPublishedTrackResponse{Track: trackVersionToPB(res.Track), Steps: publishedTrackStepsToPB(res.Steps), Stats: trackStatsToPB(res.Stats)}, nil
+}
+
+func (h *KnowledgeHandler) ListPublishedTracks(ctx context.Context, _ *pb.ListPublishedTracksRequest) (*pb.ListPublishedTracksResponse, error) {
+	res, cerr := h.s.Reading.ListPublishedTracks(requestContext(ctx))
+	if cerr.IsNotEmpty() {
+		return nil, toStatus(cerr)
+	}
+	out := make([]*pb.PublishedTrackSummary, len(res))
+	for i, t := range res {
+		out[i] = trackSummaryToPB(t)
+	}
+	return &pb.ListPublishedTracksResponse{Tracks: out}, nil
 }
 
 func (h *KnowledgeHandler) ListPublishedDecks(ctx context.Context, req *pb.ListPublishedDecksRequest) (*pb.ListPublishedDecksResponse, error) {

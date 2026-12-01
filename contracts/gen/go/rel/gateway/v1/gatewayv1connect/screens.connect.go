@@ -40,7 +40,8 @@ const (
 // ReaderServiceClient is a client for the rel.gateway.v1.ReaderService service.
 type ReaderServiceClient interface {
 	// GetScreen returns a screen's layout and content.
-	// name: "home", "deck" (params: deck_id), "deck_finish" (params: deck_id).
+	// name: "home", "track" (params: track_id), "deck" and "deck_finish"
+	// (params: deck_id, and track_id when the deck is read as part of a track).
 	GetScreen(context.Context, *connect.Request[v1.GetScreenRequest]) (*connect.Response[v1.GetScreenResponse], error)
 }
 
@@ -77,7 +78,8 @@ func (c *readerServiceClient) GetScreen(ctx context.Context, req *connect.Reques
 // ReaderServiceHandler is an implementation of the rel.gateway.v1.ReaderService service.
 type ReaderServiceHandler interface {
 	// GetScreen returns a screen's layout and content.
-	// name: "home", "deck" (params: deck_id), "deck_finish" (params: deck_id).
+	// name: "home", "track" (params: track_id), "deck" and "deck_finish"
+	// (params: deck_id, and track_id when the deck is read as part of a track).
 	GetScreen(context.Context, *connect.Request[v1.GetScreenRequest]) (*connect.Response[v1.GetScreenResponse], error)
 }
 
