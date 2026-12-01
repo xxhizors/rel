@@ -75,10 +75,13 @@ type cardHashInput struct {
 	ContentHash string `json:"contentHash"`
 }
 
-// DeckContentHash fingerprints a deck version's title, tags, checks and cards.
+// DeckContentHash fingerprints a deck version's title, tags, checks, cards
+// and cover. The cover is represented by its file's SHA-256 (looked up in
+// assetSHA), like card media; omitted when there is none, so hashes of decks
+// without a cover are unchanged.
 // Each pinned card is represented together with that card version's content
 // hash (looked up in cardHashes), so the deck hash covers every card in it.
-func DeckContentHash(v *DeckVersion, cardHashes map[CardRef]string) (string, error) {
+func DeckContentHash(v *DeckVersion, cardHashes map[CardRef]string, assetSHA map[string]string) (string, error) {
 	cards := make([]cardHashInput, len(v.Cards))
 	for i, c := range v.Cards {
 		h, ok := cardHashes[c]
@@ -91,12 +94,20 @@ func DeckContentHash(v *DeckVersion, cardHashes map[CardRef]string) (string, err
 	if checks == nil {
 		checks = []*Check{}
 	}
+	var cover string
+	if v.CoverAssetID != "" {
+		var err error
+		if cover, err = sha(assetSHA, v.CoverAssetID); err != nil {
+			return "", fmt.Errorf("deck %s v%d cover: %w", v.DeckID, v.Version, err)
+		}
+	}
 	return hashJSON(struct {
 		Title  string          `json:"title"`
 		Tags   []string        `json:"tags"`
 		Checks []*Check        `json:"checks"`
 		Cards  []cardHashInput `json:"cards"`
-	}{v.Title, sortedCopy(v.Tags), checks, cards})
+		Cover  string          `json:"coverSha256,omitempty"`
+	}{v.Title, sortedCopy(v.Tags), checks, cards, cover})
 }
 
 // TrackContentHash fingerprints a track version's title and steps in order.

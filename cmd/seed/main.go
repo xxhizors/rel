@@ -58,7 +58,7 @@ var cards = []sampleCard{
 		"**Example:** in a MongoDB replica set the primary accepts every write and records it in its oplog; the secondaries copy the oplog and replay it.",
 	}, &pb.DiagramContent{
 		Syntax: pb.DiagramSyntax_DIAGRAM_SYNTAX_MERMAID,
-		Source: "graph LR\n  C[Client] -->|writes| L[Leader]\n  L -->|change log| F1[Follower 1]\n  L -->|change log| F2[Follower 2]\n  C -.->|reads| F1",
+		Source: "graph TD\n  C[Client] -->|writes| L[Leader]\n  L -->|change log| F1[Follower 1]\n  L -->|change log| F2[Follower 2]\n  C -.->|reads| F1",
 		Alt:    "A client sends writes to the leader. The leader sends its change log to two followers. Reads can go to a follower.",
 	}},
 	{"sync-async", []string{"replication"}, []string{

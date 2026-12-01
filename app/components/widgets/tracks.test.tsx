@@ -26,6 +26,29 @@ describe("ShelfWidget", () => {
   });
 });
 
+describe("ShelfWidget see all", () => {
+  it("ends the row with a See all tile and makes the title open the collection", () => {
+    render(
+      <ShelfWidget
+        widget={create(ShelfWidgetSchema, {
+          title: "Learn the REL frontend",
+          items: [{ kind: { case: "deck", value: { deckId: "d1", title: "Overview", action: openScreen("deck", { deck_id: "d1" }) } } }],
+          more: { label: "See all 5 parts", action: openScreen("track", { track_id: "t1" }) },
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "See all 5 parts" }).getAttribute("href")).toBe("/tracks/t1");
+    expect(screen.getByRole("link", { name: /^Learn the REL frontend/ }).getAttribute("href")).toBe("/tracks/t1");
+    const links = screen.getAllByRole("link");
+    expect(links[links.length - 1]!.textContent).toContain("See all 5 parts");
+  });
+
+  it("has no See all tile when the shelf has no collection", () => {
+    render(<ShelfWidget widget={create(ShelfWidgetSchema, { title: "More decks", items: [] })} />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
 describe("StepListWidget", () => {
   it("numbers the parts and marks nested tracks", () => {
     render(

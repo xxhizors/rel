@@ -2,6 +2,7 @@
 
 import type { DiagramContent } from "@rel/contracts/knowledge/v1/knowledge_pb";
 import { useEffect, useId, useState } from "react";
+import { verticalFlow } from "./diagram";
 
 let mermaidReady: Promise<typeof import("mermaid").default> | null = null;
 
@@ -14,10 +15,10 @@ function loadMermaid() {
       securityLevel: "strict",
       theme: dark ? "dark" : "neutral",
       fontFamily: "inherit",
-      // Keep diagrams at their natural size; wide ones scroll sideways on a
-      // phone instead of shrinking until the labels are unreadable.
-      flowchart: { useMaxWidth: false },
-      sequence: { useMaxWidth: false },
+      // Fit the card's width: flows are vertical (see verticalFlow), so they
+      // stay readable without sideways scrolling.
+      flowchart: { useMaxWidth: true },
+      sequence: { useMaxWidth: true },
     });
     return mermaid;
   });
@@ -32,7 +33,7 @@ export function DiagramItem({ diagram }: { diagram: DiagramContent }) {
   useEffect(() => {
     let cancelled = false;
     loadMermaid()
-      .then((m) => m.render(id, diagram.source))
+      .then((m) => m.render(id, verticalFlow(diagram.source)))
       .then(({ svg }) => !cancelled && setSvg(svg))
       .catch(() => !cancelled && setFailed(true));
     return () => {
@@ -47,7 +48,7 @@ export function DiagramItem({ diagram }: { diagram: DiagramContent }) {
         <div
           role="img"
           aria-label={diagram.alt}
-          className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 [&_svg]:mx-auto [&_svg]:h-auto"
+          className="flex justify-center [&_svg]:h-auto [&_svg]:max-w-full"
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       ) : (

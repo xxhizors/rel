@@ -27,8 +27,8 @@ Done when:
 | Transport | **Connect-RPC** through the gateway, typed from `.proto` |
 | Layout | **Server-driven**: the gateway sends screens made of widgets; apps render them |
 | Login | Not in this phase: published decks are readable without an account |
-| Media URLs | Short-lived presigned S3 URLs from the gateway now; CDN later |
-| Deck covers | Generated covers (title on a colour from the first tag) until decks get a cover image |
+| Media URLs | Short-lived presigned S3 URLs from the gateway, **served through the viewer** (`/media?u=…`): the Next.js server fetches the signed URL and streams the file, so browsers never need to reach storage (a phone behind the tunnel reaches only the viewer). The route only fetches URLs under `REL_MEDIA_SOURCE` (storage's assets folder); storage still checks the signature. A CDN in front of storage replaces this later |
+| Deck covers | The deck's cover image when it has one (title over a scrim); otherwise a generated cover (title on a colour from the first tag). A track tile uses its first deck's cover |
 | Home shelves | One row per top-level track, then "More decks" (tag shelves later) |
 | Widget compatibility | The app sends a **single widget catalogue version**; the gateway uses it to send fallbacks to older apps |
 | Analytics | Later; widgets already carry stable ids for it |
@@ -101,7 +101,7 @@ message Widget {
 | Widget | Shows | Used on |
 |---|---|---|
 | `HeaderWidget` | Title, optional subtitle, optional back action | home, finish |
-| `ShelfWidget` | Shelf title, a row of `DeckThumbnail`s and `TrackThumbnail`s scrolling sideways | home |
+| `ShelfWidget` | Shelf title, a row of `DeckThumbnail`s and `TrackThumbnail`s scrolling sideways, and an optional **more** button ("See all 5 parts") drawn as the row's last tile; the title opens it too | home |
 | `TrackThumbnail` (inside a shelf) | A track as one tile: title, deeper stacked cover, facts ("Part 2", "2 decks", "10 min"), action | home |
 | `StepListWidget` | A track's parts, numbered, each with facts and an action; nested tracks marked | track |
 | `DeckThumbnail` (inside a shelf) | Title, cover (generated colour or image URL), a list of short facts (e.g. "6 cards", "9 min"), tags, and an action | home |
@@ -131,7 +131,7 @@ App routes map one-to-one to screens: `/` → `home`, `/tracks/[trackId]` → `t
 
 ### Where screens are defined
 
-- **Now:** in gateway code (one builder per screen: `home` builds a header, one row per top-level track, then decks in no track). A layout change is a backend deploy, never an app release.
+- **Now:** in gateway code (one builder per screen: `home` builds a header, one row per top-level track showing its first 4 parts and a "See all" link to the track's list, then decks in no track). A layout change is a backend deploy, never an app release.
 - **Later:** screen definitions stored as data and edited from the dashboard (e.g. curated shelves, banners), so many changes need no deploy at all.
 
 ### What stays in the app

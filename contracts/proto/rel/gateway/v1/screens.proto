@@ -104,6 +104,9 @@ message ShelfWidget {
   reserved 2;
   reserved "decks";
   repeated ShelfItem items = 3;
+  // Optional: where the whole collection lives (e.g. a track's list of
+  // parts). Apps show it as a last tile in the row and make the title open it.
+  Button more = 4;
 }
 
 message ShelfItem {

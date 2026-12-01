@@ -42,6 +42,7 @@ const (
 	KnowledgeService_GetPublishedTrack_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/GetPublishedTrack"
 	KnowledgeService_ListPublishedDecks_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/ListPublishedDecks"
 	KnowledgeService_ListPublishedTracks_FullMethodName = "/rel.knowledge.v1.KnowledgeService/ListPublishedTracks"
+	KnowledgeService_GetMediaURLs_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/GetMediaURLs"
 )
 
 // KnowledgeServiceClient is the client API for KnowledgeService service.
@@ -104,6 +105,9 @@ type KnowledgeServiceClient interface {
 	// ListPublishedTracks returns the latest published version of every track
 	// with its stats, in the order those versions were published.
 	ListPublishedTracks(ctx context.Context, in *ListPublishedTracksRequest, opts ...grpc.CallOption) (*ListPublishedTracksResponse, error)
+	// GetMediaURLs returns a short-lived download URL per media asset, for
+	// readers' browsers. Unknown asset ids are left out.
+	GetMediaURLs(ctx context.Context, in *GetMediaURLsRequest, opts ...grpc.CallOption) (*GetMediaURLsResponse, error)
 }
 
 type knowledgeServiceClient struct {
@@ -344,6 +348,16 @@ func (c *knowledgeServiceClient) ListPublishedTracks(ctx context.Context, in *Li
 	return out, nil
 }
 
+func (c *knowledgeServiceClient) GetMediaURLs(ctx context.Context, in *GetMediaURLsRequest, opts ...grpc.CallOption) (*GetMediaURLsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMediaURLsResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_GetMediaURLs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // KnowledgeServiceServer is the server API for KnowledgeService service.
 // All implementations must embed UnimplementedKnowledgeServiceServer
 // for forward compatibility.
@@ -404,6 +418,9 @@ type KnowledgeServiceServer interface {
 	// ListPublishedTracks returns the latest published version of every track
 	// with its stats, in the order those versions were published.
 	ListPublishedTracks(context.Context, *ListPublishedTracksRequest) (*ListPublishedTracksResponse, error)
+	// GetMediaURLs returns a short-lived download URL per media asset, for
+	// readers' browsers. Unknown asset ids are left out.
+	GetMediaURLs(context.Context, *GetMediaURLsRequest) (*GetMediaURLsResponse, error)
 	mustEmbedUnimplementedKnowledgeServiceServer()
 }
 
@@ -482,6 +499,9 @@ func (UnimplementedKnowledgeServiceServer) ListPublishedDecks(context.Context, *
 }
 func (UnimplementedKnowledgeServiceServer) ListPublishedTracks(context.Context, *ListPublishedTracksRequest) (*ListPublishedTracksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPublishedTracks not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) GetMediaURLs(context.Context, *GetMediaURLsRequest) (*GetMediaURLsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMediaURLs not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) mustEmbedUnimplementedKnowledgeServiceServer() {}
 func (UnimplementedKnowledgeServiceServer) testEmbeddedByValue()                          {}
@@ -918,6 +938,24 @@ func _KnowledgeService_ListPublishedTracks_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _KnowledgeService_GetMediaURLs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMediaURLsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).GetMediaURLs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_GetMediaURLs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).GetMediaURLs(ctx, req.(*GetMediaURLsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // KnowledgeService_ServiceDesc is the grpc.ServiceDesc for KnowledgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1016,6 +1054,10 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPublishedTracks",
 			Handler:    _KnowledgeService_ListPublishedTracks_Handler,
+		},
+		{
+			MethodName: "GetMediaURLs",
+			Handler:    _KnowledgeService_GetMediaURLs_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

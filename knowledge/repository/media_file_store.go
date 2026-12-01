@@ -48,15 +48,37 @@ type BaseMediaFileStore interface {
 	CreateUpload(ctx lib.CustomContext, key string, spec *UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError)
 	// Stat returns NotFound if no file has been uploaded at key.
 	Stat(ctx lib.CustomContext, key string) (*StoredFile, lib.CustomError)
+	// DownloadURL returns a presigned URL readers' browsers can fetch key
+	// from, valid for ttl.
+	DownloadURL(ctx lib.CustomContext, key string, ttl time.Duration) (string, lib.CustomError)
 }
 
 type S3MediaFileStore struct {
-	s3  s3.BaseS3
-	now func() time.Time
+	s3 s3.BaseS3
+	// public signs download URLs: the same storage reached at the address
+	// readers' browsers use (e.g. a CDN or tunnel). Defaults to s3.
+	public s3.BaseS3
+	now    func() time.Time
 }
 
 func NewS3MediaFileStore(client s3.BaseS3, now func() time.Time) *S3MediaFileStore {
-	return &S3MediaFileStore{s3: client, now: now}
+	return &S3MediaFileStore{s3: client, public: client, now: now}
+}
+
+// WithPublicClient returns a copy that signs download URLs with public, a
+// client for the same bucket at the address browsers reach.
+func (f *S3MediaFileStore) WithPublicClient(public s3.BaseS3) *S3MediaFileStore {
+	c := *f
+	c.public = public
+	return &c
+}
+
+func (f *S3MediaFileStore) DownloadURL(ctx lib.CustomContext, key string, ttl time.Duration) (string, lib.CustomError) {
+	url, err := f.public.GetPresignedDownloadURL(ctx.Ctx, key, ttl)
+	if err != nil {
+		return "", lib.NewCustomError(ctx, ErrCodeStorageError, fmt.Errorf("download url for %s: %w", key, err))
+	}
+	return url, lib.EmptyCustomError()
 }
 
 func (f *S3MediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec *UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError) {

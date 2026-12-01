@@ -132,9 +132,9 @@ func TestCardHashCoversCitationsButNotGeneration(t *testing.T) {
 
 	deck := DeckVersion{DeckID: "d1", Version: 1, Title: "T", Cards: []CardRef{{CardID: "c1", Version: 1}}}
 	refs := map[CardRef]string{{CardID: "c1", Version: 1}: "sha256:x"}
-	d1, _ := DeckContentHash(&deck, refs)
+	d1, _ := DeckContentHash(&deck, refs, nil)
 	deck.Generation = &Generation{Auto: true, Metadata: map[string]string{"model": "m"}}
-	d2, _ := DeckContentHash(&deck, refs)
+	d2, _ := DeckContentHash(&deck, refs, nil)
 	if d1 != d2 {
 		t.Fatal("deck generation must not change the hash")
 	}

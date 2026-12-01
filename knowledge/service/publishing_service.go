@@ -287,7 +287,11 @@ func (s *PublishingService) planDeck(ctx lib.CustomContext, actorID, deckID stri
 		cardHashes[cv.Ref()] = cv.ContentHash
 		drafts = append(drafts, cv)
 	}
-	hash, err := domain.DeckContentHash(latest, cardHashes)
+	coverSHA, cerr := s.assetSHAs(ctx, latest.Assets())
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	hash, err := domain.DeckContentHash(latest, cardHashes, coverSHA)
 	if err != nil {
 		return nil, lib.NewCustomError(ctx, lib.ErrorCodeInternalServerError, err)
 	}
@@ -340,13 +344,13 @@ func (s *PublishingService) withCardHash(ctx lib.CustomContext, cv *domain.CardV
 			ids = append(ids, u.AssetID)
 		}
 	}
-	assets, cerr := s.d.Assets.GetMany(ctx, ids)
+	var uses []domain.AssetUse
+	for _, id := range ids {
+		uses = append(uses, domain.AssetUse{AssetID: id})
+	}
+	shas, cerr := s.assetSHAs(ctx, uses)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
-	}
-	shas := make(map[string]string, len(assets))
-	for id, a := range assets {
-		shas[id] = a.SHA256
 	}
 	hash, err := domain.CardContentHash(cv, shas)
 	if err != nil {
@@ -355,6 +359,26 @@ func (s *PublishingService) withCardHash(ctx lib.CustomContext, cv *domain.CardV
 	c := *cv
 	c.ContentHash = hash
 	return &c, lib.EmptyCustomError()
+}
+
+// assetSHAs returns the SHA-256 of each used asset, by asset id.
+func (s *PublishingService) assetSHAs(ctx lib.CustomContext, uses []domain.AssetUse) (map[string]string, lib.CustomError) {
+	if len(uses) == 0 {
+		return map[string]string{}, lib.EmptyCustomError()
+	}
+	ids := make([]string, len(uses))
+	for i, u := range uses {
+		ids[i] = u.AssetID
+	}
+	assets, cerr := s.d.Assets.GetMany(ctx, ids)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	shas := make(map[string]string, len(assets))
+	for id, a := range assets {
+		shas[id] = a.SHA256
+	}
+	return shas, lib.EmptyCustomError()
 }
 
 // saveSubmitted saves an in-review copy of everything in the plan, and of the

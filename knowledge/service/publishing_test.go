@@ -550,3 +550,72 @@ func TestServicesNeverModifyWhatRepositoriesReturn(t *testing.T) {
 		}
 	})
 }
+
+func TestDeckCover(t *testing.T) {
+	cover := &domain.MediaAsset{ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1", SizeBytes: 10, SHA256: "abc"}
+	deck := func() *domain.DeckVersion {
+		d := deckWith(textCard("c2", 2, domain.StatusPublished, "u9").Ref())
+		d.CoverAssetID = "a1"
+		return d
+	}
+	setup := func(t *testing.T, asset *domain.MediaAsset, uploaded bool) *env {
+		e := newEnv(t)
+		e.stubDeck("d1", "u1", deck())
+		When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{textCard("c2", 2, domain.StatusPublished, "u9")}, ok())
+		found := map[string]*domain.MediaAsset{}
+		if asset != nil {
+			found[asset.ID] = asset
+		}
+		When(e.assets.GetMany(anyCtx(), Any[[]string]())).ThenReturn(found, ok())
+		if uploaded {
+			When(e.files.Stat(anyCtx(), Eq("assets/a1"))).ThenReturn(&repository.StoredFile{SizeBytes: 10}, ok())
+		} else {
+			When(e.files.Stat(anyCtx(), Eq("assets/a1"))).ThenReturn(nil, lib.NewCustomErrorWithError(e.ctx, lib.ErrorCodeNotFound, "none"))
+		}
+		return e
+	}
+	submit := func(e *env) lib.CustomError {
+		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectDeck, ID: "d1"})
+		return cerr
+	}
+
+	t.Run("an uploaded image is hashed into the deck", func(t *testing.T) {
+		e := setup(t, cover, true)
+		requireOK(t, submit(e))
+		withCover := e.savedDeckVersions()[0].ContentHash
+		e2 := setup(t, &domain.MediaAsset{ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1", SizeBytes: 10, SHA256: "other"}, true)
+		requireOK(t, submit(e2))
+		if withCover == e2.savedDeckVersions()[0].ContentHash {
+			t.Fatal("a different cover file gives a different deck hash")
+		}
+	})
+	t.Run("not uploaded", func(t *testing.T) {
+		requireContains(t, submit(setup(t, cover, false)), "cover: asset a1 has not been uploaded")
+	})
+	t.Run("not an image", func(t *testing.T) {
+		video := *cover
+		video.Type = domain.MediaVideo
+		requireContains(t, submit(setup(t, &video, true)), "cover: asset a1 is video, but it is used as image")
+	})
+	t.Run("missing", func(t *testing.T) {
+		requireContains(t, submit(setup(t, nil, true)), "cover: asset a1 does not exist")
+	})
+}
+
+func TestGetMediaURLs(t *testing.T) {
+	e := newEnv(t)
+	When(e.assets.GetMany(anyCtx(), Any[[]string]())).ThenReturn(map[string]*domain.MediaAsset{
+		"a1": {ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1"},
+	}, ok())
+	When(e.files.DownloadURL(anyCtx(), Eq("assets/a1"), Eq(MediaURLTTL))).ThenReturn("https://media/a1?sig", ok())
+	got, cerr := NewAssetService(e.deps).GetMediaURLs(e.ctx, []string{"a1", "unknown"})
+	requireOK(t, cerr)
+	if len(got.URLs) != 1 || got.URLs["a1"] != "https://media/a1?sig" || got.ExpiresAt == 0 {
+		t.Fatalf("one signed URL per existing asset: %+v", got)
+	}
+	empty, cerr := NewAssetService(e.deps).GetMediaURLs(e.ctx, nil)
+	requireOK(t, cerr)
+	if len(empty.URLs) != 0 {
+		t.Fatal("no ids, no URLs")
+	}
+}

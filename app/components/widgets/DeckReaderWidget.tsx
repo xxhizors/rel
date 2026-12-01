@@ -94,15 +94,16 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
         className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mx-auto flex max-w-[42rem] items-center justify-between gap-3 px-4 py-3">
-          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} className={buttonClass("quiet")}>
+          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} className={`shrink-0 ${buttonClass("quiet", "compact")}`}>
             Back
           </button>
+          {/* The main action takes the room that is left on narrow phones. */}
           {last ? (
-            <ActionLink action={widget.finish} className={buttonClass("primary")}>
+            <ActionLink action={widget.finish} className={`min-w-0 flex-1 sm:flex-none ${buttonClass("primary", "compact")}`}>
               Finish deck
             </ActionLink>
           ) : (
-            <button type="button" onClick={() => go(index + 1)} className={buttonClass("primary")}>
+            <button type="button" onClick={() => go(index + 1)} className={`min-w-0 flex-1 sm:flex-none ${buttonClass("primary", "compact")}`}>
               Next card
             </button>
           )}
@@ -142,7 +143,7 @@ function CardView({ card, assetUrls }: { card: ReaderCard; assetUrls: Record<str
         ))}
       </div>
       {card.citations.length > 0 && (
-        <footer className="mt-8 border-t border-line pt-4 text-[0.88rem] leading-relaxed text-muted">
+        <footer className="mt-8 border-t border-line pt-4 text-[0.88rem] leading-relaxed text-muted [overflow-wrap:anywhere]">
           {card.citations.map((c, i) => (
             <p key={i}>
               Source:{" "}

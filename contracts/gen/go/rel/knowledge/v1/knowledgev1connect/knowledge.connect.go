@@ -101,6 +101,9 @@ const (
 	// KnowledgeServiceListPublishedTracksProcedure is the fully-qualified name of the
 	// KnowledgeService's ListPublishedTracks RPC.
 	KnowledgeServiceListPublishedTracksProcedure = "/rel.knowledge.v1.KnowledgeService/ListPublishedTracks"
+	// KnowledgeServiceGetMediaURLsProcedure is the fully-qualified name of the KnowledgeService's
+	// GetMediaURLs RPC.
+	KnowledgeServiceGetMediaURLsProcedure = "/rel.knowledge.v1.KnowledgeService/GetMediaURLs"
 )
 
 // KnowledgeServiceClient is a client for the rel.knowledge.v1.KnowledgeService service.
@@ -156,6 +159,9 @@ type KnowledgeServiceClient interface {
 	// ListPublishedTracks returns the latest published version of every track
 	// with its stats, in the order those versions were published.
 	ListPublishedTracks(context.Context, *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error)
+	// GetMediaURLs returns a short-lived download URL per media asset, for
+	// readers' browsers. Unknown asset ids are left out.
+	GetMediaURLs(context.Context, *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error)
 }
 
 // NewKnowledgeServiceClient constructs a client for the rel.knowledge.v1.KnowledgeService service.
@@ -307,6 +313,12 @@ func NewKnowledgeServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(knowledgeServiceMethods.ByName("ListPublishedTracks")),
 			connect.WithClientOptions(opts...),
 		),
+		getMediaURLs: connect.NewClient[v1.GetMediaURLsRequest, v1.GetMediaURLsResponse](
+			httpClient,
+			baseURL+KnowledgeServiceGetMediaURLsProcedure,
+			connect.WithSchema(knowledgeServiceMethods.ByName("GetMediaURLs")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -335,6 +347,7 @@ type knowledgeServiceClient struct {
 	getPublishedTrack   *connect.Client[v1.GetPublishedTrackRequest, v1.GetPublishedTrackResponse]
 	listPublishedDecks  *connect.Client[v1.ListPublishedDecksRequest, v1.ListPublishedDecksResponse]
 	listPublishedTracks *connect.Client[v1.ListPublishedTracksRequest, v1.ListPublishedTracksResponse]
+	getMediaURLs        *connect.Client[v1.GetMediaURLsRequest, v1.GetMediaURLsResponse]
 }
 
 // ListTags calls rel.knowledge.v1.KnowledgeService.ListTags.
@@ -452,6 +465,11 @@ func (c *knowledgeServiceClient) ListPublishedTracks(ctx context.Context, req *c
 	return c.listPublishedTracks.CallUnary(ctx, req)
 }
 
+// GetMediaURLs calls rel.knowledge.v1.KnowledgeService.GetMediaURLs.
+func (c *knowledgeServiceClient) GetMediaURLs(ctx context.Context, req *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error) {
+	return c.getMediaURLs.CallUnary(ctx, req)
+}
+
 // KnowledgeServiceHandler is an implementation of the rel.knowledge.v1.KnowledgeService service.
 type KnowledgeServiceHandler interface {
 	// Tags: the fixed, reviewed tag list.
@@ -505,6 +523,9 @@ type KnowledgeServiceHandler interface {
 	// ListPublishedTracks returns the latest published version of every track
 	// with its stats, in the order those versions were published.
 	ListPublishedTracks(context.Context, *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error)
+	// GetMediaURLs returns a short-lived download URL per media asset, for
+	// readers' browsers. Unknown asset ids are left out.
+	GetMediaURLs(context.Context, *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error)
 }
 
 // NewKnowledgeServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -652,6 +673,12 @@ func NewKnowledgeServiceHandler(svc KnowledgeServiceHandler, opts ...connect.Han
 		connect.WithSchema(knowledgeServiceMethods.ByName("ListPublishedTracks")),
 		connect.WithHandlerOptions(opts...),
 	)
+	knowledgeServiceGetMediaURLsHandler := connect.NewUnaryHandler(
+		KnowledgeServiceGetMediaURLsProcedure,
+		svc.GetMediaURLs,
+		connect.WithSchema(knowledgeServiceMethods.ByName("GetMediaURLs")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/rel.knowledge.v1.KnowledgeService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case KnowledgeServiceListTagsProcedure:
@@ -700,6 +727,8 @@ func NewKnowledgeServiceHandler(svc KnowledgeServiceHandler, opts ...connect.Han
 			knowledgeServiceListPublishedDecksHandler.ServeHTTP(w, r)
 		case KnowledgeServiceListPublishedTracksProcedure:
 			knowledgeServiceListPublishedTracksHandler.ServeHTTP(w, r)
+		case KnowledgeServiceGetMediaURLsProcedure:
+			knowledgeServiceGetMediaURLsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -799,4 +828,8 @@ func (UnimplementedKnowledgeServiceHandler) ListPublishedDecks(context.Context, 
 
 func (UnimplementedKnowledgeServiceHandler) ListPublishedTracks(context.Context, *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.knowledge.v1.KnowledgeService.ListPublishedTracks is not implemented"))
+}
+
+func (UnimplementedKnowledgeServiceHandler) GetMediaURLs(context.Context, *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.knowledge.v1.KnowledgeService.GetMediaURLs is not implemented"))
 }

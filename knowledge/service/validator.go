@@ -123,7 +123,13 @@ func (v validator) card(ctx lib.CustomContext, cv *domain.CardVersion, pending [
 	}
 	res.Errors = append(res.Errors, tagErrs...)
 
-	assetErrs, cerr := v.assetErrors(ctx, cv)
+	var uses []domain.AssetUse
+	for _, m := range cv.MediaItems {
+		if m != nil {
+			uses = append(uses, m.Assets()...)
+		}
+	}
+	assetErrs, cerr := v.assetErrors(ctx, uses)
 	if cerr.IsNotEmpty() {
 		return res, cerr
 	}
@@ -137,17 +143,10 @@ func (v validator) card(ctx lib.CustomContext, cv *domain.CardVersion, pending [
 	return res, lib.EmptyCustomError()
 }
 
-// assetErrors checks every stored file the card's media items reference: the
-// asset is recorded, is the type the media item expects (e.g. a video's
-// poster must be an image), and its file has been uploaded with the declared
-// size.
-func (v validator) assetErrors(ctx lib.CustomContext, cv *domain.CardVersion) ([]string, lib.CustomError) {
-	var uses []domain.AssetUse
-	for _, m := range cv.MediaItems {
-		if m != nil {
-			uses = append(uses, m.Assets()...)
-		}
-	}
+// assetErrors checks stored files referenced by a card's media items or a
+// deck's cover: the asset exists, has the type it is used as, and its file has
+// been uploaded with the expected size.
+func (v validator) assetErrors(ctx lib.CustomContext, uses []domain.AssetUse) ([]string, lib.CustomError) {
 	if len(uses) == 0 {
 		return nil, lib.EmptyCustomError()
 	}
@@ -206,6 +205,13 @@ func (v validator) deck(ctx lib.CustomContext, actorID string, dv *domain.DeckVe
 		return res, cerr
 	}
 	res.Errors = append(res.Errors, tagErrs...)
+	coverErrs, cerr := v.assetErrors(ctx, dv.Assets())
+	if cerr.IsNotEmpty() {
+		return res, cerr
+	}
+	for _, e := range coverErrs {
+		res.Errors = append(res.Errors, "cover: "+e)
+	}
 
 	// Pinned cards.
 	pinned, cerr := v.d.Cards.GetCardVersions(ctx, dv.Cards)

@@ -7,12 +7,12 @@ export function DeckThumbnail({ deck }: { deck: Thumbnail }) {
     <ActionLink
       action={deck.action}
       label={[deck.title, ...deck.facts].join(", ")}
-      className="group block w-[9.5rem] shrink-0 rounded-xl sm:w-[11rem]"
+      className="group block w-[7.5rem] shrink-0 rounded-xl sm:w-[9rem]"
     >
       <div className="pr-[7px] pb-[15px] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
         <GeneratedCover cover={deck.cover} title={deck.title} />
       </div>
-      <ul className="mt-1 flex flex-wrap gap-x-3 text-[0.9rem] text-muted" aria-hidden="true">
+      <ul className="mt-0.5 flex flex-wrap gap-x-2 text-[0.8rem] leading-snug text-muted" aria-hidden="true">
         {deck.facts.map((f) => (
           <li key={f}>{f}</li>
         ))}

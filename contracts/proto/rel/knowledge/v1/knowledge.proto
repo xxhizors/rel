@@ -67,6 +67,9 @@ service KnowledgeService {
   // ListPublishedTracks returns the latest published version of every track
   // with its stats, in the order those versions were published.
   rpc ListPublishedTracks(ListPublishedTracksRequest) returns (ListPublishedTracksResponse);
+  // GetMediaURLs returns a short-lived download URL per media asset, for
+  // readers' browsers. Unknown asset ids are left out.
+  rpc GetMediaURLs(GetMediaURLsRequest) returns (GetMediaURLsResponse);
 }
 
 // ---------------------------------------------------------------------------
@@ -294,6 +297,8 @@ message DeckVersion {
   int64 published_at = 11;
   // How the deck was created. Reading RPCs leave it empty.
   Generation generation = 12;
+  // Optional cover image (an image asset) for the deck's thumbnail.
+  string cover_asset_id = 13;
 }
 
 message Track {
@@ -362,6 +367,7 @@ message PublishedDeckSummary {
   reserved 5;
   reserved "card_count";
   DeckStats stats = 6;
+  string cover_asset_id = 7;
 }
 
 // DeckStats are facts derived from a published deck's content.
@@ -478,6 +484,8 @@ message UpdateDeckDraftRequest {
   repeated string tags = 4;
   repeated Check checks = 5;
   Generation generation = 6;
+  // Image asset for the cover; empty for a generated cover.
+  string cover_asset_id = 7;
 }
 
 message UpdateDeckDraftResponse {
@@ -650,6 +658,17 @@ message PublishedTrackSummary {
   // Latest published version, with its steps by id.
   TrackVersion track = 1;
   TrackStats stats = 2;
+}
+
+message GetMediaURLsRequest {
+  repeated string asset_ids = 1;
+}
+
+message GetMediaURLsResponse {
+  // Download URL by asset id.
+  map<string, string> urls = 1;
+  // When the URLs stop working (unix seconds).
+  int64 expires_at = 2;
 }
 
 message ListPublishedTracksRequest {}

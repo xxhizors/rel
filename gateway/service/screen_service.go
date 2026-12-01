@@ -32,6 +32,10 @@ const (
 	ParamTrackID = "track_id"
 )
 
+// HomeRowLimit is how many parts of a track a home row shows before its
+// "See all" tile.
+const HomeRowLimit = 4
+
 // CoverTones is how many generated cover tones the apps' palette has. Apps
 // wrap the tone with modulo, so changing this never breaks them.
 const CoverTones = 8
@@ -44,6 +48,7 @@ type BaseKnowledgeReader interface {
 	GetPublishedDeck(ctx context.Context, in *kpb.GetPublishedDeckRequest, opts ...grpc.CallOption) (*kpb.GetPublishedDeckResponse, error)
 	ListPublishedTracks(ctx context.Context, in *kpb.ListPublishedTracksRequest, opts ...grpc.CallOption) (*kpb.ListPublishedTracksResponse, error)
 	GetPublishedTrack(ctx context.Context, in *kpb.GetPublishedTrackRequest, opts ...grpc.CallOption) (*kpb.GetPublishedTrackResponse, error)
+	GetMediaURLs(ctx context.Context, in *kpb.GetMediaURLsRequest, opts ...grpc.CallOption) (*kpb.GetMediaURLsResponse, error)
 }
 
 // BaseScreenService builds a screen by name. Errors are *connect.Error.
@@ -84,8 +89,9 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 }
 
 // home: a header, then one shelf per top-level track (a track no other track
-// contains) with its steps in order, then a shelf of decks that are in no
-// track. A nested track shows as one tile.
+// contains) with its first parts in order and a "See all" link to the track,
+// then a shelf of decks that are in no track. A nested track shows as one
+// tile.
 func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 	cat, err := s.catalogue(ctx)
 	if err != nil {
@@ -95,21 +101,28 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{Title: "REL", Subtitle: "Read, evaluate, learn"}}},
 	}}
 	for _, t := range cat.topLevel() {
+		trackID := t.GetTrack().GetTrackId()
 		var items []*pb.ShelfItem
 		for i, step := range t.GetTrack().GetSteps() {
-			if item := cat.shelfItem(step, i+1, t.GetTrack().GetTrackId()); item != nil {
+			if item := cat.shelfItem(step, i+1, trackID); item != nil {
 				items = append(items, item)
 			}
 		}
-		if len(items) > 0 {
-			screen.Widgets = append(screen.Widgets, shelf("track:"+t.GetTrack().GetTrackId(), t.GetTrack().GetTitle(), items))
+		if len(items) == 0 {
+			continue
 		}
+		row := shelf("track:"+trackID, t.GetTrack().GetTitle(), items[:min(len(items), HomeRowLimit)])
+		row.GetShelf().More = &pb.Button{
+			Label:  "See all " + plural(len(items), "part"),
+			Action: openScreen(ScreenTrack, map[string]string{ParamTrackID: trackID}),
+		}
+		screen.Widgets = append(screen.Widgets, row)
 	}
 	inTrack := cat.decksInAnyTrack()
 	var loose []*pb.ShelfItem
 	for _, d := range cat.deckList {
 		if !inTrack[d.GetDeckId()] {
-			loose = append(loose, &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: deckThumbnail(d, 0, "")}})
+			loose = append(loose, &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: cat.deckThumbnail(d, 0, "")}})
 		}
 	}
 	if len(loose) > 0 {
@@ -168,6 +181,16 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 		return screen, err
 	}
 	d := res.GetDeck()
+	var assetIDs []string
+	for _, c := range res.GetCards() {
+		for _, m := range c.GetMediaItems() {
+			assetIDs = append(assetIDs, mediaAssets(m)...)
+		}
+	}
+	urls, err := s.mediaURLs(ctx, assetIDs)
+	if err != nil {
+		return nil, err
+	}
 	cards := make([]*pb.ReaderCard, len(res.GetCards()))
 	for i, c := range res.GetCards() {
 		cards[i] = &pb.ReaderCard{
@@ -187,7 +210,7 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			Version:          d.GetVersion(),
 			Title:            d.GetTitle(),
 			Cards:            cards,
-			AssetUrls:        map[string]string{}, // media URLs: next step (presigned downloads)
+			AssetUrls:        urls,
 			EstimatedMinutes: res.GetStats().GetEstimatedMinutes(),
 			Finish:           openScreen(ScreenDeckFinish, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
 			Close:            closeTo,
@@ -276,12 +299,14 @@ func unavailable(name, message string) *pb.Screen {
 	}}
 }
 
-// catalogue is every published track and deck, loaded in two calls.
+// catalogue is every published track and deck, with download URLs for deck
+// covers: three calls.
 type catalogue struct {
 	trackList []*kpb.PublishedTrackSummary
 	tracks    map[string]*kpb.PublishedTrackSummary
 	deckList  []*kpb.PublishedDeckSummary
 	decks     map[string]*kpb.PublishedDeckSummary
+	covers    map[string]string // asset id -> download URL
 }
 
 func (s *ScreenService) catalogue(ctx context.Context) (*catalogue, error) {
@@ -298,10 +323,52 @@ func (s *ScreenService) catalogue(ctx context.Context) (*catalogue, error) {
 	for _, t := range c.trackList {
 		c.tracks[t.GetTrack().GetTrackId()] = t
 	}
+	var covers []string
 	for _, d := range c.deckList {
 		c.decks[d.GetDeckId()] = d
+		if id := d.GetCoverAssetId(); id != "" {
+			covers = append(covers, id)
+		}
+	}
+	if c.covers, err = s.mediaURLs(ctx, covers); err != nil {
+		return nil, err
 	}
 	return c, nil
+}
+
+// mediaURLs asks Knowledge for download URLs, skipping the call when there
+// is nothing to sign.
+func (s *ScreenService) mediaURLs(ctx context.Context, assetIDs []string) (map[string]string, error) {
+	if len(assetIDs) == 0 {
+		return map[string]string{}, nil
+	}
+	res, err := s.knowledge.GetMediaURLs(ctx, &kpb.GetMediaURLsRequest{AssetIds: assetIDs})
+	if err != nil {
+		return nil, fromKnowledge(err)
+	}
+	return res.GetUrls(), nil
+}
+
+// mediaAssets is every stored file a media item uses.
+func mediaAssets(m *kpb.MediaItem) []string {
+	var ids []string
+	add := func(id string) {
+		if id != "" {
+			ids = append(ids, id)
+		}
+	}
+	switch c := m.GetContent().(type) {
+	case *kpb.MediaItem_Image:
+		add(c.Image.GetAssetId())
+	case *kpb.MediaItem_Video:
+		add(c.Video.GetAssetId())
+		add(c.Video.GetPosterAssetId())
+	case *kpb.MediaItem_Audio:
+		add(c.Audio.GetAssetId())
+	case *kpb.MediaItem_Interactive:
+		add(c.Interactive.GetAssetId())
+	}
+	return ids
 }
 
 // topLevel is every track no other published track contains, in publishing
@@ -383,7 +450,7 @@ func (c *catalogue) shelfItem(step *kpb.TrackStep, part int, trackID string) *pb
 		return &pb.ShelfItem{Kind: &pb.ShelfItem_Track{Track: &pb.TrackThumbnail{
 			TrackId: t.GetTrack().GetTrackId(),
 			Title:   t.GetTrack().GetTitle(),
-			Cover:   &pb.Cover{Tone: tone(t.GetTrack().GetTrackId())},
+			Cover:   &pb.Cover{Tone: tone(t.GetTrack().GetTrackId()), ImageUrl: c.trackCover(t.GetTrack().GetTrackId())},
 			Facts:   append([]string{fmt.Sprintf("Part %d", part)}, trackFacts(t)...),
 			Action:  openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()}),
 		}}}
@@ -392,11 +459,23 @@ func (c *catalogue) shelfItem(step *kpb.TrackStep, part int, trackID string) *pb
 	if !ok {
 		return nil
 	}
-	return &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: deckThumbnail(d, part, trackID)}}
+	return &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: c.deckThumbnail(d, part, trackID)}}
 }
 
-// deckThumbnail draws a deck; part > 0 numbers it within trackID.
-func deckThumbnail(d *kpb.PublishedDeckSummary, part int, trackID string) *pb.DeckThumbnail {
+// trackCover is the cover image of the track's first deck that has one, so
+// a series looks like its first part.
+func (c *catalogue) trackCover(trackID string) string {
+	for _, id := range c.flatten(trackID, map[string]bool{}) {
+		if url := c.covers[c.decks[id].GetCoverAssetId()]; url != "" {
+			return url
+		}
+	}
+	return ""
+}
+
+// deckThumbnail draws a deck, with its cover image when it has one; part > 0
+// numbers it within trackID.
+func (c *catalogue) deckThumbnail(d *kpb.PublishedDeckSummary, part int, trackID string) *pb.DeckThumbnail {
 	facts := deckFacts(d)
 	if part > 0 {
 		facts = append([]string{fmt.Sprintf("Part %d", part)}, facts...)
@@ -404,7 +483,7 @@ func deckThumbnail(d *kpb.PublishedDeckSummary, part int, trackID string) *pb.De
 	return &pb.DeckThumbnail{
 		DeckId: d.GetDeckId(),
 		Title:  d.GetTitle(),
-		Cover:  &pb.Cover{Tone: coverTone(d)},
+		Cover:  &pb.Cover{Tone: coverTone(d), ImageUrl: c.covers[d.GetCoverAssetId()]},
 		Facts:  facts,
 		Tags:   d.GetTags(),
 		Action: openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
