@@ -4,6 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { createReaderClient, getScreen } from "@rel/core";
 import type { Screen } from "@rel/contracts/gateway/v1/screens_pb";
 import { notFound } from "next/navigation";
+import { proxyScreenMedia } from "./media";
 import { connection } from "next/server";
 
 const APP = "web@0.1.0";
@@ -21,7 +22,7 @@ const client = createReaderClient({
 export async function fetchScreen(name: string, params: Record<string, string> = {}): Promise<Screen> {
   await connection();
   try {
-    return await getScreen(client, name, params);
+    return proxyScreenMedia(await getScreen(client, name, params));
   } catch (err) {
     if (ConnectError.from(err).code === Code.NotFound) notFound();
     throw err;

@@ -44,6 +44,25 @@ func (mock *MockBaseAssetService) CreateAssetUpload(ctx lib.CustomContext, req *
 	return _ret0, _ret1
 }
 
+func (mock *MockBaseAssetService) GetMediaURLs(ctx lib.CustomContext, assetIDs []string) (*MediaURLs, lib.CustomError) {
+	if mock == nil {
+		panic("mock must not be nil. Use myMock := NewMockBaseAssetService().")
+	}
+	_params := []pegomock.Param{ctx, assetIDs}
+	_result := pegomock.GetGenericMockFrom(mock).Invoke("GetMediaURLs", _params, []reflect.Type{reflect.TypeOf((**MediaURLs)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
+	var _ret0 *MediaURLs
+	var _ret1 lib.CustomError
+	if len(_result) != 0 {
+		if _result[0] != nil {
+			_ret0 = _result[0].(*MediaURLs)
+		}
+		if _result[1] != nil {
+			_ret1 = _result[1].(lib.CustomError)
+		}
+	}
+	return _ret0, _ret1
+}
+
 func (mock *MockBaseAssetService) VerifyWasCalledOnce() *VerifierMockBaseAssetService {
 	return &VerifierMockBaseAssetService{
 		mock:                   mock,
@@ -110,6 +129,41 @@ func (c *MockBaseAssetService_CreateAssetUpload_OngoingVerification) GetAllCaptu
 			_param1 = make([]*CreateAssetUploadRequest, len(c.methodInvocations))
 			for u, param := range _params[1] {
 				_param1[u] = param.(*CreateAssetUploadRequest)
+			}
+		}
+	}
+	return
+}
+
+func (verifier *VerifierMockBaseAssetService) GetMediaURLs(ctx lib.CustomContext, assetIDs []string) *MockBaseAssetService_GetMediaURLs_OngoingVerification {
+	_params := []pegomock.Param{ctx, assetIDs}
+	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "GetMediaURLs", _params, verifier.timeout)
+	return &MockBaseAssetService_GetMediaURLs_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
+}
+
+type MockBaseAssetService_GetMediaURLs_OngoingVerification struct {
+	mock              *MockBaseAssetService
+	methodInvocations []pegomock.MethodInvocation
+}
+
+func (c *MockBaseAssetService_GetMediaURLs_OngoingVerification) GetCapturedArguments() (lib.CustomContext, []string) {
+	ctx, assetIDs := c.GetAllCapturedArguments()
+	return ctx[len(ctx)-1], assetIDs[len(assetIDs)-1]
+}
+
+func (c *MockBaseAssetService_GetMediaURLs_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 [][]string) {
+	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
+	if len(_params) > 0 {
+		if len(_params) > 0 {
+			_param0 = make([]lib.CustomContext, len(c.methodInvocations))
+			for u, param := range _params[0] {
+				_param0[u] = param.(lib.CustomContext)
+			}
+		}
+		if len(_params) > 1 {
+			_param1 = make([][]string, len(c.methodInvocations))
+			for u, param := range _params[1] {
+				_param1[u] = param.([]string)
 			}
 		}
 	}

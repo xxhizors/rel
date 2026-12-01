@@ -80,12 +80,24 @@ type DeckVersion struct {
 	Cards       []CardRef     `json:"cards" bson:"cards"`
 	Tags        []string      `json:"tags" bson:"tags"`
 	Checks      []*Check      `json:"checks" bson:"checks"`
+	// CoverAssetID is the deck's cover image (an image asset), shown on its
+	// thumbnail; empty means a generated cover.
+	CoverAssetID string `json:"coverAssetId,omitempty" bson:"coverAssetId,omitempty"`
 	// Generation says whether a person or AI created the deck; nil means
 	// nothing is recorded (treated as created by a person).
 	Generation  *Generation `json:"generation,omitempty" bson:"generation,omitempty"`
 	CreatedBy   string      `json:"createdBy" bson:"createdBy"`
 	CreatedAt   int64       `json:"createdAt" bson:"createdAt"`
 	PublishedAt int64       `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+}
+
+// Assets lists the stored files the deck itself references (its cover), with
+// the type each must be. Its cards' media are checked with the cards.
+func (v *DeckVersion) Assets() []AssetUse {
+	if v.CoverAssetID == "" {
+		return nil
+	}
+	return []AssetUse{{AssetID: v.CoverAssetID, Type: MediaImage}}
 }
 
 // CardIDs returns the deck's card ids in reading order.

@@ -114,11 +114,11 @@ func hashDeck() (*DeckVersion, map[CardRef]string) {
 
 func TestDeckContentHash(t *testing.T) {
 	v, cards := hashDeck()
-	base := mustHash(t)(DeckContentHash(v, cards))
+	base := mustHash(t)(DeckContentHash(v, cards, nil))
 
 	published, _ := hashDeck()
 	published.Status, published.PublishedAt = StatusPublished, 50
-	if got := mustHash(t)(DeckContentHash(published, cards)); got != base {
+	if got := mustHash(t)(DeckContentHash(published, cards, nil)); got != base {
 		t.Fatal("status and timestamps must not change the hash")
 	}
 
@@ -132,13 +132,13 @@ func TestDeckContentHash(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			v, c := hashDeck()
 			change(v, c)
-			if got := mustHash(t)(DeckContentHash(v, c)); got == base {
+			if got := mustHash(t)(DeckContentHash(v, c, nil)); got == base {
 				t.Fatalf("changing %s must change the hash", name)
 			}
 		})
 	}
 
-	if _, err := DeckContentHash(v, map[CardRef]string{}); err == nil {
+	if _, err := DeckContentHash(v, map[CardRef]string{}, nil); err == nil {
 		t.Fatal("missing card hash must be an error")
 	}
 }
@@ -153,5 +153,23 @@ func TestTrackContentHash(t *testing.T) {
 	v.Steps = []TrackStep{DeckStep("d2"), DeckStep("d1")}
 	if got := mustHash(t)(TrackContentHash(v)); got == base {
 		t.Fatal("deck order must change the hash")
+	}
+}
+
+func TestDeckCoverIsContent(t *testing.T) {
+	cards := map[CardRef]string{{CardID: "c1", Version: 1}: "sha256:c1"}
+	v := &DeckVersion{DeckID: "d1", Version: 1, Title: "T", Cards: []CardRef{{CardID: "c1", Version: 1}}}
+	without := mustHash(t)(DeckContentHash(v, cards, nil))
+	v.CoverAssetID = "a1"
+	if _, err := DeckContentHash(v, cards, nil); err == nil {
+		t.Fatal("a cover without its file's SHA-256 cannot be hashed")
+	}
+	a := mustHash(t)(DeckContentHash(v, cards, map[string]string{"a1": "aaa"}))
+	b := mustHash(t)(DeckContentHash(v, cards, map[string]string{"a1": "bbb"}))
+	if a == without || a == b {
+		t.Fatal("the cover's file is part of the deck's content")
+	}
+	if got := v.Assets(); len(got) != 1 || got[0] != (AssetUse{AssetID: "a1", Type: MediaImage}) {
+		t.Fatalf("the cover must be an image: %v", got)
 	}
 }

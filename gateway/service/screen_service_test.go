@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -19,6 +20,16 @@ type fakeKnowledge struct {
 	tracks []*kpb.PublishedTrackSummary
 	deck   map[string]*kpb.GetPublishedDeckResponse
 	err    error
+	signed [][]string // asset ids of each GetMediaURLs call
+}
+
+func (f *fakeKnowledge) GetMediaURLs(_ context.Context, in *kpb.GetMediaURLsRequest, _ ...grpc.CallOption) (*kpb.GetMediaURLsResponse, error) {
+	f.signed = append(f.signed, in.GetAssetIds())
+	urls := map[string]string{}
+	for _, id := range in.GetAssetIds() {
+		urls[id] = "https://media.example/" + id + "?sig"
+	}
+	return &kpb.GetMediaURLsResponse{Urls: urls}, f.err
 }
 
 func (f *fakeKnowledge) ListPublishedDecks(context.Context, *kpb.ListPublishedDecksRequest, ...grpc.CallOption) (*kpb.ListPublishedDecksResponse, error) {
@@ -161,6 +172,13 @@ func TestHomeGroupsByTrack(t *testing.T) {
 	if a := series.GetAction().GetOpenScreen(); a.GetName() != ScreenTrack || a.GetParams()[ParamTrackID] != "series" {
 		t.Fatalf("the tile opens the track: %+v", a)
 	}
+	seeAll := row.GetMore()
+	if seeAll.GetLabel() != "See all 3 parts" || seeAll.GetAction().GetOpenScreen().GetParams()[ParamTrackID] != "learn" {
+		t.Fatalf("a track row links to the track's list: %+v", seeAll)
+	}
+	if screen.GetWidgets()[2].GetShelf().GetMore() != nil {
+		t.Fatal("the loose decks row has no list to open")
+	}
 	more := screen.GetWidgets()[2].GetShelf().GetItems()
 	if len(more) != 1 || more[0].GetDeck().GetDeckId() != "loose" || more[0].GetDeck().GetFacts()[0] != "2 cards" {
 		t.Fatalf("decks in no track, without part numbers: %+v", more)
@@ -299,5 +317,64 @@ func TestParseClient(t *testing.T) {
 		if got := ParseClient(tt.header); got != tt.want {
 			t.Errorf("ParseClient(%q) = %+v, want %+v", tt.header, got, tt.want)
 		}
+	}
+}
+
+func TestHomeRowShowsAFixedNumberOfParts(t *testing.T) {
+	k := sampleKnowledge()
+	var steps []*kpb.TrackStep
+	for i := 0; i < HomeRowLimit+2; i++ {
+		id := fmt.Sprintf("x%d", i)
+		k.decks = append(k.decks, &kpb.PublishedDeckSummary{DeckId: id, Title: id, Stats: &kpb.DeckStats{}})
+		steps = append(steps, deckStep(id))
+	}
+	k.tracks = append(k.tracks, &kpb.PublishedTrackSummary{Track: &kpb.TrackVersion{TrackId: "long", Title: "Long", Steps: steps}, Stats: &kpb.TrackStats{}})
+	var row *pb.ShelfWidget
+	for _, w := range get(t, k, ScreenHome, nil).GetWidgets() {
+		if w.GetId() == "track:long" {
+			row = w.GetShelf()
+		}
+	}
+	if len(row.GetItems()) != HomeRowLimit || row.GetMore().GetLabel() != fmt.Sprintf("See all %d parts", HomeRowLimit+2) {
+		t.Fatalf("row shows %d items, more = %+v", len(row.GetItems()), row.GetMore())
+	}
+}
+
+func TestCoverImagesAndCardMedia(t *testing.T) {
+	k := sampleKnowledge()
+	k.decks[0].CoverAssetId = "cover-intro"
+	home := get(t, k, ScreenHome, nil)
+	intro := home.GetWidgets()[1].GetShelf().GetItems()[0].GetDeck()
+	if intro.GetCover().GetImageUrl() != "https://media.example/cover-intro?sig" {
+		t.Fatalf("a deck with a cover shows its image: %+v", intro.GetCover())
+	}
+	if len(k.signed) != 1 || len(k.signed[0]) != 1 {
+		t.Fatalf("one signing call for every cover on the screen: %v", k.signed)
+	}
+	k2 := sampleKnowledge()
+	k2.decks[2].CoverAssetId = "cover-r2" // second part of the series
+	series := get(t, k2, ScreenHome, nil).GetWidgets()[1].GetShelf().GetItems()[1].GetTrack()
+	if series.GetCover().GetImageUrl() != "https://media.example/cover-r2?sig" {
+		t.Fatalf("a track uses its first deck cover: %+v", series.GetCover())
+	}
+	leaders := home.GetWidgets()[1].GetShelf().GetItems()[2].GetDeck()
+	if leaders != nil && leaders.GetCover().GetImageUrl() != "" {
+		t.Fatal("decks without a cover keep the generated one")
+	}
+
+	k.deck["r2"].Cards[0].MediaItems = append(k.deck["r2"].Cards[0].MediaItems,
+		&kpb.MediaItem{Id: "i1", Content: &kpb.MediaItem_Image{Image: &kpb.ImageContent{AssetId: "img"}}},
+		&kpb.MediaItem{Id: "v1", Content: &kpb.MediaItem_Video{Video: &kpb.VideoContent{AssetId: "vid", PosterAssetId: "poster"}}})
+	reader := get(t, k, ScreenDeck, map[string]string{ParamDeckID: "r2"}).GetWidgets()[0].GetDeckReader()
+	for _, id := range []string{"img", "vid", "poster"} {
+		if reader.GetAssetUrls()[id] == "" {
+			t.Fatalf("asset %s has no URL: %v", id, reader.GetAssetUrls())
+		}
+	}
+
+	before := len(k.signed)
+	get(t, sampleKnowledge(), ScreenDeck, map[string]string{ParamDeckID: "outro"})
+	if len(k.signed) != before {
+		t.Fatal("no media, no signing call")
 	}
 }

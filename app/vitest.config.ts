@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   test: {
     environment: "jsdom",
-    include: ["components/**/*.test.tsx"],
+    include: ["components/**/*.test.ts", "components/**/*.test.tsx", "lib/**/*.test.ts"],
     setupFiles: ["./vitest.setup.ts"],
   },
 });

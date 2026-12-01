@@ -4,7 +4,9 @@ import { expect, test } from "@playwright/test";
 // `go run ./cmd/relify -proposal research/proposals/frontend-stack.yaml -accept-all -publish`.
 test("home → nested track → part 1 → finish → next part", async ({ page }) => {
   await page.goto("/");
-  const tile = page.locator("a[href^='/tracks/']").first();
+  // A nested track's tile (its label starts with the title and says "Part n"),
+  // not the row title or the See all tile, which open the whole path.
+  const tile = page.locator(".shelf-track a[href^='/tracks/'][aria-label*='Part']").first();
   test.skip((await tile.count()) === 0, "no nested track published");
 
   await tile.click();
@@ -26,4 +28,13 @@ test("home → nested track → part 1 → finish → next part", async ({ page 
   // Closing returns to the track, not home.
   await page.getByRole("link", { name: "Close deck" }).click();
   await expect(page).toHaveURL(/\/tracks\//);
+});
+
+test("home → See all opens the track's list of parts", async ({ page }) => {
+  await page.goto("/");
+  const seeAll = page.getByRole("link", { name: /^See all \d+ parts$/ }).first();
+  test.skip((await seeAll.count()) === 0, "no track published");
+  await seeAll.click();
+  await expect(page).toHaveURL(/\/tracks\//);
+  await expect(page.locator("ol a").first()).toBeVisible();
 });

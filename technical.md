@@ -172,7 +172,7 @@ Invariants:
 
 Turns raw sources into proposed knowledge (relifying). Writes through Knowledge's API.
 
-**Built so far** (module `research`, `rel/research`): the domain (`Source`, `Proposal` with proposed tags, cards, relations, decks and tracks, item decisions and the Knowledge id each became), `ApplyService` (accepted items → Knowledge drafts, in dependency order, never submitting), proposals as YAML files (`research/proposals/`, checked by a test), the relify spec (`research/spec/relify-0.1.md`) and `cmd/relify`, which applies a proposal; its `-accept-all` and `-publish` flags stand in for the creator and Review until the dashboard and Review exist. Not built yet: relify jobs, the AI client, proposal storage, evaluation, semantic search.
+**Built so far** (module `research`, `rel/research`): the domain (`Source`, `Proposal` with proposed tags, cards, relations, decks and tracks, item decisions and the Knowledge id each became), `ApplyService` (accepted items → Knowledge drafts, in dependency order, never submitting), proposals as YAML files (`research/proposals/`, checked by a test), the relify spec (`research/spec/relify.md`: one living document with a version number; proposals record the version they followed, earlier versions are in git) and `cmd/relify`, which applies a proposal; its `-accept-all` and `-publish` flags stand in for the creator and Review until the dashboard and Review exist. Not built yet: relify jobs, the AI client, proposal storage, evaluation, semantic search.
 
 ```
 Source(s) ──▶ extract text ──▶ relify (AI, against the relify spec) ──▶ Proposal
@@ -266,6 +266,8 @@ Risks: licensing of third-party sources for public content (prefer own and openl
 ### Media assets
 
 - **MediaAsset**: id, type, S3 key, MIME type, size, SHA-256, uploaded by, created at. Immutable.
+- A deck version may have a **cover image** (`CoverAssetID`, an image asset): checked at review readiness like card media and part of the deck's content hash (by the file's SHA-256).
+- **Download URLs:** `GetMediaURLs` signs a short-lived (1 hour) URL per asset for readers' browsers; the gateway uses it for deck covers and for card media (`asset_urls`). URLs are signed for `REL_S3_PUBLIC_ENDPOINT` when set (the address browsers reach: a CDN, or a tunnel locally), otherwise for the storage endpoint itself.
 - A card's media item references an asset by id and carries its own **text equivalent** (the same image may need different alt text in different cards).
 - `CreateAssetUpload` records the asset and returns a presigned URL; the dashboard then uploads the file straight to S3.
 - The asset record exists before its file is uploaded. The service checks the file exists in S3 (with the expected size) whenever a card using the asset is saved or submitted; The presigned URL binds content type, size and SHA-256; AWS S3 rejects any other file. The local SeaweedFS (with credentials, so signatures are checked) enforces type and size but not the SHA-256; checksum enforcement therefore relies on AWS S3 (test runs with `REL_S3_VERIFIES_CHECKSUM=true`). Verifying hashes ourselves (once per asset) can be added later if needed. Records whose file never arrives are left unused (cleanup job later).

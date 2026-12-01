@@ -53,3 +53,17 @@ describe("FinishWidget", () => {
     expect(screen.getByRole("link", { name: "Back to home" }).getAttribute("href")).toBe("/");
   });
 });
+
+describe("GeneratedCover", () => {
+  it("shows the deck's image behind its title when it has one", () => {
+    const { container } = render(
+      <DeckThumbnail deck={create(DeckThumbnailSchema, { deckId: "d1", title: "Replication", cover: { tone: 1, imageUrl: "https://media/c.png" } })} />,
+    );
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("https://media/c.png");
+    expect(container.textContent).toContain("Replication");
+  });
+  it("draws a generated cover without an image", () => {
+    const { container } = render(<DeckThumbnail deck={create(DeckThumbnailSchema, { deckId: "d1", title: "Replication" })} />);
+    expect(container.querySelector("img")).toBeNull();
+  });
+});

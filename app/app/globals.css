@@ -71,22 +71,33 @@ body {
 /* Card content: restricted Markdown rendered as reading text. */
 .prose-card {
   font-family: var(--font-serif);
-  font-size: 1.125rem;
-  line-height: 1.7;
+  font-size: 1rem;
+  line-height: 1.65;
   font-optical-sizing: auto;
+  /* Long words and URLs wrap instead of widening the page on a phone. */
+  overflow-wrap: break-word;
+}
+/* Inline code (paths, identifiers) may break anywhere; code blocks scroll. */
+.prose-card :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .prose-card {
+    font-size: 1.0625rem;
+  }
 }
 .prose-card > * + * {
   margin-top: 0.9em;
 }
 .prose-card h2 {
-  font-size: 1.6rem;
-  line-height: 1.25;
+  font-size: 1.35rem;
+  line-height: 1.28;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .prose-card h3 {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   line-height: 1.35;
   font-weight: 600;
   margin-top: 1.4em;
@@ -134,7 +145,7 @@ body {
   border-radius: 4px;
 }
 .prose-card pre {
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   background: color-mix(in oklab, var(--color-line) 45%, transparent);
   padding: 0.9em 1em;

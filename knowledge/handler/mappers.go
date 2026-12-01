@@ -207,6 +207,7 @@ func deckVersionToPB(v *domain.DeckVersion) *pb.DeckVersion {
 		DeckId: v.DeckID, Version: int32(v.Version), Status: statusToPB[v.Status], ContentHash: v.ContentHash,
 		Title: v.Title, Cards: cardRefsToPB(v.Cards), Tags: v.Tags, Checks: checksToPB(v.Checks),
 		Generation: generationToPB(v.Generation), CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
+		CoverAssetId: v.CoverAssetID,
 	}
 }
 
@@ -222,7 +223,7 @@ func deckSummaryToPB(s *service.PublishedDeckSummary) *pb.PublishedDeckSummary {
 	v := s.Deck
 	return &pb.PublishedDeckSummary{
 		DeckId: v.DeckID, Version: int32(v.Version), Title: v.Title, Tags: v.Tags,
-		Stats: deckStatsToPB(s.Stats),
+		Stats: deckStatsToPB(s.Stats), CoverAssetId: v.CoverAssetID,
 	}
 }
 

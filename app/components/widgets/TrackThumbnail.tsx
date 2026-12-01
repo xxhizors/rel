@@ -8,12 +8,12 @@ export function TrackThumbnail({ track }: { track: Thumbnail }) {
     <ActionLink
       action={track.action}
       label={[track.title, ...track.facts].join(", ")}
-      className="group block w-[9.5rem] shrink-0 rounded-xl sm:w-[11rem]"
+      className="group block w-[7.5rem] shrink-0 rounded-xl sm:w-[9rem]"
     >
       <div className="pr-[15px] pb-[15px] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
         <GeneratedCover cover={track.cover} title={track.title} track />
       </div>
-      <ul className="mt-1 flex flex-wrap gap-x-3 text-[0.9rem] text-muted" aria-hidden="true">
+      <ul className="mt-0.5 flex flex-wrap gap-x-2 text-[0.8rem] leading-snug text-muted" aria-hidden="true">
         {track.facts.map((f) => (
           <li key={f}>{f}</li>
         ))}

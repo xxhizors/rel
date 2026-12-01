@@ -655,9 +655,12 @@ func (x *HeaderWidget) GetBack() *Action {
 // Pre-release change: `decks` became `items` so a shelf can hold tracks. No
 // app had shipped, so the catalogue version stays 1.
 type ShelfWidget struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Items         []*ShelfItem           `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Items []*ShelfItem           `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	// Optional: where the whole collection lives (e.g. a track's list of
+	// parts). Apps show it as a last tile in the row and make the title open it.
+	More          *Button `protobuf:"bytes,4,opt,name=more,proto3" json:"more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -702,6 +705,13 @@ func (x *ShelfWidget) GetTitle() string {
 func (x *ShelfWidget) GetItems() []*ShelfItem {
 	if x != nil {
 		return x.Items
+	}
+	return nil
+}
+
+func (x *ShelfWidget) GetMore() *Button {
+	if x != nil {
+		return x.More
 	}
 	return nil
 }
@@ -1595,10 +1605,11 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\fHeaderWidget\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1a\n" +
 	"\bsubtitle\x18\x02 \x01(\tR\bsubtitle\x12*\n" +
-	"\x04back\x18\x03 \x01(\v2\x16.rel.gateway.v1.ActionR\x04back\"a\n" +
+	"\x04back\x18\x03 \x01(\v2\x16.rel.gateway.v1.ActionR\x04back\"\x8d\x01\n" +
 	"\vShelfWidget\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12/\n" +
-	"\x05items\x18\x03 \x03(\v2\x19.rel.gateway.v1.ShelfItemR\x05itemsJ\x04\b\x02\x10\x03R\x05decks\"\x80\x01\n" +
+	"\x05items\x18\x03 \x03(\v2\x19.rel.gateway.v1.ShelfItemR\x05items\x12*\n" +
+	"\x04more\x18\x04 \x01(\v2\x16.rel.gateway.v1.ButtonR\x04moreJ\x04\b\x02\x10\x03R\x05decks\"\x80\x01\n" +
 	"\tShelfItem\x123\n" +
 	"\x04deck\x18\x01 \x01(\v2\x1d.rel.gateway.v1.DeckThumbnailH\x00R\x04deck\x126\n" +
 	"\x05track\x18\x02 \x01(\v2\x1e.rel.gateway.v1.TrackThumbnailH\x00R\x05trackB\x06\n" +
@@ -1725,30 +1736,31 @@ var file_rel_gateway_v1_screens_proto_depIdxs = []int32{
 	4,  // 13: rel.gateway.v1.Button.action:type_name -> rel.gateway.v1.Action
 	4,  // 14: rel.gateway.v1.HeaderWidget.back:type_name -> rel.gateway.v1.Action
 	10, // 15: rel.gateway.v1.ShelfWidget.items:type_name -> rel.gateway.v1.ShelfItem
-	11, // 16: rel.gateway.v1.ShelfItem.deck:type_name -> rel.gateway.v1.DeckThumbnail
-	12, // 17: rel.gateway.v1.ShelfItem.track:type_name -> rel.gateway.v1.TrackThumbnail
-	13, // 18: rel.gateway.v1.DeckThumbnail.cover:type_name -> rel.gateway.v1.Cover
-	4,  // 19: rel.gateway.v1.DeckThumbnail.action:type_name -> rel.gateway.v1.Action
-	13, // 20: rel.gateway.v1.TrackThumbnail.cover:type_name -> rel.gateway.v1.Cover
-	4,  // 21: rel.gateway.v1.TrackThumbnail.action:type_name -> rel.gateway.v1.Action
-	16, // 22: rel.gateway.v1.DeckReaderWidget.cards:type_name -> rel.gateway.v1.ReaderCard
-	24, // 23: rel.gateway.v1.DeckReaderWidget.asset_urls:type_name -> rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
-	4,  // 24: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
-	4,  // 25: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
-	25, // 26: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
-	26, // 27: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
-	18, // 28: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
-	7,  // 29: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
-	20, // 30: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
-	4,  // 31: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
-	7,  // 32: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
-	0,  // 33: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
-	1,  // 34: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
-	34, // [34:35] is the sub-list for method output_type
-	33, // [33:34] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	7,  // 16: rel.gateway.v1.ShelfWidget.more:type_name -> rel.gateway.v1.Button
+	11, // 17: rel.gateway.v1.ShelfItem.deck:type_name -> rel.gateway.v1.DeckThumbnail
+	12, // 18: rel.gateway.v1.ShelfItem.track:type_name -> rel.gateway.v1.TrackThumbnail
+	13, // 19: rel.gateway.v1.DeckThumbnail.cover:type_name -> rel.gateway.v1.Cover
+	4,  // 20: rel.gateway.v1.DeckThumbnail.action:type_name -> rel.gateway.v1.Action
+	13, // 21: rel.gateway.v1.TrackThumbnail.cover:type_name -> rel.gateway.v1.Cover
+	4,  // 22: rel.gateway.v1.TrackThumbnail.action:type_name -> rel.gateway.v1.Action
+	16, // 23: rel.gateway.v1.DeckReaderWidget.cards:type_name -> rel.gateway.v1.ReaderCard
+	24, // 24: rel.gateway.v1.DeckReaderWidget.asset_urls:type_name -> rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
+	4,  // 25: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
+	4,  // 26: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
+	25, // 27: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
+	26, // 28: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
+	18, // 29: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
+	7,  // 30: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
+	20, // 31: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
+	4,  // 32: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
+	7,  // 33: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
+	0,  // 34: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
+	1,  // 35: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
+	35, // [35:36] is the sub-list for method output_type
+	34, // [34:35] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_rel_gateway_v1_screens_proto_init() }

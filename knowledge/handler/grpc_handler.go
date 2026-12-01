@@ -128,6 +128,7 @@ func (h *KnowledgeHandler) UpdateDeckDraft(ctx context.Context, req *pb.UpdateDe
 	res, cerr := h.s.Decks.UpdateDeckDraft(requestContext(ctx), req.GetDeckId(), &service.DeckDraftContent{
 		Title: req.GetTitle(), Cards: cardRefsFromPB(req.GetCards()), Tags: req.GetTags(),
 		Checks: checksFromPB(req.GetChecks()), Generation: generationFromPB(req.GetGeneration()),
+		CoverAssetID: req.GetCoverAssetId(),
 	})
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
@@ -275,4 +276,12 @@ func (h *KnowledgeHandler) ListPublishedDecks(ctx context.Context, req *pb.ListP
 		return nil, toStatus(cerr)
 	}
 	return &pb.ListPublishedDecksResponse{Decks: deckSummariesToPB(decks)}, nil
+}
+
+func (h *KnowledgeHandler) GetMediaURLs(ctx context.Context, req *pb.GetMediaURLsRequest) (*pb.GetMediaURLsResponse, error) {
+	res, cerr := h.s.Assets.GetMediaURLs(requestContext(ctx), req.GetAssetIds())
+	if cerr.IsNotEmpty() {
+		return nil, toStatus(cerr)
+	}
+	return &pb.GetMediaURLsResponse{Urls: res.URLs, ExpiresAt: res.ExpiresAt}, nil
 }

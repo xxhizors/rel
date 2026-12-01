@@ -33,6 +33,19 @@ type BaseAssetService interface {
 	// file. The asset can be referenced from cards right away; its file is
 	// checked when a card using it is validated or submitted.
 	CreateAssetUpload(ctx lib.CustomContext, req *CreateAssetUploadRequest) (*AssetUpload, lib.CustomError)
+	// GetMediaURLs returns a short-lived download URL for each asset id that
+	// exists, by id; unknown ids are left out.
+	GetMediaURLs(ctx lib.CustomContext, assetIDs []string) (*MediaURLs, lib.CustomError)
+}
+
+// MediaURLTTL is how long a download URL works. Published files never change,
+// so a reader's browser may cache what it fetched.
+const MediaURLTTL = time.Hour
+
+// MediaURLs are download URLs by asset id, all valid until ExpiresAt (unix).
+type MediaURLs struct {
+	URLs      map[string]string
+	ExpiresAt int64
 }
 
 type AssetService struct {
@@ -79,4 +92,26 @@ func (s *AssetService) CreateAssetUpload(ctx lib.CustomContext, req *CreateAsset
 		return nil, cerr
 	}
 	return &AssetUpload{Asset: asset, Upload: target}, lib.EmptyCustomError()
+}
+
+// GetMediaURLs signs a download URL per existing asset. Asset ids are random
+// and only reach readers through published content, so no further check is
+// made here; files are immutable, so a URL never shows changed content.
+func (s *AssetService) GetMediaURLs(ctx lib.CustomContext, assetIDs []string) (*MediaURLs, lib.CustomError) {
+	out := &MediaURLs{URLs: map[string]string{}, ExpiresAt: s.d.Now().Add(MediaURLTTL).Unix()}
+	if len(assetIDs) == 0 {
+		return out, lib.EmptyCustomError()
+	}
+	assets, cerr := s.d.Assets.GetMany(ctx, assetIDs)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	for id, a := range assets {
+		url, cerr := s.d.Files.DownloadURL(ctx, a.StorageKey, MediaURLTTL)
+		if cerr.IsNotEmpty() {
+			return nil, cerr
+		}
+		out.URLs[id] = url
+	}
+	return out, lib.EmptyCustomError()
 }

@@ -72,6 +72,15 @@ func run() error {
 		return fmt.Errorf("s3: %w", err)
 	}
 
+	files := repository.NewS3MediaFileStore(s3Client, time.Now)
+	if cfg.S3PublicEndpoint != "" {
+		public, err := s3.NewS3Service(s3.S3Config{Region: cfg.S3Region, Bucket: cfg.S3Bucket, EndpointURL: cfg.S3PublicEndpoint})
+		if err != nil {
+			return fmt.Errorf("s3 public endpoint: %w", err)
+		}
+		files = files.WithPublicClient(public)
+	}
+
 	// Repositories.
 	graph := repository.NewNeo4jGraphRepository(graphDB)
 	if cerr := graph.EnsureSchema(cctx); cerr.IsNotEmpty() {
@@ -84,7 +93,7 @@ func run() error {
 		Relations: repository.NewMongoRelationRepository(mongoDB),
 		Tags:      repository.NewMongoTagRepository(mongoDB),
 		Assets:    repository.NewMongoMediaAssetRepository(mongoDB),
-		Files:     repository.NewS3MediaFileStore(s3Client, time.Now),
+		Files:     files,
 		Graph:     graph,
 		Tx:        repository.NewMongoTransactionManager(mongoDB),
 		Events:    LogEventPublisher{},

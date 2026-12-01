@@ -13,6 +13,9 @@ type DeckDraftContent struct {
 	Cards  []domain.CardRef
 	Tags   []string
 	Checks []*domain.Check
+	// CoverAssetID is an image asset for the deck's cover; empty for a
+	// generated cover.
+	CoverAssetID string
 	// Generation: how the deck was created; may be nil. Auto is sticky (see
 	// mergeGeneration).
 	Generation *domain.Generation
@@ -103,6 +106,7 @@ func (s *DeckService) UpdateDeckDraft(ctx lib.CustomContext, deckID string, cont
 		v = &domain.DeckVersion{DeckID: deckID, Version: draft, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: s.d.Now().Unix()}
 	}
 	v.Title, v.Cards, v.Tags, v.Checks = content.Title, content.Cards, content.Tags, content.Checks
+	v.CoverAssetID = content.CoverAssetID
 	v.Generation = mergeGeneration(latest.Generation, content.Generation)
 	if err := v.ValidateDraft(); err != nil {
 		return nil, invalid(ctx, err.Error())
