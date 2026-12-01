@@ -289,6 +289,15 @@ func (m *MultiTenantMongoDB) Delete(ctx context.Context, collection string, id s
 	return db.Delete(ctx, collection, id)
 }
 
+// DeleteByID removes a document by user defined ID
+func (m *MultiTenantMongoDB) DeleteByID(ctx context.Context, collection string, id string) error {
+	db, err := m.getDB(ctx)
+	if err != nil {
+		return err
+	}
+	return db.DeleteByID(ctx, collection, id)
+}
+
 // List retrieves multiple documents based on a filter
 func (m *MultiTenantMongoDB) List(ctx context.Context, collection string, filter interface{}, results interface{}, opts ...*options.FindOptions) error {
 	db, err := m.getDB(ctx)

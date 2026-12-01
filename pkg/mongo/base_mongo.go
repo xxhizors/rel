@@ -15,6 +15,7 @@ type BaseMongoDB interface {
 	Update(ctx context.Context, collection string, id string, update interface{}) error
 	Upsert(ctx context.Context, collection string, id string, document interface{}) error
 	Delete(ctx context.Context, collection string, id string) error
+	DeleteByID(ctx context.Context, collection string, id string) error
 	List(ctx context.Context, collection string, filter interface{}, results interface{}, opts ...*options.FindOptions) error
 	ListWithPagination(ctx context.Context, collection string, filter interface{}, results interface{}, pageNumber, pageSize int64, groupByField string, opts ...*options.FindOptions) (total int64, totalPages int64, err error)
 	IncrementAndGet(ctx context.Context, collection string, key string) (int64, error)
