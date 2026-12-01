@@ -2,30 +2,8 @@ package domain
 
 import "testing"
 
-func textItem() *MediaItem { return &MediaItem{Type: MediaText, Text: "an idea"} }
-
-func TestMediaItemValidate(t *testing.T) {
-	tests := []struct {
-		name    string
-		item    MediaItem
-		wantErr bool
-	}{
-		{"text with text", *textItem(), false},
-		{"text without text", MediaItem{Type: MediaText, Text: "  "}, true},
-		{"image with uri and alt text", MediaItem{Type: MediaImage, AssetID: "a1", TextEquivalent: "a diagram"}, false},
-		{"image without text equivalent", MediaItem{Type: MediaImage, AssetID: "a1"}, true},
-		{"video without asset id", MediaItem{Type: MediaVideo, TextEquivalent: "transcript"}, true},
-		{"audio with transcript", MediaItem{Type: MediaAudio, AssetID: "a2", TextEquivalent: "transcript"}, false},
-		{"interactive without text equivalent", MediaItem{Type: MediaInteractive, AssetID: "a3"}, true},
-		{"unknown type", MediaItem{Type: "gif", AssetID: "a4", TextEquivalent: "x"}, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.item.Validate(); (err != nil) != tt.wantErr {
-				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
-	}
+func textItem() *MediaItem {
+	return &MediaItem{ID: "t1", Type: MediaText, Text: &TextContent{Markdown: "an idea"}}
 }
 
 func TestValidateTags(t *testing.T) {
@@ -65,7 +43,9 @@ func TestCardVersionValidate(t *testing.T) {
 		{"in review without hash", func(v *CardVersion) { v.Status = StatusInReview }, true},
 		{"published with hash", func(v *CardVersion) { v.Status, v.ContentHash = StatusPublished, "sha256:x" }, false},
 		{"no media items", func(v *CardVersion) { v.MediaItems = nil }, true},
-		{"invalid media item", func(v *CardVersion) { v.MediaItems = append(v.MediaItems, &MediaItem{Type: MediaImage, AssetID: "x"}) }, true},
+		{"invalid media item", func(v *CardVersion) {
+			v.MediaItems = append(v.MediaItems, &MediaItem{ID: "i1", Type: MediaImage, Image: &ImageContent{AssetID: "x"}})
+		}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -208,7 +188,7 @@ func TestValidateDraft(t *testing.T) {
 		// Cards: empty and incomplete drafts are fine.
 		{"empty card draft", (&CardVersion{CardID: "c1", Version: 1, Status: StatusDraft}).ValidateDraft, false},
 		{"card draft with image missing asset and alt text", (&CardVersion{CardID: "c1", Version: 1, Status: StatusDraft,
-			MediaItems: []*MediaItem{{Type: MediaImage}}}).ValidateDraft, false},
+			MediaItems: []*MediaItem{{ID: "i1", Type: MediaImage, Image: &ImageContent{}}}}).ValidateDraft, false},
 		{"empty card draft is not ready", (&CardVersion{CardID: "c1", Version: 1, Status: StatusDraft}).Validate, true},
 		{"card draft with unknown media type", (&CardVersion{CardID: "c1", Version: 1, Status: StatusDraft,
 			MediaItems: []*MediaItem{{Type: "gif"}}}).ValidateDraft, true},

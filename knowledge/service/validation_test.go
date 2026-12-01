@@ -11,7 +11,7 @@ import (
 
 func TestValidateCardMediaAndTags(t *testing.T) {
 	image := func(asset string) *domain.MediaItem {
-		return &domain.MediaItem{Type: domain.MediaImage, AssetID: asset, TextEquivalent: "a diagram"}
+		return &domain.MediaItem{ID: "i1", Type: domain.MediaImage, Image: &domain.ImageContent{AssetID: asset, Alt: "a diagram"}}
 	}
 	asset := &domain.MediaAsset{ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1", SizeBytes: 10}
 	tests := []struct {
@@ -27,9 +27,9 @@ func TestValidateCardMediaAndTags(t *testing.T) {
 		{"uploaded file of a different size", []*domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, &repository.StoredFile{SizeBytes: 11},
 			[]string{"asset a1: uploaded file is 11 bytes, expected 10"}},
 		{"unknown asset", []*domain.MediaItem{image("a9")}, nil, map[string]*domain.MediaAsset{}, nil, []string{"asset a9 does not exist"}},
-		{"asset of another type", []*domain.MediaItem{{Type: domain.MediaVideo, AssetID: "a1", TextEquivalent: "t"}}, nil, map[string]*domain.MediaAsset{"a1": asset}, nil,
-			[]string{"asset a1 is image, but the media item is video"}},
-		{"tag not on the list", []*domain.MediaItem{{Type: domain.MediaText, Text: "x"}}, []string{"raft", "paxos"}, nil, nil, []string{`tag "paxos" is not on the tag list`}},
+		{"asset of another type", []*domain.MediaItem{{ID: "v1", Type: domain.MediaVideo, Video: &domain.VideoContent{AssetID: "a1", Transcript: "t"}}}, nil, map[string]*domain.MediaAsset{"a1": asset}, nil,
+			[]string{"asset a1 is image, but it is used as video"}},
+		{"tag not on the list", []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "x"}}}, []string{"raft", "paxos"}, nil, nil, []string{`tag "paxos" is not on the tag list`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

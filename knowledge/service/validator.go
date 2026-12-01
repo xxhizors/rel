@@ -137,46 +137,49 @@ func (v validator) card(ctx lib.CustomContext, cv *domain.CardVersion, pending [
 	return res, lib.EmptyCustomError()
 }
 
-// assetErrors checks every non-text media item references a recorded asset of
-// the same type whose file has been uploaded with the declared size.
+// assetErrors checks every stored file the card's media items reference: the
+// asset is recorded, is the type the media item expects (e.g. a video's
+// poster must be an image), and its file has been uploaded with the declared
+// size.
 func (v validator) assetErrors(ctx lib.CustomContext, cv *domain.CardVersion) ([]string, lib.CustomError) {
-	var ids []string
+	var uses []domain.AssetUse
 	for _, m := range cv.MediaItems {
-		if m.Type != domain.MediaText && m.AssetID != "" {
-			ids = append(ids, m.AssetID)
+		if m != nil {
+			uses = append(uses, m.Assets()...)
 		}
 	}
-	if len(ids) == 0 {
+	if len(uses) == 0 {
 		return nil, lib.EmptyCustomError()
+	}
+	ids := make([]string, len(uses))
+	for i, u := range uses {
+		ids[i] = u.AssetID
 	}
 	assets, cerr := v.d.Assets.GetMany(ctx, ids)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	var errs []string
-	for _, m := range cv.MediaItems {
-		if m.Type == domain.MediaText || m.AssetID == "" {
-			continue
-		}
-		asset, ok := assets[m.AssetID]
+	for _, u := range uses {
+		asset, ok := assets[u.AssetID]
 		if !ok {
-			errs = append(errs, fmt.Sprintf("asset %s does not exist", m.AssetID))
+			errs = append(errs, fmt.Sprintf("asset %s does not exist", u.AssetID))
 			continue
 		}
-		if asset.Type != m.Type {
-			errs = append(errs, fmt.Sprintf("asset %s is %s, but the media item is %s", m.AssetID, asset.Type, m.Type))
+		if asset.Type != u.Type {
+			errs = append(errs, fmt.Sprintf("asset %s is %s, but it is used as %s", u.AssetID, asset.Type, u.Type))
 			continue
 		}
 		file, cerr := v.d.Files.Stat(ctx, asset.StorageKey)
 		if cerr.Code == lib.ErrorCodeNotFound {
-			errs = append(errs, fmt.Sprintf("asset %s has not been uploaded", m.AssetID))
+			errs = append(errs, fmt.Sprintf("asset %s has not been uploaded", u.AssetID))
 			continue
 		}
 		if cerr.IsNotEmpty() {
 			return nil, cerr
 		}
 		if file.SizeBytes != asset.SizeBytes {
-			errs = append(errs, fmt.Sprintf("asset %s: uploaded file is %d bytes, expected %d", m.AssetID, file.SizeBytes, asset.SizeBytes))
+			errs = append(errs, fmt.Sprintf("asset %s: uploaded file is %d bytes, expected %d", u.AssetID, file.SizeBytes, asset.SizeBytes))
 		}
 	}
 	return errs, lib.EmptyCustomError()

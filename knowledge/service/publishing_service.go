@@ -333,8 +333,11 @@ func (s *PublishingService) planTrack(ctx lib.CustomContext, actorID, trackID st
 func (s *PublishingService) withCardHash(ctx lib.CustomContext, cv *domain.CardVersion) (*domain.CardVersion, lib.CustomError) {
 	var ids []string
 	for _, m := range cv.MediaItems {
-		if m != nil && m.Type != domain.MediaText {
-			ids = append(ids, m.AssetID)
+		if m == nil {
+			continue
+		}
+		for _, u := range m.Assets() {
+			ids = append(ids, u.AssetID)
 		}
 	}
 	assets, cerr := s.d.Assets.GetMany(ctx, ids)

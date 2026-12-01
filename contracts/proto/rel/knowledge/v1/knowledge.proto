@@ -84,6 +84,12 @@ enum MediaType {
   MEDIA_TYPE_VIDEO = 3;
   MEDIA_TYPE_AUDIO = 4;
   MEDIA_TYPE_INTERACTIVE = 5;
+  MEDIA_TYPE_DIAGRAM = 6;
+}
+
+enum DiagramSyntax {
+  DIAGRAM_SYNTAX_UNSPECIFIED = 0;
+  DIAGRAM_SYNTAX_MERMAID = 1;
 }
 
 enum NodeKind {
@@ -120,13 +126,65 @@ message Tag {
   string name = 2;
 }
 
-// MediaItem is one piece of content in a card. Text items carry text; all
-// other types reference a media asset and carry a text equivalent.
+// MediaItem is one piece of content in a card: id and type are common, and
+// exactly one content template is set, the one type names.
 message MediaItem {
-  MediaType type = 1;
-  string text = 2;
-  string asset_id = 3;
-  string text_equivalent = 4;
+  // Stable within the card.
+  string id = 1;
+  MediaType type = 2;
+  oneof content {
+    TextContent text = 10;
+    ImageContent image = 11;
+    VideoContent video = 12;
+    AudioContent audio = 13;
+    InteractiveContent interactive = 14;
+    DiagramContent diagram = 15;
+  }
+}
+
+// TextContent is restricted Markdown: paragraphs, ## and ### subheadings,
+// *italic*, **bold**, `code`, fenced code blocks, lists (nested at most two
+// deep), blockquotes and http(s) links. No HTML, no images, no # headings.
+message TextContent {
+  string markdown = 1;
+}
+
+// ImageContent: alt is the text equivalent.
+message ImageContent {
+  string asset_id = 1;
+  string alt = 2;
+  string caption = 3;
+}
+
+// VideoContent: transcript is the text equivalent.
+message VideoContent {
+  string asset_id = 1;
+  string transcript = 2;
+  string caption = 3;
+  string poster_asset_id = 4;
+  int32 duration_seconds = 5;
+}
+
+// AudioContent: transcript is the text equivalent.
+message AudioContent {
+  string asset_id = 1;
+  string transcript = 2;
+  int32 duration_seconds = 3;
+}
+
+// InteractiveContent: description is the text equivalent.
+message InteractiveContent {
+  string asset_id = 1;
+  string description = 2;
+}
+
+// DiagramContent is a diagram written as text and rendered by the client.
+// alt is the text equivalent.
+message DiagramContent {
+  DiagramSyntax syntax = 1;
+  string source = 2;
+  string alt = 3;
+  string caption = 4;
 }
 
 message MediaAsset {

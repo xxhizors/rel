@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/google/uuid v1.6.0
 	github.com/petergtz/pegomock/v4 v4.1.0
+	github.com/yuin/goldmark v1.8.7
 	go.mongodb.org/mongo-driver v1.17.3
 	google.golang.org/grpc v1.78.0
 	rel/contracts v0.0.0

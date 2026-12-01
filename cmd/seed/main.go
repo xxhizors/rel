@@ -37,50 +37,56 @@ var source = &pb.Citation{
 type sampleCard struct {
 	key   string
 	tags  []string
-	texts []string // one text media item per entry: opening, idea, example
+	texts []string // one text media item (Markdown) per entry: opening, idea, example
+	// diagram is an optional Mermaid diagram added after the texts.
+	diagram *pb.DiagramContent
 }
 
 // The deck's cards, in reading order.
 var cards = []sampleCard{
 	{"copies", []string{"replication", "distributed-systems"}, []string{
-		"Why would anyone keep several copies of the same data?",
+		"## Why would anyone keep several copies of the same data?",
 		"Replication means keeping copies of the same data on several machines, called replicas, connected by a network. " +
 			"It does three jobs: the system keeps working when a machine fails (availability), data can sit closer to users (lower latency), " +
 			"and reads can be spread across machines (more throughput). The hard part is not making copies; it is keeping them in agreement while the data keeps changing.",
-		"Example: an online shop keeps its product catalogue on three servers in different data centres. If one data centre goes offline, the other two keep serving product pages.",
-	}},
+		"**Example:** an online shop keeps its product catalogue on three servers in different data centres. If one data centre goes offline, the other two keep serving product pages.",
+	}, nil},
 	{"leader", []string{"replication"}, []string{
-		"If every replica accepts writes, how do they agree on the order of changes?",
+		"## If every replica accepts writes, how do they agree on the order of changes?",
 		"In leader-based replication, one replica is the leader and all writes go to it. The leader records each change in its log and sends the log to the other replicas, the followers, " +
 			"which apply the changes in exactly the same order. Reads can go to the leader or to any follower. PostgreSQL, MySQL and MongoDB all work this way by default.",
-		"Example: in a MongoDB replica set the primary accepts every write and records it in its oplog; the secondaries copy the oplog and replay it.",
+		"**Example:** in a MongoDB replica set the primary accepts every write and records it in its oplog; the secondaries copy the oplog and replay it.",
+	}, &pb.DiagramContent{
+		Syntax: pb.DiagramSyntax_DIAGRAM_SYNTAX_MERMAID,
+		Source: "graph LR\n  C[Client] -->|writes| L[Leader]\n  L -->|change log| F1[Follower 1]\n  L -->|change log| F2[Follower 2]\n  C -.->|reads| F1",
+		Alt:    "A client sends writes to the leader. The leader sends its change log to two followers. Reads can go to a follower.",
 	}},
 	{"sync-async", []string{"replication"}, []string{
-		"Should the leader wait for followers before telling the client a write succeeded?",
+		"## Should the leader wait for followers before telling the client a write succeeded?",
 		"With synchronous replication the leader waits until a follower confirms it has the change. The follower is then guaranteed to be up to date, but if it is slow or down, writes stall. " +
 			"With asynchronous replication the leader confirms immediately: writes are fast, but if the leader fails, changes it had not yet sent are lost. " +
 			"A common compromise is one synchronous follower and the rest asynchronous.",
-		"Example: PostgreSQL makes chosen standbys synchronous through its synchronous_standby_names setting; all other standbys replicate asynchronously.",
-	}},
+		"**Example:** PostgreSQL makes chosen standbys synchronous through its `synchronous_standby_names` setting; all other standbys replicate asynchronously.",
+	}, nil},
 	{"lag", []string{"replication", "consistency"}, []string{
-		"Why might two people see different data at the same moment?",
+		"## Why might two people see different data at the same moment?",
 		"With asynchronous replication, followers trail the leader. This delay is replication lag. It is usually a fraction of a second, but under heavy load or network trouble it can grow to seconds or minutes. " +
 			"A read served by a lagging follower returns stale data. If writes stop, followers eventually catch up; this guarantee is called eventual consistency.",
-		"Example: you change your profile picture, refresh, and still see the old one, because your refresh was served by a follower that had not yet received the change.",
-	}},
+		"**Example:** you change your profile picture, refresh, and still see the old one, because your refresh was served by a follower that had not yet received the change.",
+	}, nil},
 	{"read-your-writes", []string{"consistency"}, []string{
-		"How do you make sure users always see their own changes?",
+		"## How do you make sure users always see their own changes?",
 		"Read-your-writes consistency guarantees that a user always sees the updates they made themselves, even if other users may briefly see older data. " +
 			"Common techniques: read anything the user may have changed from the leader; for a short time after a user writes, send all their reads to the leader; " +
 			"or remember the time of the user's last write and only read from followers that have caught up to it.",
-		"Example: a social network serves your own profile from the leader and everyone else's profiles from followers.",
-	}},
+		"**Example:** a social network serves your own profile from the leader and everyone else's profiles from followers.",
+	}, nil},
 	{"failover", []string{"replication", "distributed-systems"}, []string{
-		"What happens when the leader itself fails?",
+		"## What happens when the leader itself fails?",
 		"Failover replaces a failed leader: the system notices the failure, usually through a timeout; chooses a new leader, ideally the most up-to-date follower; and points writes to it. " +
 			"Two risks: with asynchronous replication, the old leader's unsent writes are lost, and if the old leader comes back still believing it is the leader, two nodes accept writes at once, which is called split brain.",
-		"Example: when a MongoDB primary is unreachable for longer than electionTimeoutMillis (10 seconds by default), the secondaries hold an election and promote a new primary.",
-	}},
+		"**Example:** when a MongoDB primary is unreachable for longer than `electionTimeoutMillis` (10 seconds by default), the secondaries hold an election and promote a new primary.",
+	}, nil},
 }
 
 // requires lists "card requires card" relations by key: each card depends on
@@ -138,9 +144,18 @@ func main() {
 		created, err := client.CreateCardDraft(ctx, &pb.CreateCardDraftRequest{})
 		must(err, "create card "+c.key)
 		id := created.GetCard().GetId()
-		items := make([]*pb.MediaItem, len(c.texts))
+		var items []*pb.MediaItem
 		for i, text := range c.texts {
-			items[i] = &pb.MediaItem{Type: pb.MediaType_MEDIA_TYPE_TEXT, Text: text}
+			items = append(items, &pb.MediaItem{
+				Id: fmt.Sprintf("t%d", i+1), Type: pb.MediaType_MEDIA_TYPE_TEXT,
+				Content: &pb.MediaItem_Text{Text: &pb.TextContent{Markdown: text}},
+			})
+		}
+		if c.diagram != nil {
+			items = append(items, &pb.MediaItem{
+				Id: "d1", Type: pb.MediaType_MEDIA_TYPE_DIAGRAM,
+				Content: &pb.MediaItem_Diagram{Diagram: c.diagram},
+			})
 		}
 		_, err = client.UpdateCardDraft(ctx, &pb.UpdateCardDraftRequest{
 			CardId: id, MediaItems: items, Tags: c.tags,
