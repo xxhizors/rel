@@ -276,6 +276,35 @@ func withGeneration(cv *domain.CardVersion, g *domain.Generation) *domain.CardVe
 	return cv
 }
 
+func TestUpdateCardDraftTimeOverride(t *testing.T) {
+	tests := []struct {
+		name     string
+		seconds  int
+		wantCode lib.ErrorCode
+	}{
+		{"set", 90, ""},
+		{"cleared", 0, ""},
+		{"negative", -5, lib.ErrorCodeInvalidRequest},
+		{"too long", domain.MaxTimeOverrideSeconds + 1, lib.ErrorCodeInvalidRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newEnv(t)
+			latest := textCard("c1", 1, domain.StatusDraft, "u1")
+			latest.TimeOverrideSeconds = 30
+			e.stubCard("c1", "u1", latest)
+			got, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{
+				MediaItems:          []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "x"}}},
+				TimeOverrideSeconds: tt.seconds,
+			})
+			requireCode(t, cerr, tt.wantCode)
+			if tt.wantCode == "" && got.Version.TimeOverrideSeconds != tt.seconds {
+				t.Fatalf("override = %d, want %d", got.Version.TimeOverrideSeconds, tt.seconds)
+			}
+		})
+	}
+}
+
 func TestUpdateCardDraftRefusesDisallowedMarkdown(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -159,7 +159,8 @@ func cardVersionToPB(v *domain.CardVersion) *pb.CardVersion {
 	return &pb.CardVersion{
 		CardId: v.CardID, Version: int32(v.Version), Status: statusToPB[v.Status], ContentHash: v.ContentHash,
 		MediaItems: mediaItemsToPB(v.MediaItems), Tags: v.Tags, Provenance: provenanceToPB(v.Provenance),
-		CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
+		TimeOverrideSeconds: int32(v.TimeOverrideSeconds),
+		CreatedBy:           v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
 	}
 }
 
@@ -216,11 +217,19 @@ func deckVersionsToPB(vs []*domain.DeckVersion) []*pb.DeckVersion {
 	return out
 }
 
-func deckSummaryToPB(v *domain.DeckVersion) *pb.PublishedDeckSummary {
-	return &pb.PublishedDeckSummary{DeckId: v.DeckID, Version: int32(v.Version), Title: v.Title, Tags: v.Tags, CardCount: int32(len(v.Cards))}
+func deckSummaryToPB(s *service.PublishedDeckSummary) *pb.PublishedDeckSummary {
+	v := s.Deck
+	return &pb.PublishedDeckSummary{
+		DeckId: v.DeckID, Version: int32(v.Version), Title: v.Title, Tags: v.Tags,
+		Stats: deckStatsToPB(s.Stats),
+	}
 }
 
-func deckSummariesToPB(vs []*domain.DeckVersion) []*pb.PublishedDeckSummary {
+func deckStatsToPB(s service.DeckStats) *pb.DeckStats {
+	return &pb.DeckStats{CardCount: int32(s.CardCount), EstimatedMinutes: int32(s.EstimatedMinutes)}
+}
+
+func deckSummariesToPB(vs []*service.PublishedDeckSummary) []*pb.PublishedDeckSummary {
 	out := make([]*pb.PublishedDeckSummary, len(vs))
 	for i, v := range vs {
 		out[i] = deckSummaryToPB(v)

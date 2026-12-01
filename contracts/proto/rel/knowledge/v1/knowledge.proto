@@ -215,6 +215,9 @@ message CardVersion {
   int64 published_at = 9;
   // Where the content came from. Reading RPCs leave generation empty.
   Provenance provenance = 10;
+  // The creator's own estimate of the card's time in seconds; 0 means not
+  // set and the time is estimated from the media items.
+  int32 time_override_seconds = 11;
 }
 
 // Provenance: citations (optional) and how the content was created.
@@ -331,7 +334,17 @@ message PublishedDeckSummary {
   int32 version = 2;
   string title = 3;
   repeated string tags = 4;
-  int32 card_count = 5;
+  reserved 5;
+  reserved "card_count";
+  DeckStats stats = 6;
+}
+
+// DeckStats are facts derived from a published deck's content.
+message DeckStats {
+  int32 card_count = 1;
+  // Estimated time: the sum of the cards' times (each card's creator
+  // override, or an estimate from its media items), rounded up to minutes.
+  int32 estimated_minutes = 2;
 }
 
 // ---------------------------------------------------------------------------
@@ -389,6 +402,8 @@ message UpdateCardDraftRequest {
   repeated MediaItem media_items = 2;
   repeated string tags = 3;
   Provenance provenance = 4;
+  // 0 clears the override. At most 1800 seconds.
+  int32 time_override_seconds = 5;
 }
 
 message UpdateCardDraftResponse {
@@ -573,6 +588,7 @@ message GetPublishedDeckResponse {
   DeckVersion deck = 1;
   // The pinned card versions, in reading order.
   repeated CardVersion cards = 2;
+  DeckStats stats = 3;
 }
 
 message GetPublishedTrackRequest {

@@ -391,6 +391,9 @@ func TestGetPublishedDeck(t *testing.T) {
 		if got.Deck.Version != 2 || len(got.Cards) != 2 || got.Cards[0].CardID != "c2" {
 			t.Fatalf("got %+v", got)
 		}
+		if got.Stats != (DeckStats{CardCount: 2, EstimatedMinutes: 1}) {
+			t.Fatalf("two short cards take a minute: %+v", got.Stats)
+		}
 	})
 }
 
@@ -403,11 +406,32 @@ func TestGetPublishedTrack(t *testing.T) {
 	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn([]*domain.DeckVersion{
 		{DeckID: "d1", Version: 1, Status: domain.StatusPublished}, {DeckID: "d2", Version: 5, Status: domain.StatusPublished},
 	}, ok())
+	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{}, ok())
 	got, cerr := NewReadingService(e.deps).GetPublishedTrack(e.ctx, "t1")
 	requireOK(t, cerr)
-	if got.Track.Version != 1 || len(got.Decks) != 2 || got.Decks[0].DeckID != "d2" || got.Decks[1].DeckID != "d1" {
+	if got.Track.Version != 1 || len(got.Decks) != 2 || got.Decks[0].Deck.DeckID != "d2" || got.Decks[1].Deck.DeckID != "d1" {
 		t.Fatalf("the latest published version, decks in track order: %+v", got)
 	}
+}
+
+func TestListPublishedDecksComputesStats(t *testing.T) {
+	e := newEnv(t)
+	c1, c2, c3 := textCard("c1", 1, domain.StatusPublished, "u1"), textCard("c2", 1, domain.StatusPublished, "u1"), textCard("c3", 1, domain.StatusPublished, "u1")
+	c3.TimeOverrideSeconds = 150
+	d1 := &domain.DeckVersion{DeckID: "d1", Version: 1, Status: domain.StatusPublished, Cards: []domain.CardRef{c1.Ref(), c2.Ref()}}
+	d2 := &domain.DeckVersion{DeckID: "d2", Version: 1, Status: domain.StatusPublished, Cards: []domain.CardRef{c1.Ref(), c3.Ref(), c2.Ref()}}
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(&repository.PublishedDeckFilter{Tag: "databases"}))).ThenReturn([]*domain.DeckVersion{d1, d2}, ok())
+	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{c1, c2, c3}, ok())
+
+	list, cerr := NewReadingService(e.deps).ListPublishedDecks(e.ctx, "databases")
+	requireOK(t, cerr)
+	if len(list) != 2 || list[0].Deck.DeckID != "d1" {
+		t.Fatalf("list = %+v", list)
+	}
+	if list[0].Stats != (DeckStats{CardCount: 2, EstimatedMinutes: 1}) || list[1].Stats != (DeckStats{CardCount: 3, EstimatedMinutes: 3}) {
+		t.Fatalf("stats per deck, reused cards counted in each, the creator's override included: %+v %+v", list[0].Stats, list[1].Stats)
+	}
+	e.cards.VerifyWasCalledOnce().GetCardVersions(anyCtx(), Any[[]domain.CardRef]())
 }
 
 func TestReadersDoNotSeeHowContentWasCreated(t *testing.T) {
@@ -432,7 +456,7 @@ func TestReadersDoNotSeeHowContentWasCreated(t *testing.T) {
 	}
 	list, cerr := NewReadingService(e.deps).ListPublishedDecks(e.ctx, "")
 	requireOK(t, cerr)
-	if list[0].Generation != nil {
+	if list[0].Deck.Generation != nil {
 		t.Fatal("generation leaked in the deck list")
 	}
 }

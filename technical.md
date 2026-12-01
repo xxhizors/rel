@@ -25,17 +25,18 @@ Every service and app is its own folder at the repo root. Every Go service folde
 /knowledge/   go.mod (rel/knowledge)  domain/ repository/ service/ handler/ (gRPC)
 /review/      go.mod (rel/review)     domain/ repository/ service/
 /learning/    go.mod (rel/learning)   domain/ repository/ service/
-/gateway/     go.mod (rel/gateway)    handler/ (BFF: HTTP routes, auth middleware, aggregation; no domain)
+/gateway/     go.mod (rel/gateway)    service/ (screen builders), handler/ (Connect server, CORS); no domain
 /cmd/         go.mod (rel/cmd)        rel/: the server, wiring every service into one process (the modular monolith); seed/: sample data over gRPC
 /contracts/   go.mod (rel/contracts)  proto/rel/<service>/v1/*.proto → gen/go/rel/<service>/v1 (buf lint + buf generate)
 /pkg/         go.mod (rel/pkg)        shared Go libraries (copied from go-commons)
 /dashboard/                   Next.js: creator and internal (review) dashboards
-/app/                         viewer app: mobile-first (stack below)
+/app/                         Next.js viewer app: mobile-first PWA (see frontend.md)
+/packages/                    shared TypeScript: generated contracts, portable data layer
 ```
 
 **One Go module per folder from day 1.** A service can only import another service's exported packages through its module, and the boundary is visible in each `go.mod`. Only `cmd/` depends on every service.
 
-**Viewer app stack (proposed):** React web, mobile-first, installable as a PWA. One codebase for phone and desktop, no app-store releases, and it shares TypeScript types and schemas with the Next.js dashboard. Move to React Native (Expo) only if a native-only feature becomes essential.
+**Frontend:** both apps use Next.js; a React Native app follows only if PWA performance is not good enough. Layouts are **server-driven**: the gateway returns screens made of widgets and the apps render them, so most layout changes need no app release. Details in [frontend.md](frontend.md).
 
 ### Code conventions (from iroh)
 
@@ -205,7 +206,10 @@ Risks: licensing of third-party sources for public content (prefer own and openl
 - One BFF, with separate route groups for the reader app and the creator app.
 - Verifies the user's identity (via User) on every request, then calls services over gRPC (in-process for now).
 - Combines responses, e.g. a deck page = deck version from Knowledge + the learner's session from Learning.
+- **Builds screens** for the apps: server-driven layouts made of typed widgets (`GetScreen`), served over Connect-RPC (HTTP + JSON) so browsers can call it. See [frontend.md](frontend.md).
 - Holds no domain rules and no data of its own.
+- Reads services only through their public gRPC contracts, even in the monolith: `cmd/rel` dials its own gRPC address, so splitting the deployment later changes nothing in the gateway. It depends on a narrow interface (`BaseKnowledgeReader`: `ListTags`, `ListPublishedDecks`, `GetPublishedDeck`) that the generated client satisfies.
+- Errors from services keep their gRPC code (gRPC and Connect share code numbers). A deck that is not published gets a screen with an empty state, not an error, so the app needs no special case.
 
 ---
 
@@ -236,9 +240,16 @@ Risks: licensing of third-party sources for public content (prefer own and openl
 
 - A media item is a **tagged union**: common fields `ID` (stable within the card) and `Type`, plus exactly one content template, the one `Type` names. In proto this is a `oneof`.
 - Templates: **text** (`Markdown`), **image** (`AssetID`, `Alt`, `Caption`), **video** (`AssetID`, `Transcript`, `Caption`, `PosterAssetID`, `DurationSeconds`), **audio** (`AssetID`, `Transcript`, `DurationSeconds`), **interactive** (`AssetID`, `Description`), **diagram** (`Syntax` = mermaid, `Source`, `Alt`, `Caption`; rendered by the client from text).
-- Each template provides: draft validation, ready validation, plain text (search, text-to-speech, AI drafting, accessibility), the assets it references (with the asset type each must be), and its hash input. Adding a type = one template, one pointer on `MediaItem`, one proto `oneof` case, one renderer per client.
+- Each template provides: draft validation, ready validation, plain text (search, text-to-speech, AI drafting, accessibility), the assets it references (with the asset type each must be), its hash input, and its **estimated time**. Adding a type = one template, one pointer on `MediaItem`, one proto `oneof` case, one renderer per client.
 - **Text is restricted Markdown**, checked on every save (create/update), not only at submit: paragraphs, `##`/`###` subheadings, *italic*, **bold**, `code`, fenced code blocks, lists nested at most two deep, blockquotes, http(s) links. Refused: HTML, images (use an image item), `#` and `####+` headings, indented code, horizontal rules. Tables and footnotes are not enabled. Parsed with `goldmark`.
 - Item ids are not part of the content hash.
+
+### Estimated time
+
+- Each template estimates its seconds: **text** words ÷ 200 per minute; **image** 10 s plus caption words (alt text is for screen readers, not counted); **diagram** 20 s plus caption words; **video/audio** `DurationSeconds`, or transcript words ÷ 150 per minute when unknown, plus caption words for video; **interactive** 60 s. Constants live in `domain/time.go`, to be tuned from reader behaviour.
+- A card's time is its **`TimeOverrideSeconds`** when the creator set one (1–1800; 0 = not set), otherwise the sum of its media items. The override is content: shown to readers, so it is in the content hash (omitted when 0, so older hashes are unchanged).
+- A deck's time is the sum of its cards' times, rounded up to minutes, at least 1 minute. There is no deck override: a deck's time follows from its cards, and an overridden card carries its time into every deck that reuses it.
+- Reading RPCs return it in `DeckStats{card_count, estimated_minutes}`.
 
 ### Provenance
 
@@ -319,7 +330,8 @@ The caller's user id comes from the request context, set by the gateway; request
 - `knowledge/handler` implements the gRPC `KnowledgeService`: it maps proto ↔ domain and service errors ↔ gRPC status codes (InvalidRequest → InvalidArgument, Forbidden → PermissionDenied, NotFound → NotFound, UnprocessableEntity → FailedPrecondition, AlreadyExists → AlreadyExists, InvalidUser → Unauthenticated, anything else → Internal). No rules live here.
 - **Caller identity:** the user id travels in gRPC metadata `x-user-id`, set by the gateway after authentication. The knowledge service trusts it because only internal callers can reach it.
 - **`ApplyDecision`** is for the Review service only; the gateway must never expose it.
-- **Run:** `docker compose up -d`, then `go run ./cmd/rel` (gRPC on `:9090`, reflection enabled for `grpcurl`). Configuration is env-only (`REL_GRPC_ADDRESS`, `REL_MONGO_URI`, `REL_MONGO_DATABASE`, `REL_NEO4J_*`, `REL_S3_*`), with defaults matching docker-compose.
+- **Run:** `docker compose up -d`, then `go run ./cmd/rel` (gRPC on `:9090`, reflection enabled for `grpcurl`; gateway on `:8080`). Configuration is env-only (`REL_GRPC_ADDRESS`, `REL_GATEWAY_ADDRESS`, `REL_GATEWAY_ALLOWED_ORIGINS` (comma-separated, default `http://localhost:3000`), `REL_MONGO_URI`, `REL_MONGO_DATABASE`, `REL_NEO4J_*`, `REL_S3_*`), with defaults matching docker-compose.
+- **Try the gateway:** `curl -H 'Content-Type: application/json' localhost:8080/rel.gateway.v1.ReaderService/GetScreen -d '{"name":"home"}'`.
 - **Sample data:** `go run ./cmd/seed` creates and publishes the "Replication basics" deck (6 cards, 5 `requires` relations, 3 tags) through the gRPC API. Each run creates a new deck; tags are reused.
 - Events are logged (`LogEventPublisher`) until a consuming service exists.
 

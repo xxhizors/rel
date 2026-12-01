@@ -72,6 +72,9 @@ type mediaTemplate interface {
 	// hashInput is the template's content for the content hash, with every
 	// asset replaced by its SHA-256 (looked up in assetSHA).
 	hashInput(assetSHA map[string]string) (any, error)
+	// estimatedSeconds is how long a reader is expected to spend on it (see
+	// time.go).
+	estimatedSeconds() int
 }
 
 // AssetUse is one stored file a media item references, and the type of asset
@@ -234,6 +237,9 @@ func (c *TextContent) validateDraft() error { return ValidateMarkdown(c.Markdown
 func (c *TextContent) validate() error      { return required("markdown", c.Markdown) }
 func (c *TextContent) plainText() string    { return MarkdownPlainText(c.Markdown) }
 func (c *TextContent) assets() []AssetUse   { return nil }
+func (c *TextContent) estimatedSeconds() int {
+	return wordSeconds(c.plainText(), ReadingWordsPerMinute)
+}
 func (c *TextContent) hashInput(map[string]string) (any, error) {
 	return struct {
 		Markdown string `json:"markdown"`
@@ -252,6 +258,11 @@ func (c *ImageContent) validate() error {
 	return firstErr(required("asset id", c.AssetID), required("alt text", c.Alt))
 }
 func (c *ImageContent) plainText() string { return joinText(c.Alt, c.Caption) }
+
+// Alt text is for screen readers, so only the caption adds reading time.
+func (c *ImageContent) estimatedSeconds() int {
+	return ImageLookSeconds + wordSeconds(c.Caption, ReadingWordsPerMinute)
+}
 func (c *ImageContent) assets() []AssetUse {
 	return assetUses(AssetUse{c.AssetID, MediaImage})
 }
@@ -281,6 +292,9 @@ func (c *VideoContent) validate() error {
 	return firstErr(required("asset id", c.AssetID), required("transcript", c.Transcript))
 }
 func (c *VideoContent) plainText() string { return joinText(c.Caption, c.Transcript) }
+func (c *VideoContent) estimatedSeconds() int {
+	return playingSeconds(c.DurationSeconds, c.Transcript) + wordSeconds(c.Caption, ReadingWordsPerMinute)
+}
 func (c *VideoContent) assets() []AssetUse {
 	return assetUses(AssetUse{c.AssetID, MediaVideo}, AssetUse{c.PosterAssetID, MediaImage})
 }
@@ -314,6 +328,9 @@ func (c *AudioContent) validate() error {
 	return firstErr(required("asset id", c.AssetID), required("transcript", c.Transcript))
 }
 func (c *AudioContent) plainText() string { return joinText(c.Transcript) }
+func (c *AudioContent) estimatedSeconds() int {
+	return playingSeconds(c.DurationSeconds, c.Transcript)
+}
 func (c *AudioContent) assets() []AssetUse {
 	return assetUses(AssetUse{c.AssetID, MediaAudio})
 }
@@ -340,7 +357,8 @@ func (c *InteractiveContent) validateDraft() error { return nil }
 func (c *InteractiveContent) validate() error {
 	return firstErr(required("asset id", c.AssetID), required("description", c.Description))
 }
-func (c *InteractiveContent) plainText() string { return joinText(c.Description) }
+func (c *InteractiveContent) plainText() string     { return joinText(c.Description) }
+func (c *InteractiveContent) estimatedSeconds() int { return InteractiveSeconds }
 func (c *InteractiveContent) assets() []AssetUse {
 	return assetUses(AssetUse{c.AssetID, MediaInteractive})
 }
@@ -384,7 +402,10 @@ func (c *DiagramContent) validate() error {
 	}
 	return firstErr(required("source", c.Source), required("alt text", c.Alt))
 }
-func (c *DiagramContent) plainText() string  { return joinText(c.Alt, c.Caption) }
+func (c *DiagramContent) plainText() string { return joinText(c.Alt, c.Caption) }
+func (c *DiagramContent) estimatedSeconds() int {
+	return DiagramStudySeconds + wordSeconds(c.Caption, ReadingWordsPerMinute)
+}
 func (c *DiagramContent) assets() []AssetUse { return nil }
 func (c *DiagramContent) hashInput(map[string]string) (any, error) {
 	return struct {
@@ -393,6 +414,15 @@ func (c *DiagramContent) hashInput(map[string]string) (any, error) {
 		Alt     string        `json:"alt"`
 		Caption string        `json:"caption,omitempty"`
 	}{c.Syntax, c.Source, c.Alt, c.Caption}, nil
+}
+
+// playingSeconds is a video's or audio's duration, or, when it is not known,
+// the time to speak its transcript.
+func playingSeconds(duration int, transcript string) int {
+	if duration > 0 {
+		return duration
+	}
+	return wordSeconds(transcript, SpeakingWordsPerMinute)
 }
 
 // assetUses drops empty asset ids.
