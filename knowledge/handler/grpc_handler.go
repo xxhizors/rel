@@ -87,6 +87,7 @@ func (h *KnowledgeHandler) CreateCardDraft(ctx context.Context, _ *pb.CreateCard
 func (h *KnowledgeHandler) UpdateCardDraft(ctx context.Context, req *pb.UpdateCardDraftRequest) (*pb.UpdateCardDraftResponse, error) {
 	res, cerr := h.s.Cards.UpdateCardDraft(requestContext(ctx), req.GetCardId(), &service.CardDraftContent{
 		MediaItems: mediaItemsFromPB(req.GetMediaItems()), Tags: req.GetTags(), Provenance: provenanceFromPB(req.GetProvenance()),
+		TimeOverrideSeconds: int(req.GetTimeOverrideSeconds()),
 	})
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
@@ -244,7 +245,7 @@ func (h *KnowledgeHandler) GetPublishedDeck(ctx context.Context, req *pb.GetPubl
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
 	}
-	return &pb.GetPublishedDeckResponse{Deck: deckVersionToPB(res.Deck), Cards: cardVersionsToPB(res.Cards)}, nil
+	return &pb.GetPublishedDeckResponse{Deck: deckVersionToPB(res.Deck), Cards: cardVersionsToPB(res.Cards), Stats: deckStatsToPB(res.Stats)}, nil
 }
 
 func (h *KnowledgeHandler) GetPublishedTrack(ctx context.Context, req *pb.GetPublishedTrackRequest) (*pb.GetPublishedTrackResponse, error) {

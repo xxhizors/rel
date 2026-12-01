@@ -6,7 +6,6 @@ package service
 import (
 	pegomock "github.com/petergtz/pegomock/v4"
 	"reflect"
-	domain "rel/knowledge/domain"
 	lib "rel/pkg/lib"
 	"time"
 )
@@ -64,17 +63,17 @@ func (mock *MockBaseReadingService) GetPublishedTrack(ctx lib.CustomContext, tra
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseReadingService) ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*domain.DeckVersion, lib.CustomError) {
+func (mock *MockBaseReadingService) ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*PublishedDeckSummary, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseReadingService().")
 	}
 	_params := []pegomock.Param{ctx, tag}
-	_result := pegomock.GetGenericMockFrom(mock).Invoke("ListPublishedDecks", _params, []reflect.Type{reflect.TypeOf((*[]*domain.DeckVersion)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
-	var _ret0 []*domain.DeckVersion
+	_result := pegomock.GetGenericMockFrom(mock).Invoke("ListPublishedDecks", _params, []reflect.Type{reflect.TypeOf((*[]*PublishedDeckSummary)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
+	var _ret0 []*PublishedDeckSummary
 	var _ret1 lib.CustomError
 	if len(_result) != 0 {
 		if _result[0] != nil {
-			_ret0 = _result[0].([]*domain.DeckVersion)
+			_ret0 = _result[0].([]*PublishedDeckSummary)
 		}
 		if _result[1] != nil {
 			_ret1 = _result[1].(lib.CustomError)

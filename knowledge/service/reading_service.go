@@ -8,18 +8,36 @@ import (
 
 //go:generate go run github.com/petergtz/pegomock/v4/pegomock generate --output=mock_base_reading_service.go --package=service --self_package=rel/knowledge/service BaseReadingService
 
+// DeckStats are facts derived from a published deck's content.
+type DeckStats struct {
+	CardCount        int
+	EstimatedMinutes int
+}
+
+func deckStats(cards []*domain.CardVersion) DeckStats {
+	return DeckStats{CardCount: len(cards), EstimatedMinutes: domain.EstimatedMinutes(cards)}
+}
+
 // PublishedDeck is the latest published version of a deck with its cards, in
 // reading order.
 type PublishedDeck struct {
 	Deck  *domain.DeckVersion
 	Cards []*domain.CardVersion
+	Stats DeckStats
 }
 
-// PublishedTrack is the latest published version of a track with the latest
-// published version of each of its decks, in track order.
+// PublishedDeckSummary is what lists of decks show: the latest published
+// version (cards as references only) and its stats.
+type PublishedDeckSummary struct {
+	Deck  *domain.DeckVersion
+	Stats DeckStats
+}
+
+// PublishedTrack is the latest published version of a track with a summary of
+// the latest published version of each of its decks, in track order.
 type PublishedTrack struct {
 	Track *domain.TrackVersion
-	Decks []*domain.DeckVersion
+	Decks []*PublishedDeckSummary
 }
 
 // BaseReadingService serves published content to readers. It never returns
@@ -30,7 +48,7 @@ type BaseReadingService interface {
 	GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError)
 	// ListPublishedDecks returns the latest published version of every deck,
 	// optionally only those carrying tag.
-	ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*domain.DeckVersion, lib.CustomError)
+	ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*PublishedDeckSummary, lib.CustomError)
 }
 
 type ReadingService struct {
@@ -57,7 +75,7 @@ func (s *ReadingService) GetPublishedDeck(ctx lib.CustomContext, deckID string) 
 	if len(cards) != len(dv.Cards) {
 		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeInternalServerError, "deck "+deckID+" pins cards that do not exist")
 	}
-	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards)}, lib.EmptyCustomError()
+	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards), Stats: deckStats(cards)}, lib.EmptyCustomError()
 }
 
 func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError) {
@@ -78,27 +96,55 @@ func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	byID := make(map[string]*domain.DeckVersion, len(decks))
-	for _, d := range decks {
-		byID[d.DeckID] = d
+	summaries, cerr := s.summaries(ctx, decks)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
 	}
-	ordered := make([]*domain.DeckVersion, 0, len(latest.DeckIDs))
+	byID := make(map[string]*PublishedDeckSummary, len(summaries))
+	for _, d := range summaries {
+		byID[d.Deck.DeckID] = d
+	}
+	ordered := make([]*PublishedDeckSummary, 0, len(latest.DeckIDs))
 	for _, id := range latest.DeckIDs {
 		if d, ok := byID[id]; ok {
-			ordered = append(ordered, forReaderDeck(d))
+			ordered = append(ordered, d)
 		}
 	}
 	return &PublishedTrack{Track: latest, Decks: ordered}, lib.EmptyCustomError()
 }
 
-func (s *ReadingService) ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*domain.DeckVersion, lib.CustomError) {
+func (s *ReadingService) ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*PublishedDeckSummary, lib.CustomError) {
 	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{Tag: tag})
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	out := make([]*domain.DeckVersion, len(decks))
+	return s.summaries(ctx, decks)
+}
+
+// summaries builds reader summaries for decks, loading all their cards in one
+// query to compute their stats.
+func (s *ReadingService) summaries(ctx lib.CustomContext, decks []*domain.DeckVersion) ([]*PublishedDeckSummary, lib.CustomError) {
+	var refs []domain.CardRef
+	for _, d := range decks {
+		refs = append(refs, d.Cards...)
+	}
+	cards, cerr := s.d.Cards.GetCardVersions(ctx, refs)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	byRef := make(map[domain.CardRef]*domain.CardVersion, len(cards))
+	for _, c := range cards {
+		byRef[c.Ref()] = c
+	}
+	out := make([]*PublishedDeckSummary, len(decks))
 	for i, d := range decks {
-		out[i] = forReaderDeck(d)
+		deckCards := make([]*domain.CardVersion, 0, len(d.Cards))
+		for _, ref := range d.Cards {
+			if c, ok := byRef[ref]; ok {
+				deckCards = append(deckCards, c)
+			}
+		}
+		out[i] = &PublishedDeckSummary{Deck: forReaderDeck(d), Stats: deckStats(deckCards)}
 	}
 	return out, lib.EmptyCustomError()
 }

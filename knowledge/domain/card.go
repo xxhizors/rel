@@ -33,10 +33,13 @@ type CardVersion struct {
 	Tags        []string      `json:"tags" bson:"tags"`
 	// Provenance is nil when nothing is recorded about where the content came
 	// from.
-	Provenance  *Provenance `json:"provenance,omitempty" bson:"provenance,omitempty"`
-	CreatedBy   string      `json:"createdBy" bson:"createdBy"`
-	CreatedAt   int64       `json:"createdAt" bson:"createdAt"`
-	PublishedAt int64       `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+	Provenance *Provenance `json:"provenance,omitempty" bson:"provenance,omitempty"`
+	// TimeOverrideSeconds is the creator's own estimate of the card's time; 0
+	// means not set, and the time is estimated from the media items.
+	TimeOverrideSeconds int    `json:"timeOverrideSeconds,omitempty" bson:"timeOverrideSeconds,omitempty"`
+	CreatedBy           string `json:"createdBy" bson:"createdBy"`
+	CreatedAt           int64  `json:"createdAt" bson:"createdAt"`
+	PublishedAt         int64  `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
 }
 
 // Ref returns the pinned reference to this version.
@@ -74,6 +77,9 @@ func (v *CardVersion) ValidateDraft() error {
 		ids[m.ID] = true
 	}
 	if err := v.Provenance.validateDraft(); err != nil {
+		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
+	}
+	if err := validateTimeOverride(v.TimeOverrideSeconds); err != nil {
 		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 	}
 	return nil

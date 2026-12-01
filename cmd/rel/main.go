@@ -1,22 +1,31 @@
 // Command rel runs every REL service in one process (the modular monolith). For now it serves
 // the knowledge service over gRPC, wired to MongoDB (source of truth), Neo4j
-// (published graph) and S3 (media files).
+// (published graph) and S3 (media files), and the gateway (BFF) over Connect
+// for the apps. The gateway reads Knowledge through its gRPC API, as it will
+// once services are deployed separately.
 //
-// Wiring order: datastores → repositories → services → handlers.
+// Wiring order: datastores → repositories → services → handlers → gateway.
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"go.uber.org/zap"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
 
 	pb "rel/contracts/gen/go/rel/knowledge/v1"
+	gatewayhandler "rel/gateway/handler"
+	gatewayservice "rel/gateway/service"
 	"rel/knowledge/handler"
 	"rel/knowledge/repository"
 	"rel/knowledge/service"
@@ -100,8 +109,31 @@ func run() error {
 	// Reflection lets tools such as grpcurl list and call the RPCs.
 	reflection.Register(server.GetServer())
 
-	errs := make(chan error, 1)
+	errs := make(chan error, 2)
 	go func() { errs <- server.Start() }()
+
+	// Gateway.
+	conn, err := grpc.NewClient(dialTarget(cfg.GRPCAddress), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("gateway: knowledge client: %w", err)
+	}
+	defer conn.Close()
+	reader := gatewayhandler.NewReaderHandler(gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)))
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true) // gRPC clients and HTTP/2 without TLS locally
+	gateway := &http.Server{
+		Addr:              cfg.GatewayAddress,
+		Handler:           gatewayhandler.NewHTTPHandler(reader, cfg.GatewayAllowedOrigins),
+		Protocols:         protocols,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	go func() {
+		log.InfoWithContext(context.Background(), "gateway listening", zap.String("address", cfg.GatewayAddress))
+		if err := gateway.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			errs <- fmt.Errorf("gateway: %w", err)
+		}
+	}()
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
@@ -109,7 +141,19 @@ func run() error {
 	case err := <-errs:
 		return err
 	case <-stop:
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = gateway.Shutdown(shutdown)
 		server.Stop()
 		return nil
 	}
+}
+
+// dialTarget turns a listen address such as ":9090" into one to dial.
+func dialTarget(listen string) string {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil || host == "" || host == "0.0.0.0" || host == "::" {
+		return net.JoinHostPort("localhost", port)
+	}
+	return listen
 }

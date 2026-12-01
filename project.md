@@ -26,6 +26,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 |---|---|---|
 | **Card** | The smallest reusable unit of knowledge: **multimedia content** (one or more media items) that conveys one idea in about **1–2 minutes**. | No fixed internal structure. Does **not** have to stand alone; it may rely on the cards before it in a deck. Exists on its own in the graph and is not owned by a deck. **Versioned.** |
 | **Media item** | One piece of content inside a card: text, image/diagram, video, audio, or interactive. | A card is made of one or more media items. |
+| **Estimated time** | How long a reader is expected to spend on a card or a deck, across all its media (not only text). A deck's estimated time is the sum of its cards'. | Each kind of media item estimates its own time (text by words, video by duration, image or diagram a moment to look); the creator can override a card's estimate. Shown to readers, e.g. "9 min". |
 | **Media asset** | A heavy media file (image, audio, video, interactive) stored once and referenced by media items. | Never changes; replacing a file creates a new asset. Reused across card versions. The text equivalent lives on the media item, not the asset. |
 | **Tag** | A label from a **fixed, consistent, reviewed list** (e.g. `consistency-models`). Cards and decks can each carry many tags. | Powers tag pages, RSS per tag and filtering. New tags are added only through review. |
 | **Deck** | An **ordered** sequence of cards that takes about **10–15 minutes** (roughly 5–10 cards) and is finished in one sitting. | **The smallest unit that stands on its own**: meaningful enough to feel worth it, light enough to finish. Curated by a human. Different decks can explain the same subject (share tags) in different ways. Inherits its cards' tags as suggestions; the author makes the final choice. **Versioned.** |
@@ -273,7 +274,7 @@ Companies already have the content (Confluence, Notion, Google Docs, READMEs) bu
 - **Six services:** User, Knowledge, Review, Learning, Research, and a Gateway (BFF).
 - **Go**, with **protobuf contracts from day 1**. Sync calls use gRPC; async domain events use SQS or Kafka.
 - **Datastores (Knowledge):** MongoDB as source of truth, S3 for media, Neo4j as a projection of published knowledge.
-- Details live in [technical.md](technical.md).
+- Details live in [technical.md](technical.md) (backend) and [frontend.md](frontend.md) (apps).
 
 ---
 
