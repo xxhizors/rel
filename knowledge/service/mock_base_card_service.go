@@ -63,7 +63,7 @@ func (mock *MockBaseCardService) GetCard(ctx lib.CustomContext, cardID string) (
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseCardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, content CardDraftContent) (*CardWithVersion, lib.CustomError) {
+func (mock *MockBaseCardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, content *CardDraftContent) (*CardWithVersion, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseCardService().")
 	}
@@ -202,7 +202,7 @@ func (c *MockBaseCardService_GetCard_OngoingVerification) GetAllCapturedArgument
 	return
 }
 
-func (verifier *VerifierMockBaseCardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, content CardDraftContent) *MockBaseCardService_UpdateCardDraft_OngoingVerification {
+func (verifier *VerifierMockBaseCardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, content *CardDraftContent) *MockBaseCardService_UpdateCardDraft_OngoingVerification {
 	_params := []pegomock.Param{ctx, cardID, content}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpdateCardDraft", _params, verifier.timeout)
 	return &MockBaseCardService_UpdateCardDraft_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -213,12 +213,12 @@ type MockBaseCardService_UpdateCardDraft_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseCardService_UpdateCardDraft_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, CardDraftContent) {
+func (c *MockBaseCardService_UpdateCardDraft_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, *CardDraftContent) {
 	ctx, cardID, content := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], cardID[len(cardID)-1], content[len(content)-1]
 }
 
-func (c *MockBaseCardService_UpdateCardDraft_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []CardDraftContent) {
+func (c *MockBaseCardService_UpdateCardDraft_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []*CardDraftContent) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -234,9 +234,9 @@ func (c *MockBaseCardService_UpdateCardDraft_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 2 {
-			_param2 = make([]CardDraftContent, len(c.methodInvocations))
+			_param2 = make([]*CardDraftContent, len(c.methodInvocations))
 			for u, param := range _params[2] {
-				_param2[u] = param.(CardDraftContent)
+				_param2[u] = param.(*CardDraftContent)
 			}
 		}
 	}

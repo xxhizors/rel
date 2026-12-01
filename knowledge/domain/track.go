@@ -14,7 +14,7 @@ type Track struct {
 	CreatedAt int64  `json:"createdAt" bson:"createdAt"`
 }
 
-func (t Track) Validate() error {
+func (t *Track) Validate() error {
 	if t.ID == "" {
 		return errors.New("track: id is required")
 	}
@@ -42,7 +42,7 @@ type TrackVersion struct {
 // ValidateDraft checks what every saved draft must satisfy: identity, a
 // version >= 1, a known status, and no empty deck ids. The title and decks may
 // be missing.
-func (v TrackVersion) ValidateDraft() error {
+func (v *TrackVersion) ValidateDraft() error {
 	if v.TrackID == "" {
 		return errors.New("track version: track id is required")
 	}
@@ -67,7 +67,7 @@ func (v TrackVersion) ValidateDraft() error {
 // ValidateDraft checks, plus a title, at least one deck and no repeated
 // decks. That each step follows a deck relation is checked separately with
 // ValidateTrackSteps.
-func (v TrackVersion) Validate() error {
+func (v *TrackVersion) Validate() error {
 	if err := v.ValidateDraft(); err != nil {
 		return err
 	}

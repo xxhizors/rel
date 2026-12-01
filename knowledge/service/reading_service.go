@@ -11,19 +11,20 @@ import (
 // PublishedDeck is the latest published version of a deck with its cards, in
 // reading order.
 type PublishedDeck struct {
-	Deck  domain.DeckVersion
+	Deck  *domain.DeckVersion
 	Cards []*domain.CardVersion
 }
 
 // PublishedTrack is the latest published version of a track with the latest
 // published version of each of its decks, in track order.
 type PublishedTrack struct {
-	Track domain.TrackVersion
+	Track *domain.TrackVersion
 	Decks []*domain.DeckVersion
 }
 
 // BaseReadingService serves published content to readers. It never returns
-// drafts or content in review.
+// drafts or content in review, and it hides how content was created
+// (Generation): readers are not shown whether AI created it, for now.
 type BaseReadingService interface {
 	GetPublishedDeck(ctx lib.CustomContext, deckID string) (*PublishedDeck, lib.CustomError)
 	GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError)
@@ -33,15 +34,15 @@ type BaseReadingService interface {
 }
 
 type ReadingService struct {
-	d Deps
+	d *Deps
 }
 
-func NewReadingService(d Deps) *ReadingService {
+func NewReadingService(d *Deps) *ReadingService {
 	return &ReadingService{d: d}
 }
 
 func (s *ReadingService) GetPublishedDeck(ctx lib.CustomContext, deckID string) (*PublishedDeck, lib.CustomError) {
-	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, repository.PublishedDeckFilter{DeckIDs: []string{deckID}})
+	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: []string{deckID}})
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
@@ -56,7 +57,7 @@ func (s *ReadingService) GetPublishedDeck(ctx lib.CustomContext, deckID string) 
 	if len(cards) != len(dv.Cards) {
 		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeInternalServerError, "deck "+deckID+" pins cards that do not exist")
 	}
-	return &PublishedDeck{Deck: *dv, Cards: cards}, lib.EmptyCustomError()
+	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards)}, lib.EmptyCustomError()
 }
 
 func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError) {
@@ -73,7 +74,7 @@ func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string
 	if latest == nil {
 		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "track "+trackID+" has no published version")
 	}
-	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, repository.PublishedDeckFilter{DeckIDs: latest.DeckIDs})
+	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: latest.DeckIDs})
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
@@ -84,12 +85,42 @@ func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string
 	ordered := make([]*domain.DeckVersion, 0, len(latest.DeckIDs))
 	for _, id := range latest.DeckIDs {
 		if d, ok := byID[id]; ok {
-			ordered = append(ordered, d)
+			ordered = append(ordered, forReaderDeck(d))
 		}
 	}
-	return &PublishedTrack{Track: *latest, Decks: ordered}, lib.EmptyCustomError()
+	return &PublishedTrack{Track: latest, Decks: ordered}, lib.EmptyCustomError()
 }
 
 func (s *ReadingService) ListPublishedDecks(ctx lib.CustomContext, tag string) ([]*domain.DeckVersion, lib.CustomError) {
-	return s.d.Decks.ListLatestPublishedDeckVersions(ctx, repository.PublishedDeckFilter{Tag: tag})
+	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{Tag: tag})
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	out := make([]*domain.DeckVersion, len(decks))
+	for i, d := range decks {
+		out[i] = forReaderDeck(d)
+	}
+	return out, lib.EmptyCustomError()
+}
+
+// forReaderDeck and forReaderCards return copies without how content was
+// created; the stored versions are never modified. Citations stay visible.
+func forReaderDeck(d *domain.DeckVersion) *domain.DeckVersion {
+	c := *d
+	c.Generation = nil
+	return &c
+}
+
+func forReaderCards(cards []*domain.CardVersion) []*domain.CardVersion {
+	out := make([]*domain.CardVersion, len(cards))
+	for i, card := range cards {
+		c := *card
+		if card.Provenance != nil {
+			p := *card.Provenance
+			p.Generation = nil
+			c.Provenance = &p
+		}
+		out[i] = &c
+	}
+	return out
 }

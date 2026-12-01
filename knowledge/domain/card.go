@@ -12,7 +12,7 @@ type Card struct {
 	CreatedAt int64  `json:"createdAt" bson:"createdAt"`
 }
 
-func (c Card) Validate() error {
+func (c *Card) Validate() error {
 	if c.ID == "" {
 		return errors.New("card: id is required")
 	}
@@ -29,22 +29,25 @@ type CardVersion struct {
 	Version     int           `json:"version" bson:"version"`
 	Status      VersionStatus `json:"status" bson:"status"`
 	ContentHash string        `json:"contentHash,omitempty" bson:"contentHash,omitempty"`
-	MediaItems  []MediaItem   `json:"mediaItems" bson:"mediaItems"`
+	MediaItems  []*MediaItem  `json:"mediaItems" bson:"mediaItems"`
 	Tags        []string      `json:"tags" bson:"tags"`
-	CreatedBy   string        `json:"createdBy" bson:"createdBy"`
-	CreatedAt   int64         `json:"createdAt" bson:"createdAt"`
-	PublishedAt int64         `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+	// Provenance is nil when nothing is recorded about where the content came
+	// from.
+	Provenance  *Provenance `json:"provenance,omitempty" bson:"provenance,omitempty"`
+	CreatedBy   string      `json:"createdBy" bson:"createdBy"`
+	CreatedAt   int64       `json:"createdAt" bson:"createdAt"`
+	PublishedAt int64       `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
 }
 
 // Ref returns the pinned reference to this version.
-func (v CardVersion) Ref() CardRef {
+func (v *CardVersion) Ref() CardRef {
 	return CardRef{CardID: v.CardID, Version: v.Version}
 }
 
 // ValidateDraft checks what every saved draft must satisfy: identity, a
 // version >= 1, a known status, and well-formed structure. Content may be
 // missing or incomplete (no media yet, missing text equivalents).
-func (v CardVersion) ValidateDraft() error {
+func (v *CardVersion) ValidateDraft() error {
 	if v.CardID == "" {
 		return errors.New("card version: card id is required")
 	}
@@ -58,9 +61,15 @@ func (v CardVersion) ValidateDraft() error {
 		return fmt.Errorf("card %s v%d: a %s version needs a content hash", v.CardID, v.Version, v.Status)
 	}
 	for i, m := range v.MediaItems {
+		if m == nil {
+			return fmt.Errorf("card %s v%d: media item %d is missing", v.CardID, v.Version, i)
+		}
 		if !m.Type.IsValid() {
 			return fmt.Errorf("card %s v%d: media item %d: unknown type %q", v.CardID, v.Version, i, m.Type)
 		}
+	}
+	if err := v.Provenance.validateDraft(); err != nil {
+		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 	}
 	return nil
 }
@@ -68,7 +77,7 @@ func (v CardVersion) ValidateDraft() error {
 // Validate checks that the version is ready for review: everything
 // ValidateDraft checks, plus complete content. Tags are checked against the
 // tag list separately with ValidateTags.
-func (v CardVersion) Validate() error {
+func (v *CardVersion) Validate() error {
 	if err := v.ValidateDraft(); err != nil {
 		return err
 	}
@@ -79,6 +88,9 @@ func (v CardVersion) Validate() error {
 		if err := m.Validate(); err != nil {
 			return fmt.Errorf("card %s v%d: media item %d: %w", v.CardID, v.Version, i, err)
 		}
+	}
+	if err := v.Provenance.validate(); err != nil {
+		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 	}
 	return nil
 }

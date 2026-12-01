@@ -18,35 +18,35 @@ import (
 // passes the caller's own draft relations as a preview; Submit passes exactly
 // the relations being submitted.
 type validator struct {
-	d Deps
+	d *Deps
 }
 
 // pendingDrafts returns the caller's draft relations starting at any of nodes.
-func (v validator) pendingDrafts(ctx lib.CustomContext, actorID string, nodes []domain.NodeRef) ([]domain.Relation, lib.CustomError) {
+func (v validator) pendingDrafts(ctx lib.CustomContext, actorID string, nodes []domain.NodeRef) ([]*domain.Relation, lib.CustomError) {
 	rels, cerr := v.d.Relations.ListFrom(ctx, nodes)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	var out []domain.Relation
+	var out []*domain.Relation
 	for _, r := range rels {
 		if r.Status == domain.StatusDraft && r.CreatedBy == actorID {
-			out = append(out, *r)
+			out = append(out, r)
 		}
 	}
 	return out, lib.EmptyCustomError()
 }
 
 // relationsFrom returns published relations starting at nodes, plus pending.
-func (v validator) relationsFrom(ctx lib.CustomContext, nodes []domain.NodeRef, pending []domain.Relation) ([]domain.Relation, lib.CustomError) {
+func (v validator) relationsFrom(ctx lib.CustomContext, nodes []domain.NodeRef, pending []*domain.Relation) ([]*domain.Relation, lib.CustomError) {
 	rels, cerr := v.d.Relations.ListFrom(ctx, nodes)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	seen := map[string]bool{}
-	var out []domain.Relation
+	var out []*domain.Relation
 	for _, r := range rels {
 		if r.Status == domain.StatusPublished {
-			out = append(out, *r)
+			out = append(out, r)
 			seen[r.ID] = true
 		}
 	}
@@ -68,9 +68,9 @@ func (v validator) tagErrors(ctx lib.CustomContext, slugs []string) ([]string, l
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	list := make(map[string]domain.Tag, len(tags))
+	list := make(map[string]*domain.Tag, len(tags))
 	for _, t := range tags {
-		list[t.Slug] = *t
+		list[t.Slug] = t
 	}
 	if err := domain.ValidateTags(slugs, list); err != nil {
 		return []string{err.Error()}, lib.EmptyCustomError()
@@ -82,8 +82,8 @@ func (v validator) tagErrors(ctx lib.CustomContext, slugs []string) ([]string, l
 // relations are added to the published graph. For each pending relation
 // "X <type> Y" it loads what is published-reachable from Y; a cycle through
 // published and pending relations alike is then found in memory.
-func (v validator) cycleErrors(ctx lib.CustomContext, pending []domain.Relation) ([]string, lib.CustomError) {
-	var candidates []domain.Relation
+func (v validator) cycleErrors(ctx lib.CustomContext, pending []*domain.Relation) ([]string, lib.CustomError) {
+	var candidates []*domain.Relation
 	for _, r := range pending {
 		if def, ok := r.Type.Def(); ok && def.Acyclic {
 			candidates = append(candidates, r)
@@ -112,8 +112,8 @@ func (v validator) cycleErrors(ctx lib.CustomContext, pending []domain.Relation)
 
 // card checks a card version is ready for review: complete content, known
 // tags, uploaded media files, and no cycle from its pending relations.
-func (v validator) card(ctx lib.CustomContext, cv domain.CardVersion, pending []domain.Relation) (ValidationResult, lib.CustomError) {
-	var res ValidationResult
+func (v validator) card(ctx lib.CustomContext, cv *domain.CardVersion, pending []*domain.Relation) (*ValidationResult, lib.CustomError) {
+	res := &ValidationResult{}
 	if err := cv.Validate(); err != nil {
 		res.Errors = append(res.Errors, err.Error())
 	}
@@ -139,7 +139,7 @@ func (v validator) card(ctx lib.CustomContext, cv domain.CardVersion, pending []
 
 // assetErrors checks every non-text media item references a recorded asset of
 // the same type whose file has been uploaded with the declared size.
-func (v validator) assetErrors(ctx lib.CustomContext, cv domain.CardVersion) ([]string, lib.CustomError) {
+func (v validator) assetErrors(ctx lib.CustomContext, cv *domain.CardVersion) ([]string, lib.CustomError) {
 	var ids []string
 	for _, m := range cv.MediaItems {
 		if m.Type != domain.MediaText && m.AssetID != "" {
@@ -186,15 +186,15 @@ func (v validator) assetErrors(ctx lib.CustomContext, cv domain.CardVersion) ([]
 // card versions it pins (which a deck submission includes).
 type deckCheck struct {
 	ValidationResult
-	DraftCards []domain.CardVersion
+	DraftCards []*domain.CardVersion
 }
 
 // deck checks a deck version is ready for review. Pinned cards must exist and
 // be either published or drafts by actorID (those are validated too and will
 // be submitted with the deck). Card order must respect relations, pending
 // relations must not form a cycle, and closure gaps are reported as warnings.
-func (v validator) deck(ctx lib.CustomContext, actorID string, dv domain.DeckVersion, pending []domain.Relation) (deckCheck, lib.CustomError) {
-	var res deckCheck
+func (v validator) deck(ctx lib.CustomContext, actorID string, dv *domain.DeckVersion, pending []*domain.Relation) (*deckCheck, lib.CustomError) {
+	res := &deckCheck{}
 	if err := dv.Validate(); err != nil {
 		res.Errors = append(res.Errors, err.Error())
 	}
@@ -224,7 +224,7 @@ func (v validator) deck(ctx lib.CustomContext, actorID string, dv domain.DeckVer
 		case cv.CreatedBy != actorID:
 			res.Errors = append(res.Errors, fmt.Sprintf("card %s v%d is another author's draft", ref.CardID, ref.Version))
 		default:
-			res.DraftCards = append(res.DraftCards, *cv)
+			res.DraftCards = append(res.DraftCards, cv)
 		}
 	}
 	for _, cv := range res.DraftCards {
@@ -268,7 +268,7 @@ func (v validator) deck(ctx lib.CustomContext, actorID string, dv domain.DeckVer
 
 // cardsOfRequiredDecks returns the card ids of the latest published version
 // of every deck that deckID requires (published or pending relations).
-func (v validator) cardsOfRequiredDecks(ctx lib.CustomContext, deckID string, pending []domain.Relation) ([]string, lib.CustomError) {
+func (v validator) cardsOfRequiredDecks(ctx lib.CustomContext, deckID string, pending []*domain.Relation) ([]string, lib.CustomError) {
 	rels, cerr := v.relationsFrom(ctx, []domain.NodeRef{domain.DeckNode(deckID)}, pending)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
@@ -283,7 +283,7 @@ func (v validator) cardsOfRequiredDecks(ctx lib.CustomContext, deckID string, pe
 	if len(required) == 0 {
 		return nil, lib.EmptyCustomError()
 	}
-	decks, cerr := v.d.Decks.ListLatestPublishedDeckVersions(ctx, repository.PublishedDeckFilter{DeckIDs: required})
+	decks, cerr := v.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: required})
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
@@ -296,13 +296,13 @@ func (v validator) cardsOfRequiredDecks(ctx lib.CustomContext, deckID string, pe
 
 // track checks a track version is ready for review: every deck is published,
 // each step follows a relation, and pending relations form no cycle.
-func (v validator) track(ctx lib.CustomContext, tv domain.TrackVersion, pending []domain.Relation) (ValidationResult, lib.CustomError) {
-	var res ValidationResult
+func (v validator) track(ctx lib.CustomContext, tv *domain.TrackVersion, pending []*domain.Relation) (*ValidationResult, lib.CustomError) {
+	res := &ValidationResult{}
 	if err := tv.Validate(); err != nil {
 		res.Errors = append(res.Errors, err.Error())
 	}
 	if len(tv.DeckIDs) > 0 {
-		decks, cerr := v.d.Decks.ListLatestPublishedDeckVersions(ctx, repository.PublishedDeckFilter{DeckIDs: tv.DeckIDs})
+		decks, cerr := v.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: tv.DeckIDs})
 		if cerr.IsNotEmpty() {
 			return res, cerr
 		}

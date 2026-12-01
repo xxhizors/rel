@@ -63,7 +63,7 @@ func (mock *MockBaseTrackService) GetTrack(ctx lib.CustomContext, trackID string
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseTrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, content TrackDraftContent) (*TrackWithVersion, lib.CustomError) {
+func (mock *MockBaseTrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, content *TrackDraftContent) (*TrackWithVersion, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseTrackService().")
 	}
@@ -202,7 +202,7 @@ func (c *MockBaseTrackService_GetTrack_OngoingVerification) GetAllCapturedArgume
 	return
 }
 
-func (verifier *VerifierMockBaseTrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, content TrackDraftContent) *MockBaseTrackService_UpdateTrackDraft_OngoingVerification {
+func (verifier *VerifierMockBaseTrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, content *TrackDraftContent) *MockBaseTrackService_UpdateTrackDraft_OngoingVerification {
 	_params := []pegomock.Param{ctx, trackID, content}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpdateTrackDraft", _params, verifier.timeout)
 	return &MockBaseTrackService_UpdateTrackDraft_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -213,12 +213,12 @@ type MockBaseTrackService_UpdateTrackDraft_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseTrackService_UpdateTrackDraft_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, TrackDraftContent) {
+func (c *MockBaseTrackService_UpdateTrackDraft_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, *TrackDraftContent) {
 	ctx, trackID, content := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], trackID[len(trackID)-1], content[len(content)-1]
 }
 
-func (c *MockBaseTrackService_UpdateTrackDraft_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []TrackDraftContent) {
+func (c *MockBaseTrackService_UpdateTrackDraft_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []*TrackDraftContent) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -234,9 +234,9 @@ func (c *MockBaseTrackService_UpdateTrackDraft_OngoingVerification) GetAllCaptur
 			}
 		}
 		if len(_params) > 2 {
-			_param2 = make([]TrackDraftContent, len(c.methodInvocations))
+			_param2 = make([]*TrackDraftContent, len(c.methodInvocations))
 			for u, param := range _params[2] {
-				_param2[u] = param.(TrackDraftContent)
+				_param2[u] = param.(*TrackDraftContent)
 			}
 		}
 	}

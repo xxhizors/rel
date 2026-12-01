@@ -15,6 +15,11 @@ import (
 // Each hash is "sha256:" followed by the hex digest of a canonical JSON
 // encoding: struct fields in a fixed order, tags sorted (their order carries no
 // meaning), everything else in its given order.
+//
+// A card hash includes its citations (what the content is based on was
+// verified too), but not a citation's display title. Generation (Auto and its
+// metadata) is never hashed: it describes how content was made, not what it
+// says.
 
 const hashPrefix = "sha256:"
 
@@ -25,12 +30,23 @@ type mediaHashInput struct {
 	TextEquivalent string    `json:"textEquivalent,omitempty"`
 }
 
-// CardContentHash fingerprints a card version's media items and tags. Each
-// non-text item is represented by its asset's SHA-256 (looked up in assetSHA
-// by asset id), so the hash also covers the media files themselves.
-func CardContentHash(v CardVersion, assetSHA map[string]string) (string, error) {
+type citationHashInput struct {
+	SourceID  string `json:"sourceId,omitempty"`
+	SourceURL string `json:"sourceUrl,omitempty"`
+	Locator   string `json:"locator,omitempty"`
+	Excerpt   string `json:"excerpt,omitempty"`
+}
+
+// CardContentHash fingerprints a card version's media items, tags and
+// citations. Each non-text item is represented by its asset's SHA-256 (looked
+// up in assetSHA by asset id), so the hash also covers the media files
+// themselves.
+func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error) {
 	media := make([]mediaHashInput, len(v.MediaItems))
 	for i, m := range v.MediaItems {
+		if m == nil {
+			return "", fmt.Errorf("card %s v%d: media item %d is missing", v.CardID, v.Version, i)
+		}
 		in := mediaHashInput{Type: m.Type, Text: m.Text, TextEquivalent: m.TextEquivalent}
 		if m.Type != MediaText {
 			sha, ok := assetSHA[m.AssetID]
@@ -41,10 +57,20 @@ func CardContentHash(v CardVersion, assetSHA map[string]string) (string, error) 
 		}
 		media[i] = in
 	}
+	citations := []citationHashInput{}
+	if v.Provenance != nil {
+		for _, c := range v.Provenance.Citations {
+			if c == nil {
+				continue
+			}
+			citations = append(citations, citationHashInput{SourceID: c.SourceID, SourceURL: c.SourceURL, Locator: c.Locator, Excerpt: c.Excerpt})
+		}
+	}
 	return hashJSON(struct {
-		Media []mediaHashInput `json:"media"`
-		Tags  []string         `json:"tags"`
-	}{media, sortedCopy(v.Tags)})
+		Media     []mediaHashInput    `json:"media"`
+		Tags      []string            `json:"tags"`
+		Citations []citationHashInput `json:"citations"`
+	}{media, sortedCopy(v.Tags), citations})
 }
 
 type cardHashInput struct {
@@ -56,7 +82,7 @@ type cardHashInput struct {
 // DeckContentHash fingerprints a deck version's title, tags, checks and cards.
 // Each pinned card is represented together with that card version's content
 // hash (looked up in cardHashes), so the deck hash covers every card in it.
-func DeckContentHash(v DeckVersion, cardHashes map[CardRef]string) (string, error) {
+func DeckContentHash(v *DeckVersion, cardHashes map[CardRef]string) (string, error) {
 	cards := make([]cardHashInput, len(v.Cards))
 	for i, c := range v.Cards {
 		h, ok := cardHashes[c]
@@ -67,18 +93,18 @@ func DeckContentHash(v DeckVersion, cardHashes map[CardRef]string) (string, erro
 	}
 	checks := v.Checks
 	if checks == nil {
-		checks = []Check{}
+		checks = []*Check{}
 	}
 	return hashJSON(struct {
 		Title  string          `json:"title"`
 		Tags   []string        `json:"tags"`
-		Checks []Check         `json:"checks"`
+		Checks []*Check        `json:"checks"`
 		Cards  []cardHashInput `json:"cards"`
 	}{v.Title, sortedCopy(v.Tags), checks, cards})
 }
 
 // TrackContentHash fingerprints a track version's title and decks in order.
-func TrackContentHash(v TrackVersion) (string, error) {
+func TrackContentHash(v *TrackVersion) (string, error) {
 	decks := v.DeckIDs
 	if decks == nil {
 		decks = []string{}

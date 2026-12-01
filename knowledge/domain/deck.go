@@ -35,7 +35,7 @@ type Check struct {
 	Answer string `json:"answer" bson:"answer"`
 }
 
-func (c Check) Validate() error {
+func (c *Check) Validate() error {
 	if c.ID == "" {
 		return errors.New("check: id is required")
 	}
@@ -56,7 +56,7 @@ type Deck struct {
 	CreatedAt int64  `json:"createdAt" bson:"createdAt"`
 }
 
-func (d Deck) Validate() error {
+func (d *Deck) Validate() error {
 	if d.ID == "" {
 		return errors.New("deck: id is required")
 	}
@@ -77,14 +77,17 @@ type DeckVersion struct {
 	Title       string        `json:"title" bson:"title"`
 	Cards       []CardRef     `json:"cards" bson:"cards"`
 	Tags        []string      `json:"tags" bson:"tags"`
-	Checks      []Check       `json:"checks" bson:"checks"`
-	CreatedBy   string        `json:"createdBy" bson:"createdBy"`
-	CreatedAt   int64         `json:"createdAt" bson:"createdAt"`
-	PublishedAt int64         `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+	Checks      []*Check      `json:"checks" bson:"checks"`
+	// Generation says whether a person or AI created the deck; nil means
+	// nothing is recorded (treated as created by a person).
+	Generation  *Generation `json:"generation,omitempty" bson:"generation,omitempty"`
+	CreatedBy   string      `json:"createdBy" bson:"createdBy"`
+	CreatedAt   int64       `json:"createdAt" bson:"createdAt"`
+	PublishedAt int64       `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
 }
 
 // CardIDs returns the deck's card ids in reading order.
-func (v DeckVersion) CardIDs() []string {
+func (v *DeckVersion) CardIDs() []string {
 	ids := make([]string, len(v.Cards))
 	for i, c := range v.Cards {
 		ids[i] = c.CardID
@@ -95,7 +98,7 @@ func (v DeckVersion) CardIDs() []string {
 // ValidateDraft checks what every saved draft must satisfy: identity, a
 // version >= 1, a known status, and well-formed card references. The title,
 // cards and checks may be missing or incomplete.
-func (v DeckVersion) ValidateDraft() error {
+func (v *DeckVersion) ValidateDraft() error {
 	if v.DeckID == "" {
 		return errors.New("deck version: deck id is required")
 	}
@@ -113,6 +116,9 @@ func (v DeckVersion) ValidateDraft() error {
 			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
 		}
 	}
+	if err := v.Generation.Validate(); err != nil {
+		return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
+	}
 	return nil
 }
 
@@ -120,7 +126,7 @@ func (v DeckVersion) ValidateDraft() error {
 // ValidateDraft checks, plus a title, enough cards, no repeated cards and
 // valid checks. Card order against requires relations is checked separately
 // with ValidateDeckOrder; tags with ValidateTags.
-func (v DeckVersion) Validate() error {
+func (v *DeckVersion) Validate() error {
 	if err := v.ValidateDraft(); err != nil {
 		return err
 	}
@@ -138,7 +144,10 @@ func (v DeckVersion) Validate() error {
 		seenCards[c.CardID] = true
 	}
 	seenChecks := make(map[string]bool, len(v.Checks))
-	for _, ch := range v.Checks {
+	for i, ch := range v.Checks {
+		if ch == nil {
+			return fmt.Errorf("deck %s v%d: check %d is missing", v.DeckID, v.Version, i)
+		}
 		if err := ch.Validate(); err != nil {
 			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
 		}

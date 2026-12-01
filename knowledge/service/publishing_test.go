@@ -22,7 +22,7 @@ func TestSubmitCard(t *testing.T) {
 	e.stubCard("c1", "u1", textCard("c1", 1, domain.StatusDraft, "u1"))
 	When(e.relations.ListByIDs(anyCtx(), Eq([]string{"r1"}))).ThenReturn([]*domain.Relation{requires("r1", c1, c0, domain.StatusDraft, "u1")}, ok())
 
-	got, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectCard, ID: "c1", RelationIDs: []string{"r1"}})
+	got, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectCard, ID: "c1", RelationIDs: []string{"r1"}})
 	requireOK(t, cerr)
 
 	want := []domain.VersionRef{{Kind: domain.SubjectCard, ID: "c1", Version: 1}}
@@ -37,7 +37,7 @@ func TestSubmitCard(t *testing.T) {
 		t.Fatalf("relation must move to in review: %+v", rels)
 	}
 	events := e.publishedEvents()
-	ev, isSubmitted := events[0].(domain.VersionSubmitted)
+	ev, isSubmitted := events[0].(*domain.VersionSubmitted)
 	if len(events) != 1 || !isSubmitted || !slices.Equal(ev.Versions, want) || !slices.Equal(ev.RelationIDs, []string{"r1"}) || ev.AuthorID != "u1" {
 		t.Fatalf("events = %+v", events)
 	}
@@ -53,7 +53,7 @@ func TestSubmitCardRefused(t *testing.T) {
 		user     string
 		latest   *domain.CardVersion
 		rel      *domain.Relation
-		reach    []domain.Relation // published graph reachable from c0
+		reach    []*domain.Relation // published graph reachable from c0
 		wantCode lib.ErrorCode
 		wantText string
 	}{
@@ -66,7 +66,7 @@ func TestSubmitCardRefused(t *testing.T) {
 		{"relation already published", "u1", textCard("c1", 1, domain.StatusDraft, "u1"), requires("r1", c1, c0, domain.StatusPublished, "u1"), nil,
 			lib.ErrorCodeUnprocessableEntity, "already published"},
 		{"relation would close a cycle", "u1", textCard("c1", 1, domain.StatusDraft, "u1"), requires("r1", c1, c0, domain.StatusDraft, "u1"),
-			[]domain.Relation{*requires("p1", c0, c1, domain.StatusPublished, "u9")}, lib.ErrorCodeInvalidRequest, "cycle"},
+			[]*domain.Relation{requires("p1", c0, c1, domain.StatusPublished, "u9")}, lib.ErrorCodeInvalidRequest, "cycle"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -78,7 +78,7 @@ func TestSubmitCardRefused(t *testing.T) {
 				When(e.relations.ListByIDs(anyCtx(), Eq(ids))).ThenReturn([]*domain.Relation{tt.rel}, ok())
 				When(e.graph.ReachableFrom(anyCtx(), Eq(c0), Eq(domain.RelationRequires))).ThenReturn(tt.reach, ok())
 			}
-			_, cerr := NewPublishingService(e.deps).Submit(e.as(tt.user), SubmitRequest{Kind: domain.SubjectCard, ID: "c1", RelationIDs: ids})
+			_, cerr := NewPublishingService(e.deps).Submit(e.as(tt.user), &SubmitRequest{Kind: domain.SubjectCard, ID: "c1", RelationIDs: ids})
 			requireCode(t, cerr, tt.wantCode)
 			requireContains(t, cerr, tt.wantText)
 			if n := len(e.savedCardVersions()); n != 0 {
@@ -94,7 +94,7 @@ func TestSubmitCardRefused(t *testing.T) {
 func TestSubmitRetryRepublishesWithoutSaving(t *testing.T) {
 	e := newEnv(t)
 	e.stubCard("c1", "u1", textCard("c1", 1, domain.StatusInReview, "u1"))
-	got, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectCard, ID: "c1"})
+	got, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectCard, ID: "c1"})
 	requireOK(t, cerr)
 	if len(got.Versions) != 1 || got.Versions[0].Version != 1 {
 		t.Fatalf("result = %+v", got)
@@ -111,7 +111,7 @@ func TestSubmitEventFailureIsReported(t *testing.T) {
 	e := newEnv(t)
 	e.stubCard("c1", "u1", textCard("c1", 1, domain.StatusDraft, "u1"))
 	When(e.events.Publish(anyCtx(), Any[interface{}]())).ThenReturn(lib.CustomError{Code: "BrokerDown", Error: fmt.Errorf("down")})
-	_, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectCard, ID: "c1"})
+	_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectCard, ID: "c1"})
 	requireCode(t, cerr, "BrokerDown")
 }
 
@@ -130,7 +130,7 @@ func TestSubmitDeckIncludesItsDraftCards(t *testing.T) {
 	e.stubDeck("d1", "u1", deckWith(draft.Ref(), published.Ref()))
 	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{draft, published}, ok())
 
-	got, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectDeck, ID: "d1"})
+	got, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectDeck, ID: "d1"})
 	requireOK(t, cerr)
 
 	want := []domain.VersionRef{{Kind: domain.SubjectDeck, ID: "d1", Version: 1}, {Kind: domain.SubjectCard, ID: "c1", Version: 1}}
@@ -172,7 +172,7 @@ func TestSubmitDeckRefused(t *testing.T) {
 			e.stubDeck("d1", "u1", deckWith(refs...))
 			When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn(tt.cards, ok())
 			When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn(tt.listFrom, ok())
-			_, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectDeck, ID: "d1"})
+			_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectDeck, ID: "d1"})
 			requireCode(t, cerr, lib.ErrorCodeInvalidRequest)
 			requireContains(t, cerr, tt.wantText)
 			if n := len(e.savedDeckVersions()); n != 0 {
@@ -208,11 +208,11 @@ func TestSubmitTrack(t *testing.T) {
 	t.Run("accepted", func(t *testing.T) {
 		e := newEnv(t)
 		e.stubTrack("t1", "u1", track())
-		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[repository.PublishedDeckFilter]())).ThenReturn(published, ok())
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published, ok())
 		When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{requires("p1", d2, d1, domain.StatusPublished, "u1")}, ok())
-		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
+		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
 		requireOK(t, cerr)
-		_, saved := e.tracks.VerifyWasCalledOnce().SaveTrackVersion(anyCtx(), Any[domain.TrackVersion]()).GetCapturedArguments()
+		_, saved := e.tracks.VerifyWasCalledOnce().SaveTrackVersion(anyCtx(), Any[*domain.TrackVersion]()).GetCapturedArguments()
 		if saved.Status != domain.StatusInReview || saved.ContentHash == "" {
 			t.Fatalf("track saved = %+v", saved)
 		}
@@ -220,17 +220,17 @@ func TestSubmitTrack(t *testing.T) {
 	t.Run("deck not published", func(t *testing.T) {
 		e := newEnv(t)
 		e.stubTrack("t1", "u1", track())
-		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[repository.PublishedDeckFilter]())).ThenReturn(published[:1], ok())
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published[:1], ok())
 		When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{requires("p1", d2, d1, domain.StatusPublished, "u1")}, ok())
-		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
+		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
 		requireCode(t, cerr, lib.ErrorCodeInvalidRequest)
 		requireContains(t, cerr, "deck d2 has no published version")
 	})
 	t.Run("step without a relation", func(t *testing.T) {
 		e := newEnv(t)
 		e.stubTrack("t1", "u1", track())
-		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[repository.PublishedDeckFilter]())).ThenReturn(published, ok())
-		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published, ok())
+		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
 		requireCode(t, cerr, lib.ErrorCodeInvalidRequest)
 		requireContains(t, cerr, "has no relation")
 	})
@@ -259,8 +259,8 @@ func decisionEnv(t *testing.T, status domain.VersionStatus) *env {
 	return e
 }
 
-func decision(outcome DecisionOutcome) ApplyDecisionRequest {
-	return ApplyDecisionRequest{
+func decision(outcome DecisionOutcome) *ApplyDecisionRequest {
+	return &ApplyDecisionRequest{
 		Outcome:     outcome,
 		Versions:    []domain.VersionRef{{Kind: domain.SubjectDeck, ID: "d1", Version: 1}, {Kind: domain.SubjectCard, ID: "c1", Version: 1}},
 		RelationIDs: []string{"r1"},
@@ -269,13 +269,13 @@ func decision(outcome DecisionOutcome) ApplyDecisionRequest {
 }
 
 func (e *env) verifyGraphWritten(times InvocationCountMatcher) {
-	e.graph.VerifyWasCalled(times).UpsertTag(anyCtx(), Eq(domain.Tag{Slug: "raft", Name: "Raft"}))
-	e.graph.VerifyWasCalled(Never()).UpsertTag(anyCtx(), Eq(domain.Tag{Slug: "cap", Name: "CAP"}))
-	e.graph.VerifyWasCalled(times).UpsertCard(anyCtx(), Any[domain.Card]())
-	e.graph.VerifyWasCalled(times).UpsertCardVersion(anyCtx(), Any[domain.CardVersion]())
-	e.graph.VerifyWasCalled(times).UpsertDeck(anyCtx(), Any[domain.Deck]())
-	e.graph.VerifyWasCalled(times).UpsertDeckVersion(anyCtx(), Any[domain.DeckVersion]())
-	e.graph.VerifyWasCalled(times).UpsertRelation(anyCtx(), Any[domain.Relation]())
+	e.graph.VerifyWasCalled(times).UpsertTag(anyCtx(), Eq(&domain.Tag{Slug: "raft", Name: "Raft"}))
+	e.graph.VerifyWasCalled(Never()).UpsertTag(anyCtx(), Eq(&domain.Tag{Slug: "cap", Name: "CAP"}))
+	e.graph.VerifyWasCalled(times).UpsertCard(anyCtx(), Any[*domain.Card]())
+	e.graph.VerifyWasCalled(times).UpsertCardVersion(anyCtx(), Any[*domain.CardVersion]())
+	e.graph.VerifyWasCalled(times).UpsertDeck(anyCtx(), Any[*domain.Deck]())
+	e.graph.VerifyWasCalled(times).UpsertDeckVersion(anyCtx(), Any[*domain.DeckVersion]())
+	e.graph.VerifyWasCalled(times).UpsertRelation(anyCtx(), Any[*domain.Relation]())
 }
 
 func TestApplyDecisionApprove(t *testing.T) {
@@ -293,7 +293,7 @@ func TestApplyDecisionApprove(t *testing.T) {
 		t.Fatalf("relation = %+v", rels)
 	}
 	e.verifyGraphWritten(Once())
-	_, written := e.graph.VerifyWasCalledOnce().UpsertCardVersion(anyCtx(), Any[domain.CardVersion]()).GetCapturedArguments()
+	_, written := e.graph.VerifyWasCalledOnce().UpsertCardVersion(anyCtx(), Any[*domain.CardVersion]()).GetCapturedArguments()
 	if written.Status != domain.StatusPublished {
 		t.Fatalf("graph must receive the published version: %+v", written)
 	}
@@ -301,10 +301,10 @@ func TestApplyDecisionApprove(t *testing.T) {
 	if len(events) != 2 {
 		t.Fatalf("events = %+v", events)
 	}
-	if ev, isCard := events[0].(domain.CardVersionPublished); !isCard || ev.Card != (domain.CardRef{CardID: "c1", Version: 1}) || ev.PublishedAt != decidedAt {
+	if ev, isCard := events[0].(*domain.CardVersionPublished); !isCard || ev.Card != (domain.CardRef{CardID: "c1", Version: 1}) || ev.PublishedAt != decidedAt {
 		t.Fatalf("first event = %+v", events[0])
 	}
-	if _, isDeck := events[1].(domain.DeckVersionPublished); !isDeck {
+	if _, isDeck := events[1].(*domain.DeckVersionPublished); !isDeck {
 		t.Fatalf("second event = %+v", events[1])
 	}
 }
@@ -323,7 +323,7 @@ func TestApplyDecisionApproveRetryRewritesTheGraph(t *testing.T) {
 
 func TestApplyDecisionGraphFailureIsReported(t *testing.T) {
 	e := decisionEnv(t, domain.StatusInReview)
-	When(e.graph.UpsertDeckVersion(anyCtx(), Any[domain.DeckVersion]())).ThenReturn(lib.CustomError{Code: repository.ErrCodeGraphError, Error: fmt.Errorf("neo4j down")})
+	When(e.graph.UpsertDeckVersion(anyCtx(), Any[*domain.DeckVersion]())).ThenReturn(lib.CustomError{Code: repository.ErrCodeGraphError, Error: fmt.Errorf("neo4j down")})
 	requireCode(t, NewPublishingService(e.deps).ApplyDecision(e.ctx, decision(OutcomeApprove)), repository.ErrCodeGraphError)
 	if n := len(e.savedCardVersions()); n != 1 {
 		t.Fatalf("MongoDB is written before the graph, saved %d", n)
@@ -359,7 +359,7 @@ func TestApplyDecisionRefused(t *testing.T) {
 	})
 	t.Run("unknown outcome", func(t *testing.T) {
 		e := newEnv(t)
-		requireCode(t, NewPublishingService(e.deps).ApplyDecision(e.ctx, ApplyDecisionRequest{Outcome: "maybe", Versions: decision(OutcomeApprove).Versions}), lib.ErrorCodeInvalidRequest)
+		requireCode(t, NewPublishingService(e.deps).ApplyDecision(e.ctx, &ApplyDecisionRequest{Outcome: "maybe", Versions: decision(OutcomeApprove).Versions}), lib.ErrorCodeInvalidRequest)
 	})
 	t.Run("missing relation", func(t *testing.T) {
 		e := decisionEnv(t, domain.StatusInReview)
@@ -384,7 +384,7 @@ func TestGetPublishedDeck(t *testing.T) {
 		e := newEnv(t)
 		c1, c2 := textCard("c1", 1, domain.StatusPublished, "u1"), textCard("c2", 4, domain.StatusPublished, "u1")
 		dv := &domain.DeckVersion{DeckID: "d1", Version: 2, Status: domain.StatusPublished, Cards: []domain.CardRef{c2.Ref(), c1.Ref()}}
-		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(repository.PublishedDeckFilter{DeckIDs: []string{"d1"}}))).ThenReturn([]*domain.DeckVersion{dv}, ok())
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(&repository.PublishedDeckFilter{DeckIDs: []string{"d1"}}))).ThenReturn([]*domain.DeckVersion{dv}, ok())
 		When(e.cards.GetCardVersions(anyCtx(), Eq(dv.Cards))).ThenReturn([]*domain.CardVersion{c2, c1}, ok())
 		got, cerr := NewReadingService(e.deps).GetPublishedDeck(e.ctx, "d1")
 		requireOK(t, cerr)
@@ -400,7 +400,7 @@ func TestGetPublishedTrack(t *testing.T) {
 		&domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusPublished, ContentHash: "h", DeckIDs: []string{"d2", "d1"}},
 		&domain.TrackVersion{TrackID: "t1", Version: 2, Status: domain.StatusDraft, DeckIDs: []string{"d3"}},
 	)
-	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[repository.PublishedDeckFilter]())).ThenReturn([]*domain.DeckVersion{
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn([]*domain.DeckVersion{
 		{DeckID: "d1", Version: 1, Status: domain.StatusPublished}, {DeckID: "d2", Version: 5, Status: domain.StatusPublished},
 	}, ok())
 	got, cerr := NewReadingService(e.deps).GetPublishedTrack(e.ctx, "t1")
@@ -408,4 +408,62 @@ func TestGetPublishedTrack(t *testing.T) {
 	if got.Track.Version != 1 || len(got.Decks) != 2 || got.Decks[0].DeckID != "d2" || got.Decks[1].DeckID != "d1" {
 		t.Fatalf("the latest published version, decks in track order: %+v", got)
 	}
+}
+
+func TestReadersDoNotSeeHowContentWasCreated(t *testing.T) {
+	e := newEnv(t)
+	ai := &domain.Generation{Auto: true, Metadata: map[string]string{"model": "m"}}
+	card := textCard("c1", 1, domain.StatusPublished, "u1")
+	card.Provenance = &domain.Provenance{Generation: ai, Citations: []*domain.Citation{{SourceID: "s1", Locator: "§1"}}}
+	dv := &domain.DeckVersion{DeckID: "d1", Version: 1, Status: domain.StatusPublished, Cards: []domain.CardRef{card.Ref()}, Generation: ai}
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn([]*domain.DeckVersion{dv}, ok())
+	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{card}, ok())
+
+	got, cerr := NewReadingService(e.deps).GetPublishedDeck(e.ctx, "d1")
+	requireOK(t, cerr)
+	if got.Deck.Generation != nil || got.Cards[0].Provenance.Generation != nil {
+		t.Fatalf("generation leaked to readers: %+v / %+v", got.Deck.Generation, got.Cards[0].Provenance.Generation)
+	}
+	if len(got.Cards[0].Provenance.Citations) != 1 {
+		t.Fatal("citations stay visible to readers")
+	}
+	if card.Provenance.Generation == nil || dv.Generation == nil {
+		t.Fatal("hiding must not modify the stored versions")
+	}
+	list, cerr := NewReadingService(e.deps).ListPublishedDecks(e.ctx, "")
+	requireOK(t, cerr)
+	if list[0].Generation != nil {
+		t.Fatal("generation leaked in the deck list")
+	}
+}
+
+func TestServicesNeverModifyWhatRepositoriesReturn(t *testing.T) {
+	t.Run("update draft", func(t *testing.T) {
+		e := newEnv(t)
+		latest := textCard("c1", 1, domain.StatusDraft, "u1")
+		e.stubCard("c1", "u1", latest)
+		_, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "changed"}}})
+		requireOK(t, cerr)
+		if latest.MediaItems[0].Text != "idea c1" {
+			t.Fatalf("the stored version was modified: %+v", latest.MediaItems[0])
+		}
+	})
+	t.Run("submit", func(t *testing.T) {
+		e := newEnv(t)
+		latest := textCard("c1", 1, domain.StatusDraft, "u1")
+		e.stubCard("c1", "u1", latest)
+		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectCard, ID: "c1"})
+		requireOK(t, cerr)
+		if latest.Status != domain.StatusDraft || latest.ContentHash != "" {
+			t.Fatalf("the stored version was modified: %+v", latest)
+		}
+	})
+	t.Run("apply decision", func(t *testing.T) {
+		e := decisionEnv(t, domain.StatusInReview)
+		stored, _ := e.cards.GetCardVersion(e.ctx, "c1", 1)
+		requireOK(t, NewPublishingService(e.deps).ApplyDecision(e.ctx, decision(OutcomeApprove)))
+		if stored.Status != domain.StatusInReview || stored.PublishedAt != 0 {
+			t.Fatalf("the stored version was modified: %+v", stored)
+		}
+	})
 }

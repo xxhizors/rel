@@ -155,6 +155,35 @@ message CardVersion {
   string created_by = 7;
   int64 created_at = 8;
   int64 published_at = 9;
+  // Where the content came from. Reading RPCs leave generation empty.
+  Provenance provenance = 10;
+}
+
+// Provenance: citations (optional) and how the content was created.
+message Provenance {
+  repeated Citation citations = 1;
+  Generation generation = 2;
+}
+
+// Citation links content to a location in a source. A source id or url and a
+// locator are required for review.
+message Citation {
+  string source_id = 1;
+  string source_title = 2;
+  string source_url = 3;
+  // Where in the source: a section, paragraph, timestamp or URL fragment.
+  string locator = 4;
+  // Optional short quote, at most 500 characters.
+  string excerpt = 5;
+}
+
+// Generation says how content was created: auto is true when AI created it.
+// Everything else (model, spec version, proposal id, ...) goes in metadata:
+// at most 20 entries, keys up to 64 and values up to 1024 characters. Once
+// auto is true it stays true for later edits and versions.
+message Generation {
+  bool auto = 1;
+  map<string, string> metadata = 2;
 }
 
 // CardRef pins one exact card version.
@@ -187,6 +216,8 @@ message DeckVersion {
   string created_by = 9;
   int64 created_at = 10;
   int64 published_at = 11;
+  // How the deck was created. Reading RPCs leave it empty.
+  Generation generation = 12;
 }
 
 message Track {
@@ -299,6 +330,7 @@ message UpdateCardDraftRequest {
   string card_id = 1;
   repeated MediaItem media_items = 2;
   repeated string tags = 3;
+  Provenance provenance = 4;
 }
 
 message UpdateCardDraftResponse {
@@ -346,6 +378,7 @@ message UpdateDeckDraftRequest {
   repeated CardRef cards = 3;
   repeated string tags = 4;
   repeated Check checks = 5;
+  Generation generation = 6;
 }
 
 message UpdateDeckDraftResponse {

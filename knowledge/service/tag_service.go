@@ -11,14 +11,14 @@ import (
 type BaseTagService interface {
 	ListTags(ctx lib.CustomContext) ([]*domain.Tag, lib.CustomError)
 	// CreateTag adds a tag to the list; AlreadyExists if the slug is taken.
-	CreateTag(ctx lib.CustomContext, tag domain.Tag) (*domain.Tag, lib.CustomError)
+	CreateTag(ctx lib.CustomContext, tag *domain.Tag) (*domain.Tag, lib.CustomError)
 }
 
 type TagService struct {
-	d Deps
+	d *Deps
 }
 
-func NewTagService(d Deps) *TagService {
+func NewTagService(d *Deps) *TagService {
 	return &TagService{d: d}
 }
 
@@ -26,9 +26,12 @@ func (s *TagService) ListTags(ctx lib.CustomContext) ([]*domain.Tag, lib.CustomE
 	return s.d.Tags.List(ctx)
 }
 
-func (s *TagService) CreateTag(ctx lib.CustomContext, tag domain.Tag) (*domain.Tag, lib.CustomError) {
+func (s *TagService) CreateTag(ctx lib.CustomContext, tag *domain.Tag) (*domain.Tag, lib.CustomError) {
 	if _, cerr := actor(ctx); cerr.IsNotEmpty() {
 		return nil, cerr
+	}
+	if tag == nil {
+		return nil, invalid(ctx, "tag is required")
 	}
 	if err := tag.Validate(); err != nil {
 		return nil, invalid(ctx, err.Error())
@@ -36,5 +39,5 @@ func (s *TagService) CreateTag(ctx lib.CustomContext, tag domain.Tag) (*domain.T
 	if cerr := s.d.Tags.Create(ctx, tag); cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &tag, lib.EmptyCustomError()
+	return tag, lib.EmptyCustomError()
 }

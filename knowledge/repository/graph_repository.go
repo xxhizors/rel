@@ -36,19 +36,19 @@ type BaseGraphRepository interface {
 	// EnsureSchema creates uniqueness constraints and indexes. Safe to repeat.
 	EnsureSchema(ctx lib.CustomContext) lib.CustomError
 
-	UpsertCard(ctx lib.CustomContext, card domain.Card) lib.CustomError
+	UpsertCard(ctx lib.CustomContext, card *domain.Card) lib.CustomError
 	// UpsertCardVersion sets the content hash and replaces its tags.
-	UpsertCardVersion(ctx lib.CustomContext, v domain.CardVersion) lib.CustomError
-	UpsertDeck(ctx lib.CustomContext, deck domain.Deck) lib.CustomError
+	UpsertCardVersion(ctx lib.CustomContext, v *domain.CardVersion) lib.CustomError
+	UpsertDeck(ctx lib.CustomContext, deck *domain.Deck) lib.CustomError
 	// UpsertDeckVersion sets hash and title and replaces its pinned cards and
 	// tags.
-	UpsertDeckVersion(ctx lib.CustomContext, v domain.DeckVersion) lib.CustomError
-	UpsertTrack(ctx lib.CustomContext, track domain.Track) lib.CustomError
+	UpsertDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) lib.CustomError
+	UpsertTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError
 	// UpsertTrackVersion sets hash and title and replaces its decks.
-	UpsertTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) lib.CustomError
-	UpsertTag(ctx lib.CustomContext, tag domain.Tag) lib.CustomError
+	UpsertTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError
+	UpsertTag(ctx lib.CustomContext, tag *domain.Tag) lib.CustomError
 	// UpsertRelation creates or replaces the relation with this id.
-	UpsertRelation(ctx lib.CustomContext, rel domain.Relation) lib.CustomError
+	UpsertRelation(ctx lib.CustomContext, rel *domain.Relation) lib.CustomError
 	// DeleteRelation removes the relation if present; deleting a missing
 	// relation is not an error.
 	DeleteRelation(ctx lib.CustomContext, id string) lib.CustomError
@@ -56,10 +56,10 @@ type BaseGraphRepository interface {
 	// ReachableFrom returns every relation of relType on a path starting at
 	// node, i.e. the part of the graph reachable from node along relType. Each
 	// relation is returned once, ordered by id.
-	ReachableFrom(ctx lib.CustomContext, node domain.NodeRef, relType domain.RelationType) ([]domain.Relation, lib.CustomError)
+	ReachableFrom(ctx lib.CustomContext, node domain.NodeRef, relType domain.RelationType) ([]*domain.Relation, lib.CustomError)
 	// ListDeckVersionsPinningCard returns every deck version that pins any
 	// version of cardID, ordered by deck and version.
-	ListDeckVersionsPinningCard(ctx lib.CustomContext, cardID string) ([]PinningDeckVersion, lib.CustomError)
+	ListDeckVersionsPinningCard(ctx lib.CustomContext, cardID string) ([]*PinningDeckVersion, lib.CustomError)
 }
 
 // Node labels and relationship types come from closed lists, never from user
@@ -117,15 +117,15 @@ func (r *Neo4jGraphRepository) EnsureSchema(ctx lib.CustomContext) lib.CustomErr
 	return lib.EmptyCustomError()
 }
 
-func (r *Neo4jGraphRepository) UpsertCard(ctx lib.CustomContext, card domain.Card) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertCard(ctx lib.CustomContext, card *domain.Card) lib.CustomError {
 	_, err := r.db.Write(ctx.Ctx, `MERGE (c:Card {id: $id}) SET c.authorId = $authorId`,
 		map[string]any{"id": card.ID, "authorId": card.AuthorID})
 	return r.graphErr(ctx, err, "upsert card "+card.ID)
 }
 
-func (r *Neo4jGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v domain.CardVersion) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v *domain.CardVersion) lib.CustomError {
 	key := map[string]any{"cardId": v.CardID, "version": v.Version}
-	err := r.db.WriteMany(ctx.Ctx, []neo4j.Query{
+	err := r.db.WriteMany(ctx.Ctx, []*neo4j.Query{
 		{Cypher: `
 			MERGE (c:Card {id: $cardId})
 			MERGE (v:CardVersion {cardId: $cardId, version: $version})
@@ -137,19 +137,19 @@ func (r *Neo4jGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v domain
 	return r.graphErr(ctx, err, fmt.Sprintf("upsert card version %s v%d", v.CardID, v.Version))
 }
 
-func (r *Neo4jGraphRepository) UpsertDeck(ctx lib.CustomContext, deck domain.Deck) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertDeck(ctx lib.CustomContext, deck *domain.Deck) lib.CustomError {
 	_, err := r.db.Write(ctx.Ctx, `MERGE (d:Deck {id: $id}) SET d.authorId = $authorId`,
 		map[string]any{"id": deck.ID, "authorId": deck.AuthorID})
 	return r.graphErr(ctx, err, "upsert deck "+deck.ID)
 }
 
-func (r *Neo4jGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v domain.DeckVersion) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) lib.CustomError {
 	key := map[string]any{"deckId": v.DeckID, "version": v.Version}
 	cards := make([]map[string]any, len(v.Cards))
 	for i, c := range v.Cards {
 		cards[i] = map[string]any{"cardId": c.CardID, "version": c.Version, "position": i}
 	}
-	err := r.db.WriteMany(ctx.Ctx, []neo4j.Query{
+	err := r.db.WriteMany(ctx.Ctx, []*neo4j.Query{
 		{Cypher: `
 			MERGE (d:Deck {id: $deckId})
 			MERGE (v:DeckVersion {deckId: $deckId, version: $version})
@@ -172,19 +172,19 @@ func (r *Neo4jGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v domain
 	return r.graphErr(ctx, err, fmt.Sprintf("upsert deck version %s v%d", v.DeckID, v.Version))
 }
 
-func (r *Neo4jGraphRepository) UpsertTrack(ctx lib.CustomContext, track domain.Track) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError {
 	_, err := r.db.Write(ctx.Ctx, `MERGE (t:Track {id: $id}) SET t.authorId = $authorId`,
 		map[string]any{"id": track.ID, "authorId": track.AuthorID})
 	return r.graphErr(ctx, err, "upsert track "+track.ID)
 }
 
-func (r *Neo4jGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError {
 	key := map[string]any{"trackId": v.TrackID, "version": v.Version}
 	decks := make([]map[string]any, len(v.DeckIDs))
 	for i, id := range v.DeckIDs {
 		decks[i] = map[string]any{"deckId": id, "position": i}
 	}
-	err := r.db.WriteMany(ctx.Ctx, []neo4j.Query{
+	err := r.db.WriteMany(ctx.Ctx, []*neo4j.Query{
 		{Cypher: `
 			MERGE (t:Track {id: $trackId})
 			MERGE (v:TrackVersion {trackId: $trackId, version: $version})
@@ -206,13 +206,13 @@ func (r *Neo4jGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v domai
 	return r.graphErr(ctx, err, fmt.Sprintf("upsert track version %s v%d", v.TrackID, v.Version))
 }
 
-func (r *Neo4jGraphRepository) UpsertTag(ctx lib.CustomContext, tag domain.Tag) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertTag(ctx lib.CustomContext, tag *domain.Tag) lib.CustomError {
 	_, err := r.db.Write(ctx.Ctx, `MERGE (t:Tag {slug: $slug}) SET t.name = $name`,
 		map[string]any{"slug": tag.Slug, "name": tag.Name})
 	return r.graphErr(ctx, err, "upsert tag "+tag.Slug)
 }
 
-func (r *Neo4jGraphRepository) UpsertRelation(ctx lib.CustomContext, rel domain.Relation) lib.CustomError {
+func (r *Neo4jGraphRepository) UpsertRelation(ctx lib.CustomContext, rel *domain.Relation) lib.CustomError {
 	fromLabel, ok1 := nodeLabels[rel.From.Kind]
 	toLabel, ok2 := nodeLabels[rel.To.Kind]
 	relType, ok3 := relationshipTypes[rel.Type]
@@ -224,7 +224,7 @@ func (r *Neo4jGraphRepository) UpsertRelation(ctx lib.CustomContext, rel domain.
 	for k, v := range rel.Data {
 		props[relationDataPrefix+k] = v
 	}
-	err := r.db.WriteMany(ctx.Ctx, []neo4j.Query{
+	err := r.db.WriteMany(ctx.Ctx, []*neo4j.Query{
 		deleteRelationQuery(rel.ID),
 		{Cypher: fmt.Sprintf(`
 			MERGE (a:%s {id: $from})
@@ -242,7 +242,7 @@ func (r *Neo4jGraphRepository) DeleteRelation(ctx lib.CustomContext, id string) 
 	return r.graphErr(ctx, err, "delete relation "+id)
 }
 
-func (r *Neo4jGraphRepository) ReachableFrom(ctx lib.CustomContext, node domain.NodeRef, relType domain.RelationType) ([]domain.Relation, lib.CustomError) {
+func (r *Neo4jGraphRepository) ReachableFrom(ctx lib.CustomContext, node domain.NodeRef, relType domain.RelationType) ([]*domain.Relation, lib.CustomError) {
 	label, ok1 := nodeLabels[node.Kind]
 	t, ok2 := relationshipTypes[relType]
 	if !ok1 || !ok2 {
@@ -258,12 +258,12 @@ func (r *Neo4jGraphRepository) ReachableFrom(ctx lib.CustomContext, node domain.
 	if err != nil {
 		return nil, r.graphErr(ctx, err, "reachable from "+node.String())
 	}
-	out := make([]domain.Relation, 0, len(records))
+	out := make([]*domain.Relation, 0, len(records))
 	for _, rec := range records {
 		m := rec.AsMap()
 		// A relation type only connects nodes of one kind here (card to card or
 		// deck to deck), so both ends share the start node's kind.
-		out = append(out, domain.Relation{
+		out = append(out, &domain.Relation{
 			ID:     asString(m["id"]),
 			From:   domain.NodeRef{Kind: node.Kind, ID: asString(m["fromId"])},
 			To:     domain.NodeRef{Kind: node.Kind, ID: asString(m["toId"])},
@@ -274,7 +274,7 @@ func (r *Neo4jGraphRepository) ReachableFrom(ctx lib.CustomContext, node domain.
 	return out, lib.EmptyCustomError()
 }
 
-func (r *Neo4jGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomContext, cardID string) ([]PinningDeckVersion, lib.CustomError) {
+func (r *Neo4jGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomContext, cardID string) ([]*PinningDeckVersion, lib.CustomError) {
 	records, err := r.db.Read(ctx.Ctx, `
 		MATCH (dv:DeckVersion)-[:CONTAINS]->(cv:CardVersion {cardId: $cardId})
 		RETURN dv.deckId AS deckId, dv.version AS deckVersion, cv.version AS cardVersion
@@ -283,10 +283,10 @@ func (r *Neo4jGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomContext
 	if err != nil {
 		return nil, r.graphErr(ctx, err, "deck versions pinning card "+cardID)
 	}
-	out := make([]PinningDeckVersion, 0, len(records))
+	out := make([]*PinningDeckVersion, 0, len(records))
 	for _, rec := range records {
 		m := rec.AsMap()
-		out = append(out, PinningDeckVersion{
+		out = append(out, &PinningDeckVersion{
 			DeckID:      asString(m["deckId"]),
 			DeckVersion: asInt(m["deckVersion"]),
 			CardVersion: asInt(m["cardVersion"]),
@@ -296,11 +296,11 @@ func (r *Neo4jGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomContext
 }
 
 // replaceTagsQuery replaces a version node's TAGGED relationships with tags.
-func replaceTagsQuery(label, idProperty string, key map[string]any, tags []string) neo4j.Query {
+func replaceTagsQuery(label, idProperty string, key map[string]any, tags []string) *neo4j.Query {
 	if tags == nil {
 		tags = []string{}
 	}
-	return neo4j.Query{
+	return &neo4j.Query{
 		Cypher: fmt.Sprintf(`
 			MATCH (v:%s {%s: $%s, version: $version})
 			OPTIONAL MATCH (v)-[old:TAGGED]->()
@@ -315,8 +315,8 @@ func replaceTagsQuery(label, idProperty string, key map[string]any, tags []strin
 
 // deleteRelationQuery names every relation type so the per-type id indexes
 // are used instead of scanning all relationships.
-func deleteRelationQuery(id string) neo4j.Query {
-	return neo4j.Query{
+func deleteRelationQuery(id string) *neo4j.Query {
+	return &neo4j.Query{
 		Cypher: "MATCH ()-[r:" + allRelationshipTypes + " {id: $id}]->() DELETE r",
 		Params: map[string]any{"id": id},
 	}

@@ -36,7 +36,7 @@ type User struct {
 	CreatedAt  int64  `json:"createdAt" bson:"createdAt"`
 }
 
-func (u User) Validate() error {
+func (u *User) Validate() error {
 	if u.ID == "" {
 		return errors.New("user: id is required")
 	}
@@ -72,36 +72,43 @@ func looksLikeEmail(s string) bool {
 	return at > 0 && at < len(s)-1 && !strings.ContainsAny(s, " \t") && strings.Count(s, "@") == 1
 }
 
-func (u User) HasRole(r Role) bool { return slices.Contains(u.Roles, r) }
+func (u *User) HasRole(r Role) bool { return slices.Contains(u.Roles, r) }
 
-// GrantRole returns the user with role added. Granting a role the user already
-// has is a no-op.
-func GrantRole(u User, r Role) (User, error) {
+// GrantRole returns a new copy of the user with role added; u itself is not
+// modified. Granting a role the user already has returns an unchanged copy.
+func GrantRole(u *User, r Role) (*User, error) {
+	if u == nil {
+		return nil, fmt.Errorf("grant role: user is required")
+	}
 	if !r.IsValid() {
-		return u, fmt.Errorf("user %s: unknown role %q", u.ID, r)
+		return nil, fmt.Errorf("user %s: unknown role %q", u.ID, r)
 	}
-	if u.HasRole(r) {
-		return u, nil
+	next := *u
+	next.Roles = slices.Clone(u.Roles)
+	if !u.HasRole(r) {
+		next.Roles = append(next.Roles, r)
 	}
-	next := u
-	next.Roles = append(slices.Clone(u.Roles), r)
-	return next, nil
+	return &next, nil
 }
 
-// RevokeRole returns the user with role removed. A user must keep at least one
-// role, and the last reviewer cannot lose the reviewer role: reviewerCount is
-// the number of users who currently hold it.
-func RevokeRole(u User, r Role, reviewerCount int) (User, error) {
+// RevokeRole returns a new copy of the user with role removed; u itself is not
+// modified. A user must keep at least one role, and the last reviewer cannot
+// lose the reviewer role: reviewerCount is the number of users who currently
+// hold it.
+func RevokeRole(u *User, r Role, reviewerCount int) (*User, error) {
+	if u == nil {
+		return nil, fmt.Errorf("revoke role: user is required")
+	}
 	if !u.HasRole(r) {
-		return u, fmt.Errorf("user %s does not have role %s", u.ID, r)
+		return nil, fmt.Errorf("user %s does not have role %s", u.ID, r)
 	}
 	if len(u.Roles) == 1 {
-		return u, fmt.Errorf("user %s: cannot remove their only role", u.ID)
+		return nil, fmt.Errorf("user %s: cannot remove their only role", u.ID)
 	}
 	if r == RoleReviewer && reviewerCount <= 1 {
-		return u, fmt.Errorf("user %s is the last reviewer; at least one reviewer must remain", u.ID)
+		return nil, fmt.Errorf("user %s is the last reviewer; at least one reviewer must remain", u.ID)
 	}
-	next := u
+	next := *u
 	next.Roles = slices.DeleteFunc(slices.Clone(u.Roles), func(x Role) bool { return x == r })
-	return next, nil
+	return &next, nil
 }

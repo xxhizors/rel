@@ -17,7 +17,7 @@ type BaseS3 interface {
 	GetPresignedUploadURL(ctx context.Context, s3Key string, expiration time.Duration) (string, error)
 	// GetPresignedUploadURLWithChecks presigns a PUT that only succeeds for a
 	// file with exactly this content type, size and SHA-256.
-	GetPresignedUploadURLWithChecks(ctx context.Context, s3Key string, check UploadCheck, expiration time.Duration) (*PresignedUpload, error)
+	GetPresignedUploadURLWithChecks(ctx context.Context, s3Key string, check *UploadCheck, expiration time.Duration) (*PresignedUpload, error)
 	// HeadFile returns a stored file's metadata without downloading it, or
 	// ErrFileNotFound.
 	HeadFile(ctx context.Context, s3Key string) (*FileInfo, error)

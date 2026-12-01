@@ -14,7 +14,7 @@ import (
 // BaseTagRepository stores the fixed tag list.
 type BaseTagRepository interface {
 	// Create returns AlreadyExists if the slug is taken.
-	Create(ctx lib.CustomContext, tag domain.Tag) lib.CustomError
+	Create(ctx lib.CustomContext, tag *domain.Tag) lib.CustomError
 	// Get returns NotFound if the tag does not exist.
 	Get(ctx lib.CustomContext, slug string) (*domain.Tag, lib.CustomError)
 	// List returns every tag, ordered by slug.
@@ -36,8 +36,8 @@ func NewMongoTagRepository(db mongo.BaseMongoDB) *MongoTagRepository {
 	return &MongoTagRepository{db: db}
 }
 
-func (r *MongoTagRepository) Create(ctx lib.CustomContext, tag domain.Tag) lib.CustomError {
-	_, err := r.db.Create(ctx.Ctx, CollectionTags, tagDoc{ID: tag.Slug, Tag: tag})
+func (r *MongoTagRepository) Create(ctx lib.CustomContext, tag *domain.Tag) lib.CustomError {
+	_, err := r.db.Create(ctx.Ctx, CollectionTags, tagDoc{ID: tag.Slug, Tag: *tag})
 	return mapErr(ctx, err, "tag "+tag.Slug)
 }
 

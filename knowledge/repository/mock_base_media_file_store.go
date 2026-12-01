@@ -25,7 +25,7 @@ func NewMockBaseMediaFileStore(options ...pegomock.Option) *MockBaseMediaFileSto
 func (mock *MockBaseMediaFileStore) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBaseMediaFileStore) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBaseMediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError) {
+func (mock *MockBaseMediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec *UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseMediaFileStore().")
 	}
@@ -100,7 +100,7 @@ type VerifierMockBaseMediaFileStore struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBaseMediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec UploadSpec, ttl time.Duration) *MockBaseMediaFileStore_CreateUpload_OngoingVerification {
+func (verifier *VerifierMockBaseMediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec *UploadSpec, ttl time.Duration) *MockBaseMediaFileStore_CreateUpload_OngoingVerification {
 	_params := []pegomock.Param{ctx, key, spec, ttl}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "CreateUpload", _params, verifier.timeout)
 	return &MockBaseMediaFileStore_CreateUpload_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -111,12 +111,12 @@ type MockBaseMediaFileStore_CreateUpload_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseMediaFileStore_CreateUpload_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, UploadSpec, time.Duration) {
+func (c *MockBaseMediaFileStore_CreateUpload_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, *UploadSpec, time.Duration) {
 	ctx, key, spec, ttl := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], key[len(key)-1], spec[len(spec)-1], ttl[len(ttl)-1]
 }
 
-func (c *MockBaseMediaFileStore_CreateUpload_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []UploadSpec, _param3 []time.Duration) {
+func (c *MockBaseMediaFileStore_CreateUpload_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []*UploadSpec, _param3 []time.Duration) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -132,9 +132,9 @@ func (c *MockBaseMediaFileStore_CreateUpload_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 2 {
-			_param2 = make([]UploadSpec, len(c.methodInvocations))
+			_param2 = make([]*UploadSpec, len(c.methodInvocations))
 			for u, param := range _params[2] {
-				_param2[u] = param.(UploadSpec)
+				_param2[u] = param.(*UploadSpec)
 			}
 		}
 		if len(_params) > 3 {

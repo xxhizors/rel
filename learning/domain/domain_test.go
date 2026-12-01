@@ -2,7 +2,7 @@ package domain
 
 import "testing"
 
-func newSession(t *testing.T) DeckSession {
+func newSession(t *testing.T) *DeckSession {
 	t.Helper()
 	s, err := StartSession("s1", "learner", "d1", 2, []string{"c1", "c2", "c3"}, 100)
 	if err != nil {
@@ -105,19 +105,19 @@ func TestFinish(t *testing.T) {
 func TestJumpTo(t *testing.T) {
 	tests := []struct {
 		name          string
-		setup         func(DeckSession) DeckSession
+		setup         func(*DeckSession) *DeckSession
 		to            int
 		wantErr       bool
 		wantCompleted int
 	}{
-		{"jumping ahead completes nothing", func(s DeckSession) DeckSession { return s }, 2, false, 0},
-		{"going back keeps completion", func(s DeckSession) DeckSession {
+		{"jumping ahead completes nothing", func(s *DeckSession) *DeckSession { return s }, 2, false, 0},
+		{"going back keeps completion", func(s *DeckSession) *DeckSession {
 			s, _ = MoveForward(s, 10, 110)
 			s, _ = MoveForward(s, 10, 120)
 			return s
 		}, 0, false, 2},
-		{"out of range", func(s DeckSession) DeckSession { return s }, 3, true, 0},
-		{"negative", func(s DeckSession) DeckSession { return s }, -1, true, 0},
+		{"out of range", func(s *DeckSession) *DeckSession { return s }, 3, true, 0},
+		{"negative", func(s *DeckSession) *DeckSession { return s }, -1, true, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

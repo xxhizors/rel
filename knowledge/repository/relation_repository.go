@@ -14,7 +14,7 @@ import (
 // BaseRelationRepository stores relations between cards or decks.
 type BaseRelationRepository interface {
 	// Save creates or overwrites a relation by id.
-	Save(ctx lib.CustomContext, rel domain.Relation) lib.CustomError
+	Save(ctx lib.CustomContext, rel *domain.Relation) lib.CustomError
 	// Get returns NotFound if the relation does not exist.
 	Get(ctx lib.CustomContext, id string) (*domain.Relation, lib.CustomError)
 	// Delete returns NotFound if the relation does not exist.
@@ -35,7 +35,7 @@ func NewMongoRelationRepository(db mongo.BaseMongoDB) *MongoRelationRepository {
 	return &MongoRelationRepository{db: db}
 }
 
-func (r *MongoRelationRepository) Save(ctx lib.CustomContext, rel domain.Relation) lib.CustomError {
+func (r *MongoRelationRepository) Save(ctx lib.CustomContext, rel *domain.Relation) lib.CustomError {
 	err := r.db.Upsert(ctx.Ctx, CollectionRelations, rel.ID, rel)
 	return mapErr(ctx, err, "relation "+rel.ID)
 }
@@ -78,14 +78,10 @@ func (r *MongoRelationRepository) ListByTypes(ctx lib.CustomContext, types []dom
 }
 
 func (r *MongoRelationRepository) list(ctx lib.CustomContext, filter bson.M) ([]*domain.Relation, lib.CustomError) {
-	var rels []domain.Relation
+	rels := []*domain.Relation{}
 	opts := options.Find().SetSort(bson.D{{Key: "id", Value: 1}})
 	if err := r.db.List(ctx.Ctx, CollectionRelations, filter, &rels, opts); err != nil {
 		return nil, mapErr(ctx, err, "relations")
 	}
-	out := make([]*domain.Relation, len(rels))
-	for i := range rels {
-		out[i] = &rels[i]
-	}
-	return out, lib.EmptyCustomError()
+	return rels, lib.EmptyCustomError()
 }

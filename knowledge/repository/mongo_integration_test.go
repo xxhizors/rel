@@ -61,10 +61,10 @@ func requireCode(t *testing.T, cerr lib.CustomError, code lib.ErrorCode) {
 	}
 }
 
-func cardVersion(cardID string, version int, status domain.VersionStatus, text string) domain.CardVersion {
-	return domain.CardVersion{
+func cardVersion(cardID string, version int, status domain.VersionStatus, text string) *domain.CardVersion {
+	return &domain.CardVersion{
 		CardID: cardID, Version: version, Status: status, ContentHash: "sha256:" + text,
-		MediaItems: []domain.MediaItem{{Type: domain.MediaText, Text: text}},
+		MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: text}},
 		Tags:       []string{"raft"}, CreatedBy: "u1", CreatedAt: 100,
 	}
 }
@@ -73,8 +73,8 @@ func TestCardRepository(t *testing.T) {
 	db, ctx := newTestDB(t)
 	repo := NewMongoCardRepository(db)
 
-	requireOK(t, repo.CreateCard(ctx, domain.Card{ID: "c1", AuthorID: "u1", CreatedAt: 100}))
-	requireCode(t, repo.CreateCard(ctx, domain.Card{ID: "c1", AuthorID: "u2"}), ErrCodeAlreadyExists)
+	requireOK(t, repo.CreateCard(ctx, &domain.Card{ID: "c1", AuthorID: "u1", CreatedAt: 100}))
+	requireCode(t, repo.CreateCard(ctx, &domain.Card{ID: "c1", AuthorID: "u2"}), ErrCodeAlreadyExists)
 
 	card, cerr := repo.GetCard(ctx, "c1")
 	requireOK(t, cerr)
@@ -88,7 +88,7 @@ func TestCardRepository(t *testing.T) {
 	requireOK(t, repo.SaveCardVersion(ctx, cardVersion("c1", 2, domain.StatusDraft, "second draft")))
 	requireOK(t, repo.SaveCardVersion(ctx, cardVersion("c1", 1, domain.StatusPublished, "first")))
 	edited := cardVersion("c1", 2, domain.StatusDraft, "second, edited")
-	edited.MediaItems = append(edited.MediaItems, domain.MediaItem{Type: domain.MediaImage, AssetID: "a1", TextEquivalent: "diagram"})
+	edited.MediaItems = append(edited.MediaItems, &domain.MediaItem{Type: domain.MediaImage, AssetID: "a1", TextEquivalent: "diagram"})
 	requireOK(t, repo.SaveCardVersion(ctx, edited))
 
 	got, cerr := repo.GetCardVersion(ctx, "c1", 2)
@@ -117,19 +117,19 @@ func TestDeckRepository(t *testing.T) {
 	db, ctx := newTestDB(t)
 	repo := NewMongoDeckRepository(db)
 
-	requireOK(t, repo.CreateDeck(ctx, domain.Deck{ID: "d1", AuthorID: "u1", CreatedAt: 1}))
-	requireCode(t, repo.CreateDeck(ctx, domain.Deck{ID: "d1", AuthorID: "u1"}), ErrCodeAlreadyExists)
+	requireOK(t, repo.CreateDeck(ctx, &domain.Deck{ID: "d1", AuthorID: "u1", CreatedAt: 1}))
+	requireCode(t, repo.CreateDeck(ctx, &domain.Deck{ID: "d1", AuthorID: "u1"}), ErrCodeAlreadyExists)
 	_, cerr := repo.GetDeck(ctx, "d1")
 	requireOK(t, cerr)
 
-	deck := func(id string, v int, status domain.VersionStatus, tags ...string) domain.DeckVersion {
-		return domain.DeckVersion{
+	deck := func(id string, v int, status domain.VersionStatus, tags ...string) *domain.DeckVersion {
+		return &domain.DeckVersion{
 			DeckID: id, Version: v, Status: status, ContentHash: "sha256:x", Title: fmt.Sprintf("%s v%d", id, v),
 			Cards: []domain.CardRef{{CardID: "c1", Version: 1}}, Tags: tags,
-			Checks: []domain.Check{{ID: "k1", Prompt: "Why?", Answer: "Because"}},
+			Checks: []*domain.Check{{ID: "k1", Prompt: "Why?", Answer: "Because"}},
 		}
 	}
-	for _, v := range []domain.DeckVersion{
+	for _, v := range []*domain.DeckVersion{
 		deck("d1", 1, domain.StatusPublished, "raft"),
 		deck("d1", 2, domain.StatusPublished, "raft", "cap"),
 		deck("d1", 3, domain.StatusDraft, "raft"),
@@ -152,14 +152,14 @@ func TestDeckRepository(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		filter PublishedDeckFilter
+		filter *PublishedDeckFilter
 		want   []string // "deck:version"
 	}{
-		{"all published, latest each", PublishedDeckFilter{}, []string{"d1:2", "d2:1"}},
-		{"by tag", PublishedDeckFilter{Tag: "cap"}, []string{"d1:2", "d2:1"}},
-		{"tag only on an older version", PublishedDeckFilter{Tag: "raft"}, []string{"d1:2"}},
-		{"by deck ids", PublishedDeckFilter{DeckIDs: []string{"d2", "d3"}}, []string{"d2:1"}},
-		{"empty deck id list", PublishedDeckFilter{DeckIDs: []string{}}, []string{}},
+		{"all published, latest each", &PublishedDeckFilter{}, []string{"d1:2", "d2:1"}},
+		{"by tag", &PublishedDeckFilter{Tag: "cap"}, []string{"d1:2", "d2:1"}},
+		{"tag only on an older version", &PublishedDeckFilter{Tag: "raft"}, []string{"d1:2"}},
+		{"by deck ids", &PublishedDeckFilter{DeckIDs: []string{"d2", "d3"}}, []string{"d2:1"}},
+		{"empty deck id list", &PublishedDeckFilter{DeckIDs: []string{}}, []string{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -180,9 +180,9 @@ func TestTrackRepository(t *testing.T) {
 	db, ctx := newTestDB(t)
 	repo := NewMongoTrackRepository(db)
 
-	requireOK(t, repo.CreateTrack(ctx, domain.Track{ID: "t1", AuthorID: "u1", CreatedAt: 1}))
-	requireCode(t, repo.CreateTrack(ctx, domain.Track{ID: "t1"}), ErrCodeAlreadyExists)
-	requireOK(t, repo.SaveTrackVersion(ctx, domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusDraft, Title: "DS", DeckIDs: []string{"d1", "d2"}}))
+	requireOK(t, repo.CreateTrack(ctx, &domain.Track{ID: "t1", AuthorID: "u1", CreatedAt: 1}))
+	requireCode(t, repo.CreateTrack(ctx, &domain.Track{ID: "t1"}), ErrCodeAlreadyExists)
+	requireOK(t, repo.SaveTrackVersion(ctx, &domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusDraft, Title: "DS", DeckIDs: []string{"d1", "d2"}}))
 
 	got, cerr := repo.GetTrackVersion(ctx, "t1", 1)
 	requireOK(t, cerr)
@@ -202,7 +202,7 @@ func TestRelationRepository(t *testing.T) {
 	db, ctx := newTestDB(t)
 	repo := NewMongoRelationRepository(db)
 
-	rels := []domain.Relation{
+	rels := []*domain.Relation{
 		{ID: "r1", From: domain.CardNode("b"), To: domain.CardNode("a"), Type: domain.RelationRequires, Status: domain.StatusPublished},
 		{ID: "r2", From: domain.CardNode("c"), To: domain.CardNode("b"), Type: domain.RelationRequires, Status: domain.StatusDraft},
 		{ID: "r3", From: domain.CardNode("b"), To: domain.CardNode("x"), Type: domain.RelationUpdates, Status: domain.StatusDraft, Data: map[string]string{"reason": "new release"}},
@@ -252,9 +252,9 @@ func TestTagRepository(t *testing.T) {
 	db, ctx := newTestDB(t)
 	repo := NewMongoTagRepository(db)
 
-	requireOK(t, repo.Create(ctx, domain.Tag{Slug: "raft", Name: "Raft"}))
-	requireOK(t, repo.Create(ctx, domain.Tag{Slug: "cap", Name: "CAP theorem"}))
-	requireCode(t, repo.Create(ctx, domain.Tag{Slug: "raft", Name: "Again"}), ErrCodeAlreadyExists)
+	requireOK(t, repo.Create(ctx, &domain.Tag{Slug: "raft", Name: "Raft"}))
+	requireOK(t, repo.Create(ctx, &domain.Tag{Slug: "cap", Name: "CAP theorem"}))
+	requireCode(t, repo.Create(ctx, &domain.Tag{Slug: "raft", Name: "Again"}), ErrCodeAlreadyExists)
 
 	tag, cerr := repo.Get(ctx, "cap")
 	requireOK(t, cerr)
@@ -272,13 +272,13 @@ func TestMediaAssetRepository(t *testing.T) {
 	db, ctx := newTestDB(t)
 	repo := NewMongoMediaAssetRepository(db)
 
-	asset := domain.MediaAsset{ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1", MimeType: "image/png", SizeBytes: 10, SHA256: "ab", UploadedBy: "u1", CreatedAt: 1}
+	asset := &domain.MediaAsset{ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1", MimeType: "image/png", SizeBytes: 10, SHA256: "ab", UploadedBy: "u1", CreatedAt: 1}
 	requireOK(t, repo.Create(ctx, asset))
 	requireCode(t, repo.Create(ctx, asset), ErrCodeAlreadyExists)
 
 	got, cerr := repo.Get(ctx, "a1")
 	requireOK(t, cerr)
-	if *got != asset {
+	if *got != *asset {
 		t.Fatalf("got %+v", got)
 	}
 	many, cerr := repo.GetMany(ctx, []string{"a1", "a2"})
@@ -295,7 +295,7 @@ func TestTransactionManager(t *testing.T) {
 
 	t.Run("commit", func(t *testing.T) {
 		requireOK(t, tx.WithTransaction(ctx, func(txCtx lib.CustomContext) lib.CustomError {
-			if cerr := cards.CreateCard(txCtx, domain.Card{ID: "ok1", AuthorID: "u1"}); cerr.IsNotEmpty() {
+			if cerr := cards.CreateCard(txCtx, &domain.Card{ID: "ok1", AuthorID: "u1"}); cerr.IsNotEmpty() {
 				return cerr
 			}
 			return cards.SaveCardVersion(txCtx, cardVersion("ok1", 1, domain.StatusDraft, "x"))
@@ -306,7 +306,7 @@ func TestTransactionManager(t *testing.T) {
 
 	t.Run("rollback returns the callback's error", func(t *testing.T) {
 		cerr := tx.WithTransaction(ctx, func(txCtx lib.CustomContext) lib.CustomError {
-			if cerr := cards.CreateCard(txCtx, domain.Card{ID: "rb1", AuthorID: "u1"}); cerr.IsNotEmpty() {
+			if cerr := cards.CreateCard(txCtx, &domain.Card{ID: "rb1", AuthorID: "u1"}); cerr.IsNotEmpty() {
 				return cerr
 			}
 			return lib.NewCustomErrorWithError(txCtx, lib.ErrorCodeInvalidRequest, "validation failed")

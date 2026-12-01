@@ -29,7 +29,7 @@ type BaseNeo4j interface {
 	// Read runs query in a read transaction and returns its records.
 	Read(ctx context.Context, query string, params map[string]any) ([]*Record, error)
 	// WriteMany runs every query in one write transaction, in order.
-	WriteMany(ctx context.Context, queries []Query) error
+	WriteMany(ctx context.Context, queries []*Query) error
 	Close(ctx context.Context) error
 }
 
@@ -47,7 +47,7 @@ type Neo4j struct {
 var _ BaseNeo4j = (*Neo4j)(nil)
 
 // InitialiseNeo4j opens a driver and checks the server is reachable.
-func InitialiseNeo4j(ctx context.Context, cfg Neo4jConfig) (*Neo4j, error) {
+func InitialiseNeo4j(ctx context.Context, cfg *Neo4jConfig) (*Neo4j, error) {
 	driver, err := neo4j.NewDriverWithContext(cfg.URI, neo4j.BasicAuth(cfg.Username, cfg.Password, ""))
 	if err != nil {
 		return nil, fmt.Errorf("create neo4j driver: %w", err)
@@ -88,7 +88,7 @@ func (n *Neo4j) Read(ctx context.Context, query string, params map[string]any) (
 	return out.([]*Record), nil
 }
 
-func (n *Neo4j) WriteMany(ctx context.Context, queries []Query) error {
+func (n *Neo4j) WriteMany(ctx context.Context, queries []*Query) error {
 	s := n.session(ctx, neo4j.AccessModeWrite)
 	defer s.Close(ctx)
 	_, err := s.ExecuteWrite(ctx, func(tx neo4j.ManagedTransaction) (any, error) {

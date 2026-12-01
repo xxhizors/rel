@@ -20,25 +20,28 @@ type BaseRelationService interface {
 	// AddRelation adds a draft relation owned by the caller. It is
 	// idempotent: if the caller already has a draft relation with the same
 	// from, to and type, that relation is returned instead (data unchanged).
-	AddRelation(ctx lib.CustomContext, req AddRelationRequest) (*domain.Relation, lib.CustomError)
+	AddRelation(ctx lib.CustomContext, req *AddRelationRequest) (*domain.Relation, lib.CustomError)
 	// RemoveRelation removes one of the caller's draft relations.
 	RemoveRelation(ctx lib.CustomContext, relationID string) lib.CustomError
 }
 
 type RelationService struct {
-	d Deps
+	d *Deps
 }
 
-func NewRelationService(d Deps) *RelationService {
+func NewRelationService(d *Deps) *RelationService {
 	return &RelationService{d: d}
 }
 
-func (s *RelationService) AddRelation(ctx lib.CustomContext, req AddRelationRequest) (*domain.Relation, lib.CustomError) {
+func (s *RelationService) AddRelation(ctx lib.CustomContext, req *AddRelationRequest) (*domain.Relation, lib.CustomError) {
 	actorID, cerr := actor(ctx)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	rel := domain.Relation{
+	if req == nil {
+		return nil, invalid(ctx, "request is required")
+	}
+	rel := &domain.Relation{
 		ID:        s.d.NewID(),
 		From:      req.From,
 		To:        req.To,
@@ -69,7 +72,7 @@ func (s *RelationService) AddRelation(ctx lib.CustomContext, req AddRelationRequ
 	if cerr := s.d.Relations.Save(ctx, rel); cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &rel, lib.EmptyCustomError()
+	return rel, lib.EmptyCustomError()
 }
 
 func (s *RelationService) RemoveRelation(ctx lib.CustomContext, relationID string) lib.CustomError {

@@ -23,8 +23,8 @@ type CreateAssetUploadRequest struct {
 
 // AssetUpload is a recorded asset plus where to upload its file.
 type AssetUpload struct {
-	Asset  domain.MediaAsset
-	Upload repository.UploadTarget
+	Asset  *domain.MediaAsset
+	Upload *repository.UploadTarget
 }
 
 // BaseAssetService records media assets and hands out upload URLs.
@@ -32,24 +32,27 @@ type BaseAssetService interface {
 	// CreateAssetUpload records a new asset and returns a URL to upload its
 	// file. The asset can be referenced from cards right away; its file is
 	// checked when a card using it is validated or submitted.
-	CreateAssetUpload(ctx lib.CustomContext, req CreateAssetUploadRequest) (*AssetUpload, lib.CustomError)
+	CreateAssetUpload(ctx lib.CustomContext, req *CreateAssetUploadRequest) (*AssetUpload, lib.CustomError)
 }
 
 type AssetService struct {
-	d Deps
+	d *Deps
 }
 
-func NewAssetService(d Deps) *AssetService {
+func NewAssetService(d *Deps) *AssetService {
 	return &AssetService{d: d}
 }
 
-func (s *AssetService) CreateAssetUpload(ctx lib.CustomContext, req CreateAssetUploadRequest) (*AssetUpload, lib.CustomError) {
+func (s *AssetService) CreateAssetUpload(ctx lib.CustomContext, req *CreateAssetUploadRequest) (*AssetUpload, lib.CustomError) {
 	actorID, cerr := actor(ctx)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
+	if req == nil {
+		return nil, invalid(ctx, "request is required")
+	}
 	id := s.d.NewID()
-	asset := domain.MediaAsset{
+	asset := &domain.MediaAsset{
 		ID:         id,
 		Type:       req.Type,
 		StorageKey: repository.AssetStorageKey(id),
@@ -64,7 +67,7 @@ func (s *AssetService) CreateAssetUpload(ctx lib.CustomContext, req CreateAssetU
 	}
 	// Presigning is local (no call to storage), so do it before recording the
 	// asset: a failure leaves nothing behind.
-	target, cerr := s.d.Files.CreateUpload(ctx, asset.StorageKey, repository.UploadSpec{
+	target, cerr := s.d.Files.CreateUpload(ctx, asset.StorageKey, &repository.UploadSpec{
 		ContentType: asset.MimeType,
 		SizeBytes:   asset.SizeBytes,
 		SHA256Hex:   asset.SHA256,
@@ -75,5 +78,5 @@ func (s *AssetService) CreateAssetUpload(ctx lib.CustomContext, req CreateAssetU
 	if cerr := s.d.Assets.Create(ctx, asset); cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &AssetUpload{Asset: asset, Upload: *target}, lib.EmptyCustomError()
+	return &AssetUpload{Asset: asset, Upload: target}, lib.EmptyCustomError()
 }

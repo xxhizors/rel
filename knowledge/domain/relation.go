@@ -83,7 +83,7 @@ var (
 )
 
 // relationTypes is the single place relation types are defined.
-var relationTypes = map[RelationType]RelationTypeDef{
+var relationTypes = map[RelationType]*RelationTypeDef{
 	RelationRequires: {
 		Endpoints:     []EndpointPair{cardToCard, deckToDeck},
 		OrdersReading: true,
@@ -103,8 +103,8 @@ var relationTypes = map[RelationType]RelationTypeDef{
 }
 
 // Def returns the rules for this relation type, and false if the type is not
-// defined.
-func (t RelationType) Def() (RelationTypeDef, bool) {
+// defined. The returned rules are shared and must not be modified.
+func (t RelationType) Def() (*RelationTypeDef, bool) {
 	def, ok := relationTypes[t]
 	return def, ok
 }
@@ -128,7 +128,7 @@ type Relation struct {
 	CreatedAt int64             `json:"createdAt" bson:"createdAt"`
 }
 
-func (r Relation) Validate() error {
+func (r *Relation) Validate() error {
 	if r.ID == "" {
 		return errors.New("relation: id is required")
 	}

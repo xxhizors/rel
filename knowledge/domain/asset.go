@@ -21,7 +21,7 @@ type MediaAsset struct {
 	CreatedAt  int64     `json:"createdAt" bson:"createdAt"`
 }
 
-func (a MediaAsset) Validate() error {
+func (a *MediaAsset) Validate() error {
 	if a.ID == "" {
 		return errors.New("media asset: id is required")
 	}

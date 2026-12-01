@@ -37,10 +37,10 @@ func TestMediaAssetValidate(t *testing.T) {
 	}
 }
 
-func hashCard() CardVersion {
-	return CardVersion{
+func hashCard() *CardVersion {
+	return &CardVersion{
 		CardID: "c1", Version: 1, Status: StatusDraft, Tags: []string{"raft", "cap"},
-		MediaItems: []MediaItem{
+		MediaItems: []*MediaItem{
 			{Type: MediaText, Text: "an idea"},
 			{Type: MediaImage, AssetID: "a1", TextEquivalent: "a diagram"},
 		},
@@ -91,7 +91,7 @@ func TestCardContentHash(t *testing.T) {
 	for name, change := range changes {
 		t.Run(name, func(t *testing.T) {
 			v, a := hashCard(), map[string]string{"a1": shaA}
-			change(&v, a)
+			change(v, a)
 			if got := mustHash(t)(CardContentHash(v, a)); got == base {
 				t.Fatalf("changing %s must change the hash", name)
 			}
@@ -103,11 +103,11 @@ func TestCardContentHash(t *testing.T) {
 	}
 }
 
-func hashDeck() (DeckVersion, map[CardRef]string) {
-	v := DeckVersion{
+func hashDeck() (*DeckVersion, map[CardRef]string) {
+	v := &DeckVersion{
 		DeckID: "d1", Version: 1, Status: StatusDraft, Title: "Replication", Tags: []string{"raft"},
 		Cards:  []CardRef{{CardID: "c1", Version: 1}, {CardID: "c2", Version: 2}},
-		Checks: []Check{{ID: "k1", Prompt: "Why?", Answer: "Because"}},
+		Checks: []*Check{{ID: "k1", Prompt: "Why?", Answer: "Because"}},
 	}
 	return v, map[CardRef]string{{CardID: "c1", Version: 1}: "sha256:one", {CardID: "c2", Version: 2}: "sha256:two"}
 }
@@ -131,7 +131,7 @@ func TestDeckContentHash(t *testing.T) {
 	for name, change := range changes {
 		t.Run(name, func(t *testing.T) {
 			v, c := hashDeck()
-			change(&v, c)
+			change(v, c)
 			if got := mustHash(t)(DeckContentHash(v, c)); got == base {
 				t.Fatalf("changing %s must change the hash", name)
 			}
@@ -144,7 +144,7 @@ func TestDeckContentHash(t *testing.T) {
 }
 
 func TestTrackContentHash(t *testing.T) {
-	v := TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft, Title: "Distributed systems", DeckIDs: []string{"d1", "d2"}}
+	v := &TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft, Title: "Distributed systems", DeckIDs: []string{"d1", "d2"}}
 	base := mustHash(t)(TrackContentHash(v))
 	v.Status = StatusPublished
 	if got := mustHash(t)(TrackContentHash(v)); got != base {

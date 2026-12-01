@@ -12,7 +12,7 @@ type Tag struct {
 	Name string `json:"name" bson:"name"`
 }
 
-func (t Tag) Validate() error {
+func (t *Tag) Validate() error {
 	if t.Slug == "" {
 		return errors.New("tag: slug is required")
 	}
@@ -23,7 +23,7 @@ func (t Tag) Validate() error {
 }
 
 // ValidateTags checks that every slug is on the tag list and none repeats.
-func ValidateTags(slugs []string, tagList map[string]Tag) error {
+func ValidateTags(slugs []string, tagList map[string]*Tag) error {
 	seen := make(map[string]bool, len(slugs))
 	for _, s := range slugs {
 		if _, ok := tagList[s]; !ok {

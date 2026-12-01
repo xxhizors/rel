@@ -13,11 +13,11 @@ import (
 
 // BaseTrackRepository stores tracks and their versions.
 type BaseTrackRepository interface {
-	CreateTrack(ctx lib.CustomContext, track domain.Track) lib.CustomError
+	CreateTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError
 	// GetTrack returns NotFound if the track does not exist.
 	GetTrack(ctx lib.CustomContext, trackID string) (*domain.Track, lib.CustomError)
 	// SaveTrackVersion creates or overwrites the version (trackId, version).
-	SaveTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) lib.CustomError
+	SaveTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError
 	// GetTrackVersion returns NotFound if the version does not exist.
 	GetTrackVersion(ctx lib.CustomContext, trackID string, version int) (*domain.TrackVersion, lib.CustomError)
 	// ListTrackVersions returns every version of a track, oldest first.
@@ -37,7 +37,7 @@ func NewMongoTrackRepository(db mongo.BaseMongoDB) *MongoTrackRepository {
 	return &MongoTrackRepository{db: db}
 }
 
-func (r *MongoTrackRepository) CreateTrack(ctx lib.CustomContext, track domain.Track) lib.CustomError {
+func (r *MongoTrackRepository) CreateTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError {
 	_, err := r.db.Create(ctx.Ctx, CollectionTracks, track)
 	return mapErr(ctx, err, "track "+track.ID)
 }
@@ -50,9 +50,9 @@ func (r *MongoTrackRepository) GetTrack(ctx lib.CustomContext, trackID string) (
 	return &track, lib.EmptyCustomError()
 }
 
-func (r *MongoTrackRepository) SaveTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) lib.CustomError {
+func (r *MongoTrackRepository) SaveTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError {
 	id := versionDocID(v.TrackID, v.Version)
-	err := r.db.Upsert(ctx.Ctx, CollectionTrackVersions, id, trackVersionDoc{ID: id, TrackVersion: v})
+	err := r.db.Upsert(ctx.Ctx, CollectionTrackVersions, id, trackVersionDoc{ID: id, TrackVersion: *v})
 	return mapErr(ctx, err, "track version "+id)
 }
 

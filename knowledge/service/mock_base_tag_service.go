@@ -26,7 +26,7 @@ func NewMockBaseTagService(options ...pegomock.Option) *MockBaseTagService {
 func (mock *MockBaseTagService) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBaseTagService) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBaseTagService) CreateTag(ctx lib.CustomContext, tag domain.Tag) (*domain.Tag, lib.CustomError) {
+func (mock *MockBaseTagService) CreateTag(ctx lib.CustomContext, tag *domain.Tag) (*domain.Tag, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseTagService().")
 	}
@@ -101,7 +101,7 @@ type VerifierMockBaseTagService struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBaseTagService) CreateTag(ctx lib.CustomContext, tag domain.Tag) *MockBaseTagService_CreateTag_OngoingVerification {
+func (verifier *VerifierMockBaseTagService) CreateTag(ctx lib.CustomContext, tag *domain.Tag) *MockBaseTagService_CreateTag_OngoingVerification {
 	_params := []pegomock.Param{ctx, tag}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "CreateTag", _params, verifier.timeout)
 	return &MockBaseTagService_CreateTag_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -112,12 +112,12 @@ type MockBaseTagService_CreateTag_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseTagService_CreateTag_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Tag) {
+func (c *MockBaseTagService_CreateTag_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Tag) {
 	ctx, tag := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], tag[len(tag)-1]
 }
 
-func (c *MockBaseTagService_CreateTag_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Tag) {
+func (c *MockBaseTagService_CreateTag_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Tag) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -127,9 +127,9 @@ func (c *MockBaseTagService_CreateTag_OngoingVerification) GetAllCapturedArgumen
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Tag, len(c.methodInvocations))
+			_param1 = make([]*domain.Tag, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Tag)
+				_param1[u] = param.(*domain.Tag)
 			}
 		}
 	}

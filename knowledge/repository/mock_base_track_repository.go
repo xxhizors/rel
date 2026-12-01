@@ -26,7 +26,7 @@ func NewMockBaseTrackRepository(options ...pegomock.Option) *MockBaseTrackReposi
 func (mock *MockBaseTrackRepository) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBaseTrackRepository) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBaseTrackRepository) CreateTrack(ctx lib.CustomContext, track domain.Track) lib.CustomError {
+func (mock *MockBaseTrackRepository) CreateTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseTrackRepository().")
 	}
@@ -98,7 +98,7 @@ func (mock *MockBaseTrackRepository) ListTrackVersions(ctx lib.CustomContext, tr
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseTrackRepository) SaveTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) lib.CustomError {
+func (mock *MockBaseTrackRepository) SaveTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseTrackRepository().")
 	}
@@ -150,7 +150,7 @@ type VerifierMockBaseTrackRepository struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBaseTrackRepository) CreateTrack(ctx lib.CustomContext, track domain.Track) *MockBaseTrackRepository_CreateTrack_OngoingVerification {
+func (verifier *VerifierMockBaseTrackRepository) CreateTrack(ctx lib.CustomContext, track *domain.Track) *MockBaseTrackRepository_CreateTrack_OngoingVerification {
 	_params := []pegomock.Param{ctx, track}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "CreateTrack", _params, verifier.timeout)
 	return &MockBaseTrackRepository_CreateTrack_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -161,12 +161,12 @@ type MockBaseTrackRepository_CreateTrack_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseTrackRepository_CreateTrack_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Track) {
+func (c *MockBaseTrackRepository_CreateTrack_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Track) {
 	ctx, track := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], track[len(track)-1]
 }
 
-func (c *MockBaseTrackRepository_CreateTrack_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Track) {
+func (c *MockBaseTrackRepository_CreateTrack_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Track) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -176,9 +176,9 @@ func (c *MockBaseTrackRepository_CreateTrack_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Track, len(c.methodInvocations))
+			_param1 = make([]*domain.Track, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Track)
+				_param1[u] = param.(*domain.Track)
 			}
 		}
 	}
@@ -296,7 +296,7 @@ func (c *MockBaseTrackRepository_ListTrackVersions_OngoingVerification) GetAllCa
 	return
 }
 
-func (verifier *VerifierMockBaseTrackRepository) SaveTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification {
+func (verifier *VerifierMockBaseTrackRepository) SaveTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification {
 	_params := []pegomock.Param{ctx, v}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "SaveTrackVersion", _params, verifier.timeout)
 	return &MockBaseTrackRepository_SaveTrackVersion_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -307,12 +307,12 @@ type MockBaseTrackRepository_SaveTrackVersion_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.TrackVersion) {
+func (c *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.TrackVersion) {
 	ctx, v := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], v[len(v)-1]
 }
 
-func (c *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.TrackVersion) {
+func (c *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.TrackVersion) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -322,9 +322,9 @@ func (c *MockBaseTrackRepository_SaveTrackVersion_OngoingVerification) GetAllCap
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.TrackVersion, len(c.methodInvocations))
+			_param1 = make([]*domain.TrackVersion, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.TrackVersion)
+				_param1[u] = param.(*domain.TrackVersion)
 			}
 		}
 	}

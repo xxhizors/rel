@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-func validUser() User {
-	return User{ID: "u1", IdentityID: "kc-123", Name: "Asha", Email: "asha@example.com", Roles: []Role{RoleViewer}, CreatedAt: 1}
+func validUser() *User {
+	return &User{ID: "u1", IdentityID: "kc-123", Name: "Asha", Email: "asha@example.com", Roles: []Role{RoleViewer}, CreatedAt: 1}
 }
 
 func TestUserValidate(t *testing.T) {
@@ -31,7 +31,7 @@ func TestUserValidate(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			u := validUser()
-			tt.mutate(&u)
+			tt.mutate(u)
 			if err := u.Validate(); (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -62,7 +62,7 @@ func TestRevokeRole(t *testing.T) {
 	reviewer.Roles = []Role{RoleCreator, RoleReviewer}
 	tests := []struct {
 		name          string
-		user          User
+		user          *User
 		role          Role
 		reviewerCount int
 		wantErr       bool

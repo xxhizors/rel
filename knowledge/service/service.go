@@ -62,7 +62,7 @@ type ClosureGap struct {
 	MissingCardID string
 }
 
-func (r ValidationResult) OK() bool { return len(r.Errors) == 0 }
+func (r *ValidationResult) OK() bool { return len(r.Errors) == 0 }
 
 // actor returns the calling user's id from the request context.
 func actor(ctx lib.CustomContext) (string, lib.CustomError) {
@@ -91,6 +91,6 @@ func conflict(ctx lib.CustomContext, msg string) lib.CustomError {
 }
 
 // notReady turns a failed validation into an InvalidRequest error.
-func notReady(ctx lib.CustomContext, what string, result ValidationResult) lib.CustomError {
+func notReady(ctx lib.CustomContext, what string, result *ValidationResult) lib.CustomError {
 	return invalid(ctx, what+" is not ready for review: "+strings.Join(result.Errors, "; "))
 }

@@ -63,7 +63,7 @@ func (mock *MockBaseDeckService) GetDeck(ctx lib.CustomContext, deckID string) (
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseDeckService) UpdateDeckDraft(ctx lib.CustomContext, deckID string, content DeckDraftContent) (*DeckWithVersion, lib.CustomError) {
+func (mock *MockBaseDeckService) UpdateDeckDraft(ctx lib.CustomContext, deckID string, content *DeckDraftContent) (*DeckWithVersion, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseDeckService().")
 	}
@@ -202,7 +202,7 @@ func (c *MockBaseDeckService_GetDeck_OngoingVerification) GetAllCapturedArgument
 	return
 }
 
-func (verifier *VerifierMockBaseDeckService) UpdateDeckDraft(ctx lib.CustomContext, deckID string, content DeckDraftContent) *MockBaseDeckService_UpdateDeckDraft_OngoingVerification {
+func (verifier *VerifierMockBaseDeckService) UpdateDeckDraft(ctx lib.CustomContext, deckID string, content *DeckDraftContent) *MockBaseDeckService_UpdateDeckDraft_OngoingVerification {
 	_params := []pegomock.Param{ctx, deckID, content}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpdateDeckDraft", _params, verifier.timeout)
 	return &MockBaseDeckService_UpdateDeckDraft_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -213,12 +213,12 @@ type MockBaseDeckService_UpdateDeckDraft_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseDeckService_UpdateDeckDraft_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, DeckDraftContent) {
+func (c *MockBaseDeckService_UpdateDeckDraft_OngoingVerification) GetCapturedArguments() (lib.CustomContext, string, *DeckDraftContent) {
 	ctx, deckID, content := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], deckID[len(deckID)-1], content[len(content)-1]
 }
 
-func (c *MockBaseDeckService_UpdateDeckDraft_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []DeckDraftContent) {
+func (c *MockBaseDeckService_UpdateDeckDraft_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []string, _param2 []*DeckDraftContent) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -234,9 +234,9 @@ func (c *MockBaseDeckService_UpdateDeckDraft_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 2 {
-			_param2 = make([]DeckDraftContent, len(c.methodInvocations))
+			_param2 = make([]*DeckDraftContent, len(c.methodInvocations))
 			for u, param := range _params[2] {
-				_param2[u] = param.(DeckDraftContent)
+				_param2[u] = param.(*DeckDraftContent)
 			}
 		}
 	}

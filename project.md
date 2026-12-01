@@ -82,10 +82,23 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 - **A deck is complete when the learner presses Finish deck.** Which cards were completed is recorded either way.
 - **Non-text media items carry a text equivalent.** Every image, audio, video or interactive item has a required short transcript, caption or alt text. Text is still not required as content.
 
+### Research (relifying content)
+
+| Term | Definition | Notes |
+|---|---|---|
+| **Relify** (verb) | Turn raw content into REL cards, decks and relations: verified, connected knowledge for later consumption. | AI proposes; a person edits, evaluates and verifies. AI output only ever becomes drafts. |
+| **Source** | Raw input to relify: pasted text, markdown, or a URL (first); files and video/audio transcripts later. | Records attribution and licence. |
+| **Relify job** | One run of relifying a set of sources. Runs in the background. | queued → running → ready or failed. |
+| **Relify spec** | The versioned rules the AI generates against: the card and deck format and its constraints (one idea, 1–2 minutes, factual openings, worked example, text equivalents…). | Starts as rules written for the AI; improves as the rules get clearer. Each proposal records the spec version and model used. |
+| **Proposal** | A relify job's output: proposed cards, decks, relations, checks and suggested tags. | Each item is accepted, edited or discarded by the creator; accepted items become drafts in Knowledge. |
+| **Citation** | A link from a card's content to a location in a source. | Makes "primary source per claim" checkable and lets changed sources flag cards as possibly stale. |
+| **Evaluation** | AI advice on a draft or proposal item, against the relify spec and the review standard. | Advisory only; never decides. |
+
 ### Parked
 
 - **Computed decks:** decks generated from the graph (a target card plus everything it requires).
 - **Subtopics.**
+- **Workspaces:** separate spaces of knowledge (one public, one per organisation) for the B2B direction. To be added later; the domain is single-space for now.
 
 ### Under discussion
 
@@ -227,7 +240,29 @@ Every creator platform drifts toward clickbait because creators optimise for wha
 
 ### Cold start: a tool first, the network later
 
-Expert creators already have long-form content that people don't finish. The way in is a tool: **"Turn your long-form content into completable decks."** AI splits the content into cards and drafts checks and relations; the creator edits and verifies. Creators get value on day one without needing an audience, and every deck they publish adds to the shared graph, so the network effect builds up as a side effect. Substack grew the same way: a useful tool first, the network later.
+Expert creators already have long-form content that people don't finish. The way in is a tool: **"Turn your long-form content into completable decks."** This is **relifying** (see Research in the ubiquitous language): AI splits the content into cards and drafts checks and relations, citing the source; the creator edits, evaluates and verifies. Creators get value on day one without needing an audience, and every deck they publish adds to the shared graph, so the network effect builds up as a side effect. Substack grew the same way: a useful tool first, the network later.
+
+---
+
+## Direction under validation: B2B (internal learning)
+
+Companies already have the content (Confluence, Notion, Google Docs, READMEs) but new joiners, knowledge transfer and training still fail. Relifying those docs into decks and tracks gives a verified, ordered onboarding graph per organisation.
+
+| REL concept | In a company |
+|---|---|
+| Card / Deck | One piece of internal knowledge / one topic in a sitting ("Payments service basics") |
+| `requires` relations | The order a new joiner should learn things |
+| Track | A role's onboarding ("Backend engineer, weeks 1–2") |
+| Review | The subject-matter expert or doc owner signs off |
+| Citations, `updates` | Flag cards as possibly stale when the source doc changes |
+| Recall | Measured onboarding outcomes, not "they read the wiki" |
+
+- **Why it may be stronger than B2C:** content already exists (no authoring cold start), learners are assigned (completion less of a gamble), and there is a clear buyer and budget (engineering managers, L&D) for faster time-to-productivity.
+- **Hybrid graph:** private organisation cards can `require` public cards (e.g. "Our Kafka setup" requires the public "Kafka partitions" deck), so the public graph becomes the foundation every organisation builds on. Relations may point from private to public, never the other way.
+- **Competition:** Guru (verified knowledge cards, closest), Glean / Notion AI / Confluence AI / ChatGPT Enterprise (answers over docs), Trainual / Sana / 360Learning (onboarding and training). REL's edge must be the combination: learning order, measured recall, and docs relified into decks with human verification ("understand this system in order", not "find this fact").
+- **Risks:** internal docs go stale fast (needs source sync and light expert review); enterprise requirements (SSO, provisioning, permissions mirroring source docs, audit, SOC 2, connectors) are a large build; private graphs weaken the cross-customer network effect; focus for a one-person team.
+- **Needs later:** workspaces, permissions per workspace, assignments (a manager assigns a track with a due date), team reporting, connectors.
+- **Validation:** talk to 5–10 engineering managers or L&D leads about onboarding pain; relify one real onboarding area into a deck and test it with new joiners.
 
 ---
 
@@ -235,9 +270,9 @@ Expert creators already have long-form content that people don't finish. The way
 
 - **Domain-driven design (DDD) from day 1.** Bounded contexts follow the ubiquitous language above; each context owns its data.
 - **Modular monolith in a monorepo**, deployed as a single container for now. Contexts are split into services later.
-- **Five services:** User, Knowledge, Review, Learning, and a Gateway (BFF).
+- **Six services:** User, Knowledge, Review, Learning, Research, and a Gateway (BFF).
 - **Go**, with **protobuf contracts from day 1**. Sync calls use gRPC; async domain events use SQS or Kafka.
-- **Datastore:** local files or a graph database, still to be decided.
+- **Datastores (Knowledge):** MongoDB as source of truth, S3 for media, Neo4j as a projection of published knowledge.
 - Details live in [technical.md](technical.md).
 
 ---
@@ -263,4 +298,4 @@ Expert creators already have long-form content that people don't finish. The way
 4. **Where does gamification stop?** Progress yes, streak-loss anxiety no. Write the line down now.
 5. **Which media for the first deck?** Technical subjects likely need diagrams; video costs more to produce and verify.
 6. **How much news?** A thin hook layer from day one, or added after the first deck?
-7. **Business model later:** learner subscription, B2B onboarding decks, or creators selling decks?
+7. **Business model later:** learner subscription, B2B onboarding decks, or creators selling decks? (B2B is being validated, see above.)
