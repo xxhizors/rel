@@ -315,6 +315,31 @@ func (m *MongoDB) Delete(ctx context.Context, collection string, id string) erro
 	return nil
 }
 
+// DeleteByID removes a document by user defined ID (the "id" field, as used by
+// Read and Upsert). Returns ErrNoDocuments if nothing matched.
+func (m *MongoDB) DeleteByID(ctx context.Context, collection string, id string) error {
+	ctx, span := tracer.Start(ctx, "MongoDB.DeleteByID",
+		trace.WithSpanKind(trace.SpanKindClient),
+		trace.WithAttributes(
+			attribute.String("db.system", "mongodb"),
+			attribute.String("db.operation", "delete_one"),
+			attribute.String("db.name", m.database.Name()),
+			attribute.String("db.collection", collection),
+			attribute.String("db.document_id", id),
+		))
+	defer span.End()
+
+	result, err := m.database.Collection(collection).DeleteOne(ctx, bson.M{"id": id})
+	if err != nil {
+		span.RecordError(err)
+		return err
+	}
+	if result.DeletedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+	return nil
+}
+
 // List retrieves multiple documents based on a filter
 func (m *MongoDB) List(ctx context.Context, collection string, filter interface{}, results interface{}, opts ...*options.FindOptions) error {
 	ctx, span := tracer.Start(ctx, "MongoDB.List",

@@ -45,7 +45,9 @@ Every service and app is its own folder at the repo root. Every Go service folde
 - **Interfaces:** prefixed `Base…` (`BaseDeckRepository`, `BaseReviewService`), each with a pegomock `//go:generate` directive. Implementations named by technology (`File…`, `Postgres…`, `Mock…`).
 - **Context and errors:** every service and repository method takes `lib.CustomContext` and returns `lib.CustomError`.
 - **Wiring:** manual constructor injection in `main.go`.
-- **Tests:** table-driven `*_test.go` next to the code; mocks injected for service tests.
+- **Tests:** table-driven `*_test.go` next to the code; mocks injected for service tests. Repository tests run against the real databases from `docker compose` and are tagged `integration` (`go test -tags integration ./...`).
+- **Mocks:** pegomock, generated as normal package files so other packages can use them: `//go:generate go run github.com/petergtz/pegomock/v4/pegomock generate --output=mock_<name>.go --package=<pkg> --self_package=<import path> <Interface>`, then `go generate ./...`.
+- **Go version:** 1.26 for every module (pegomock needs a recent `golang.org/x/tools`).
 - **Domain review gate:** domain changes are shown for review before they are written.
 
 ---
