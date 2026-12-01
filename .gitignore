@@ -1,0 +1,7 @@
+# Built binaries
+/bin/
+/cmd/rel/rel
+/cmd/seed/seed
+
+# Local environment
+.env

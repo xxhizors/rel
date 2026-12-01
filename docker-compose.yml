@@ -42,9 +42,11 @@ services:
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-relpassword}
       NEO4J_PLUGINS: '["apoc"]'
-      NEO4J_server_memory_heap_initial__size: 512m
-      NEO4J_server_memory_heap_max__size: 1g
-      NEO4J_server_memory_pagecache_size: 512m
+      # Sized for local development on a small Docker VM (2 GB): plenty for
+      # a dev-sized graph. Raise for larger data.
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
     volumes:
       - neo4j-data:/data
       - neo4j-logs:/logs
