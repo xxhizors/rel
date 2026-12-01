@@ -193,7 +193,7 @@ Invariants:
 - **MediaAsset**: id, type, S3 key, MIME type, size, SHA-256, uploaded by, created at. Immutable.
 - A card's media item references an asset by id and carries its own **text equivalent** (the same image may need different alt text in different cards).
 - `CreateAssetUpload` records the asset and returns a presigned URL; the dashboard then uploads the file straight to S3.
-- The asset record exists before its file is uploaded. The service checks the file exists in S3 (with the expected size) whenever a card using the asset is saved or submitted; S3 verifies the SHA-256 during upload. Records whose file never arrives are left unused (cleanup job later).
+- The asset record exists before its file is uploaded. The service checks the file exists in S3 (with the expected size) whenever a card using the asset is saved or submitted; The presigned URL binds content type, size and SHA-256; AWS S3 rejects any other file. The local SeaweedFS (with credentials, so signatures are checked) enforces type and size but not the SHA-256; checksum enforcement therefore relies on AWS S3 (test runs with `REL_S3_VERIFIES_CHECKSUM=true`). Verifying hashes ourselves (once per asset) can be added later if needed. Records whose file never arrives are left unused (cleanup job later).
 
 ### Neo4j projection model
 

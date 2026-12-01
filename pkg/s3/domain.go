@@ -19,6 +19,29 @@ type FileUpload struct {
 	Metadata     map[string]interface{} `json:"metadata,omitempty" bson:"metadata,omitempty"`
 }
 
+// UploadCheck is what a presigned upload is bound to.
+type UploadCheck struct {
+	ContentType string
+	SizeBytes   int64
+	// SHA256Hex is the lowercase hex SHA-256 of the file.
+	SHA256Hex string
+}
+
+// PresignedUpload is a presigned PUT: the client must send Headers with the
+// request (Content-Length is set by the HTTP client from the body).
+type PresignedUpload struct {
+	URL     string
+	Headers map[string]string
+}
+
+// FileInfo is a stored file's metadata.
+type FileInfo struct {
+	SizeBytes   int64
+	ContentType string
+	// ChecksumSHA256 is the base64 SHA-256 recorded by S3, when available.
+	ChecksumSHA256 string
+}
+
 type FileStatus string
 
 const (
