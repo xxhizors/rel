@@ -60,13 +60,18 @@ func (v *CardVersion) ValidateDraft() error {
 	if v.Status != StatusDraft && v.ContentHash == "" {
 		return fmt.Errorf("card %s v%d: a %s version needs a content hash", v.CardID, v.Version, v.Status)
 	}
+	ids := make(map[string]bool, len(v.MediaItems))
 	for i, m := range v.MediaItems {
 		if m == nil {
 			return fmt.Errorf("card %s v%d: media item %d is missing", v.CardID, v.Version, i)
 		}
-		if !m.Type.IsValid() {
-			return fmt.Errorf("card %s v%d: media item %d: unknown type %q", v.CardID, v.Version, i, m.Type)
+		if err := m.ValidateDraft(); err != nil {
+			return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 		}
+		if ids[m.ID] {
+			return fmt.Errorf("card %s v%d: media item id %s appears more than once", v.CardID, v.Version, m.ID)
+		}
+		ids[m.ID] = true
 	}
 	if err := v.Provenance.validateDraft(); err != nil {
 		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
@@ -75,7 +80,7 @@ func (v *CardVersion) ValidateDraft() error {
 }
 
 // Validate checks that the version is ready for review: everything
-// ValidateDraft checks, plus complete content. Tags are checked against the
+// ValidateDraft checks, plus complete content in every media item. Tags are checked against the
 // tag list separately with ValidateTags.
 func (v *CardVersion) Validate() error {
 	if err := v.ValidateDraft(); err != nil {
@@ -84,9 +89,9 @@ func (v *CardVersion) Validate() error {
 	if len(v.MediaItems) == 0 {
 		return fmt.Errorf("card %s v%d: at least one media item is required", v.CardID, v.Version)
 	}
-	for i, m := range v.MediaItems {
+	for _, m := range v.MediaItems {
 		if err := m.Validate(); err != nil {
-			return fmt.Errorf("card %s v%d: media item %d: %w", v.CardID, v.Version, i, err)
+			return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 		}
 	}
 	if err := v.Provenance.validate(); err != nil {

@@ -107,7 +107,7 @@ func requireContains(t *testing.T, cerr lib.CustomError, text string) {
 
 func textCard(id string, version int, status domain.VersionStatus, author string) *domain.CardVersion {
 	cv := &domain.CardVersion{CardID: id, Version: version, Status: status, CreatedBy: author,
-		MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "idea " + id}}}
+		MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "idea " + id}}}}
 	if status != domain.StatusDraft {
 		cv.ContentHash = "sha256:" + id
 	}

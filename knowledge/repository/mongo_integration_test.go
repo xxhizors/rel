@@ -64,7 +64,7 @@ func requireCode(t *testing.T, cerr lib.CustomError, code lib.ErrorCode) {
 func cardVersion(cardID string, version int, status domain.VersionStatus, text string) *domain.CardVersion {
 	return &domain.CardVersion{
 		CardID: cardID, Version: version, Status: status, ContentHash: "sha256:" + text,
-		MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: text}},
+		MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: text}}},
 		Tags:       []string{"raft"}, CreatedBy: "u1", CreatedAt: 100,
 	}
 }
@@ -88,12 +88,13 @@ func TestCardRepository(t *testing.T) {
 	requireOK(t, repo.SaveCardVersion(ctx, cardVersion("c1", 2, domain.StatusDraft, "second draft")))
 	requireOK(t, repo.SaveCardVersion(ctx, cardVersion("c1", 1, domain.StatusPublished, "first")))
 	edited := cardVersion("c1", 2, domain.StatusDraft, "second, edited")
-	edited.MediaItems = append(edited.MediaItems, &domain.MediaItem{Type: domain.MediaImage, AssetID: "a1", TextEquivalent: "diagram"})
+	edited.MediaItems = append(edited.MediaItems, &domain.MediaItem{ID: "i1", Type: domain.MediaImage, Image: &domain.ImageContent{AssetID: "a1", Alt: "diagram"}})
 	requireOK(t, repo.SaveCardVersion(ctx, edited))
 
 	got, cerr := repo.GetCardVersion(ctx, "c1", 2)
 	requireOK(t, cerr)
-	if got.MediaItems[0].Text != "second, edited" || len(got.MediaItems) != 2 || got.MediaItems[1].AssetID != "a1" {
+	if got.MediaItems[0].Text.Markdown != "second, edited" || len(got.MediaItems) != 2 ||
+		got.MediaItems[1].Image == nil || got.MediaItems[1].Image.AssetID != "a1" || got.MediaItems[1].Text != nil {
 		t.Fatalf("draft not overwritten: %+v", got)
 	}
 	_, cerr = repo.GetCardVersion(ctx, "c1", 9)

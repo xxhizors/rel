@@ -26,6 +26,11 @@ var mediaTypeToPB = map[domain.MediaType]pb.MediaType{
 	domain.MediaVideo:       pb.MediaType_MEDIA_TYPE_VIDEO,
 	domain.MediaAudio:       pb.MediaType_MEDIA_TYPE_AUDIO,
 	domain.MediaInteractive: pb.MediaType_MEDIA_TYPE_INTERACTIVE,
+	domain.MediaDiagram:     pb.MediaType_MEDIA_TYPE_DIAGRAM,
+}
+
+var diagramSyntaxToPB = map[domain.DiagramSyntax]pb.DiagramSyntax{
+	domain.DiagramMermaid: pb.DiagramSyntax_DIAGRAM_SYNTAX_MERMAID,
 }
 
 var nodeKindToPB = map[domain.NodeKind]pb.NodeKind{
@@ -61,11 +66,12 @@ func reverse[K comparable, V comparable](m map[K]V) map[V]K {
 }
 
 var (
-	statusFromPB       = reverse(statusToPB)
-	mediaTypeFromPB    = reverse(mediaTypeToPB)
-	nodeKindFromPB     = reverse(nodeKindToPB)
-	relationTypeFromPB = reverse(relationTypeToPB)
-	subjectKindFromPB  = reverse(subjectKindToPB)
+	statusFromPB        = reverse(statusToPB)
+	mediaTypeFromPB     = reverse(mediaTypeToPB)
+	diagramSyntaxFromPB = reverse(diagramSyntaxToPB)
+	nodeKindFromPB      = reverse(nodeKindToPB)
+	relationTypeFromPB  = reverse(relationTypeToPB)
+	subjectKindFromPB   = reverse(subjectKindToPB)
 )
 
 // ---------------------------------------------------------------------------
@@ -93,7 +99,27 @@ func mediaItemsToPB(items []*domain.MediaItem) []*pb.MediaItem {
 		if m == nil {
 			continue
 		}
-		out = append(out, &pb.MediaItem{Type: mediaTypeToPB[m.Type], Text: m.Text, AssetId: m.AssetID, TextEquivalent: m.TextEquivalent})
+		item := &pb.MediaItem{Id: m.ID, Type: mediaTypeToPB[m.Type]}
+		switch {
+		case m.Text != nil:
+			item.Content = &pb.MediaItem_Text{Text: &pb.TextContent{Markdown: m.Text.Markdown}}
+		case m.Image != nil:
+			item.Content = &pb.MediaItem_Image{Image: &pb.ImageContent{AssetId: m.Image.AssetID, Alt: m.Image.Alt, Caption: m.Image.Caption}}
+		case m.Video != nil:
+			item.Content = &pb.MediaItem_Video{Video: &pb.VideoContent{
+				AssetId: m.Video.AssetID, Transcript: m.Video.Transcript, Caption: m.Video.Caption,
+				PosterAssetId: m.Video.PosterAssetID, DurationSeconds: int32(m.Video.DurationSeconds),
+			}}
+		case m.Audio != nil:
+			item.Content = &pb.MediaItem_Audio{Audio: &pb.AudioContent{AssetId: m.Audio.AssetID, Transcript: m.Audio.Transcript, DurationSeconds: int32(m.Audio.DurationSeconds)}}
+		case m.Interactive != nil:
+			item.Content = &pb.MediaItem_Interactive{Interactive: &pb.InteractiveContent{AssetId: m.Interactive.AssetID, Description: m.Interactive.Description}}
+		case m.Diagram != nil:
+			item.Content = &pb.MediaItem_Diagram{Diagram: &pb.DiagramContent{
+				Syntax: diagramSyntaxToPB[m.Diagram.Syntax], Source: m.Diagram.Source, Alt: m.Diagram.Alt, Caption: m.Diagram.Caption,
+			}}
+		}
+		out = append(out, item)
 	}
 	return out
 }
@@ -268,13 +294,35 @@ func closureGapsToPB(gaps []service.ClosureGap) []*pb.ClosureGap {
 // Proto → domain
 // ---------------------------------------------------------------------------
 
+// mediaItemsFromPB maps whichever template is set; the domain then checks it
+// matches the declared type.
 func mediaItemsFromPB(items []*pb.MediaItem) []*domain.MediaItem {
 	out := make([]*domain.MediaItem, 0, len(items))
 	for _, m := range items {
 		if m == nil {
 			continue
 		}
-		out = append(out, &domain.MediaItem{Type: mediaTypeFromPB[m.GetType()], Text: m.GetText(), AssetID: m.GetAssetId(), TextEquivalent: m.GetTextEquivalent()})
+		item := &domain.MediaItem{ID: m.GetId(), Type: mediaTypeFromPB[m.GetType()]}
+		switch c := m.GetContent().(type) {
+		case *pb.MediaItem_Text:
+			item.Text = &domain.TextContent{Markdown: c.Text.GetMarkdown()}
+		case *pb.MediaItem_Image:
+			item.Image = &domain.ImageContent{AssetID: c.Image.GetAssetId(), Alt: c.Image.GetAlt(), Caption: c.Image.GetCaption()}
+		case *pb.MediaItem_Video:
+			item.Video = &domain.VideoContent{
+				AssetID: c.Video.GetAssetId(), Transcript: c.Video.GetTranscript(), Caption: c.Video.GetCaption(),
+				PosterAssetID: c.Video.GetPosterAssetId(), DurationSeconds: int(c.Video.GetDurationSeconds()),
+			}
+		case *pb.MediaItem_Audio:
+			item.Audio = &domain.AudioContent{AssetID: c.Audio.GetAssetId(), Transcript: c.Audio.GetTranscript(), DurationSeconds: int(c.Audio.GetDurationSeconds())}
+		case *pb.MediaItem_Interactive:
+			item.Interactive = &domain.InteractiveContent{AssetID: c.Interactive.GetAssetId(), Description: c.Interactive.GetDescription()}
+		case *pb.MediaItem_Diagram:
+			item.Diagram = &domain.DiagramContent{
+				Syntax: diagramSyntaxFromPB[c.Diagram.GetSyntax()], Source: c.Diagram.GetSource(), Alt: c.Diagram.GetAlt(), Caption: c.Diagram.GetCaption(),
+			}
+		}
+		out = append(out, item)
 	}
 	return out
 }

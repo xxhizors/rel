@@ -41,8 +41,8 @@ func hashCard() *CardVersion {
 	return &CardVersion{
 		CardID: "c1", Version: 1, Status: StatusDraft, Tags: []string{"raft", "cap"},
 		MediaItems: []*MediaItem{
-			{Type: MediaText, Text: "an idea"},
-			{Type: MediaImage, AssetID: "a1", TextEquivalent: "a diagram"},
+			{ID: "t1", Type: MediaText, Text: &TextContent{Markdown: "an idea"}},
+			{ID: "i1", Type: MediaImage, Image: &ImageContent{AssetID: "a1", Alt: "a diagram"}},
 		},
 	}
 }
@@ -80,8 +80,8 @@ func TestCardContentHash(t *testing.T) {
 	}
 
 	changes := map[string]func(*CardVersion, map[string]string){
-		"text":            func(v *CardVersion, _ map[string]string) { v.MediaItems[0].Text = "another idea" },
-		"text equivalent": func(v *CardVersion, _ map[string]string) { v.MediaItems[1].TextEquivalent = "a chart" },
+		"text":     func(v *CardVersion, _ map[string]string) { v.MediaItems[0].Text.Markdown = "another idea" },
+		"alt text": func(v *CardVersion, _ map[string]string) { v.MediaItems[1].Image.Alt = "a chart" },
 		"media order": func(v *CardVersion, _ map[string]string) {
 			v.MediaItems[0], v.MediaItems[1] = v.MediaItems[1], v.MediaItems[0]
 		},

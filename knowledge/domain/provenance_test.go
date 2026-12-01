@@ -59,7 +59,7 @@ func TestGenerationValidate(t *testing.T) {
 func TestProvenanceInValidation(t *testing.T) {
 	card := func(p *Provenance) CardVersion {
 		return CardVersion{CardID: "c1", Version: 1, Status: StatusDraft, Provenance: p,
-			MediaItems: []*MediaItem{{Type: MediaText, Text: "idea"}}}
+			MediaItems: []*MediaItem{{ID: "t1", Type: MediaText, Text: &TextContent{Markdown: "idea"}}}}
 	}
 	badMeta := &Generation{Auto: true, Metadata: map[string]string{"": "x"}}
 	tests := []struct {
@@ -92,7 +92,7 @@ func TestProvenanceInValidation(t *testing.T) {
 }
 
 func TestCardHashCoversCitationsButNotGeneration(t *testing.T) {
-	base := CardVersion{CardID: "c1", Version: 1, MediaItems: []*MediaItem{{Type: MediaText, Text: "idea"}},
+	base := CardVersion{CardID: "c1", Version: 1, MediaItems: []*MediaItem{{ID: "t1", Type: MediaText, Text: &TextContent{Markdown: "idea"}}},
 		Provenance: &Provenance{Citations: []*Citation{{SourceID: "s1", SourceTitle: "Raft paper", Locator: "§5"}}}}
 	h := func(v CardVersion) string {
 		t.Helper()
@@ -141,7 +141,7 @@ func TestCardHashCoversCitationsButNotGeneration(t *testing.T) {
 }
 
 func TestNilEntriesAreRejected(t *testing.T) {
-	card := &CardVersion{CardID: "c1", Version: 1, Status: StatusDraft, MediaItems: []*MediaItem{{Type: MediaText, Text: "x"}, nil}}
+	card := &CardVersion{CardID: "c1", Version: 1, Status: StatusDraft, MediaItems: []*MediaItem{{ID: "t1", Type: MediaText, Text: &TextContent{Markdown: "x"}}, nil}}
 	if card.ValidateDraft() == nil {
 		t.Fatal("a nil media item must be rejected, even in a draft")
 	}
@@ -150,7 +150,7 @@ func TestNilEntriesAreRejected(t *testing.T) {
 	if deck.Validate() == nil {
 		t.Fatal("a nil check must be rejected")
 	}
-	cited := &CardVersion{CardID: "c1", Version: 1, Status: StatusDraft, MediaItems: []*MediaItem{{Type: MediaText, Text: "x"}},
+	cited := &CardVersion{CardID: "c1", Version: 1, Status: StatusDraft, MediaItems: []*MediaItem{{ID: "t1", Type: MediaText, Text: &TextContent{Markdown: "x"}}},
 		Provenance: &Provenance{Citations: []*Citation{nil}}}
 	if cited.Validate() == nil {
 		t.Fatal("a nil citation must be rejected when ready for review")

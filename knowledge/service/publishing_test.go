@@ -442,9 +442,9 @@ func TestServicesNeverModifyWhatRepositoriesReturn(t *testing.T) {
 		e := newEnv(t)
 		latest := textCard("c1", 1, domain.StatusDraft, "u1")
 		e.stubCard("c1", "u1", latest)
-		_, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "changed"}}})
+		_, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "changed"}}}})
 		requireOK(t, cerr)
-		if latest.MediaItems[0].Text != "idea c1" {
+		if latest.MediaItems[0].Text.Markdown != "idea c1" {
 			t.Fatalf("the stored version was modified: %+v", latest.MediaItems[0])
 		}
 	})

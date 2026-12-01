@@ -35,7 +35,7 @@ func TestCreateDraftNeedsAUser(t *testing.T) {
 }
 
 func TestUpdateCardDraft(t *testing.T) {
-	content := &CardDraftContent{MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "new"}}, Tags: []string{"raft"}}
+	content := &CardDraftContent{MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "new"}}}, Tags: []string{"raft"}}
 	tests := []struct {
 		name        string
 		user        string
@@ -47,7 +47,7 @@ func TestUpdateCardDraft(t *testing.T) {
 		{"updates the latest draft in place", "u1", []*domain.CardVersion{textCard("c1", 1, domain.StatusDraft, "u1")}, content, "", 1},
 		{"starts a new version after a published one", "u1", []*domain.CardVersion{textCard("c1", 1, domain.StatusPublished, "u1")}, content, "", 2},
 		{"incomplete content is fine in a draft", "u1", []*domain.CardVersion{textCard("c1", 1, domain.StatusDraft, "u1")},
-			&CardDraftContent{MediaItems: []*domain.MediaItem{{Type: domain.MediaImage}}}, "", 1},
+			&CardDraftContent{MediaItems: []*domain.MediaItem{{ID: "i1", Type: domain.MediaImage, Image: &domain.ImageContent{}}}}, "", 1},
 		{"refused while in review", "u1", []*domain.CardVersion{textCard("c1", 1, domain.StatusInReview, "u1")}, content, lib.ErrorCodeUnprocessableEntity, 0},
 		{"only the author", "u2", []*domain.CardVersion{textCard("c1", 1, domain.StatusDraft, "u1")}, content, lib.ErrorCodeForbidden, 0},
 		{"broken structure is refused", "u1", []*domain.CardVersion{textCard("c1", 1, domain.StatusDraft, "u1")},
@@ -242,7 +242,7 @@ func TestGenerationIsSticky(t *testing.T) {
 			e := newEnv(t)
 			e.stubCard("c1", "u1", tt.latest)
 			content := &CardDraftContent{
-				MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "x"}},
+				MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "x"}}},
 				Provenance: &domain.Provenance{Generation: tt.update, Citations: []*domain.Citation{{SourceID: "s1", Locator: "§1"}}},
 			}
 			got, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", content)
@@ -264,7 +264,7 @@ func TestGenerationIsSticky(t *testing.T) {
 func TestNoProvenanceStaysNil(t *testing.T) {
 	e := newEnv(t)
 	e.stubCard("c1", "u1", textCard("c1", 1, domain.StatusDraft, "u1"))
-	got, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "x"}}})
+	got, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "x"}}}})
 	requireOK(t, cerr)
 	if got.Version.Provenance != nil {
 		t.Fatalf("provenance = %+v, want nil", got.Version.Provenance)
@@ -274,4 +274,27 @@ func TestNoProvenanceStaysNil(t *testing.T) {
 func withGeneration(cv *domain.CardVersion, g *domain.Generation) *domain.CardVersion {
 	cv.Provenance = &domain.Provenance{Generation: g}
 	return cv
+}
+
+func TestUpdateCardDraftRefusesDisallowedMarkdown(t *testing.T) {
+	tests := []struct {
+		name     string
+		markdown string
+		wantCode lib.ErrorCode
+	}{
+		{"allowed markdown", "## Why\nKeep **copies**.", ""},
+		{"HTML", "<script>alert(1)</script>", lib.ErrorCodeInvalidRequest},
+		{"inline image", "![x](https://example.com/x.png)", lib.ErrorCodeInvalidRequest},
+		{"top-level heading", "# Title", lib.ErrorCodeInvalidRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newEnv(t)
+			e.stubCard("c1", "u1", textCard("c1", 1, domain.StatusDraft, "u1"))
+			_, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{MediaItems: []*domain.MediaItem{
+				{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: tt.markdown}},
+			}})
+			requireCode(t, cerr, tt.wantCode)
+		})
+	}
 }

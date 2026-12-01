@@ -23,13 +23,6 @@ import (
 
 const hashPrefix = "sha256:"
 
-type mediaHashInput struct {
-	Type           MediaType `json:"type"`
-	Text           string    `json:"text,omitempty"`
-	AssetSHA256    string    `json:"assetSha256,omitempty"`
-	TextEquivalent string    `json:"textEquivalent,omitempty"`
-}
-
 type citationHashInput struct {
 	SourceID  string `json:"sourceId,omitempty"`
 	SourceURL string `json:"sourceUrl,omitempty"`
@@ -42,18 +35,17 @@ type citationHashInput struct {
 // up in assetSHA by asset id), so the hash also covers the media files
 // themselves.
 func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error) {
-	media := make([]mediaHashInput, len(v.MediaItems))
+	// Each media item is hashed through its template: its content fields, with
+	// assets replaced by their SHA-256. Item ids are not hashed (they identify,
+	// they are not content).
+	media := make([]any, len(v.MediaItems))
 	for i, m := range v.MediaItems {
 		if m == nil {
 			return "", fmt.Errorf("card %s v%d: media item %d is missing", v.CardID, v.Version, i)
 		}
-		in := mediaHashInput{Type: m.Type, Text: m.Text, TextEquivalent: m.TextEquivalent}
-		if m.Type != MediaText {
-			sha, ok := assetSHA[m.AssetID]
-			if !ok || sha == "" {
-				return "", fmt.Errorf("card %s v%d: no sha256 for asset %q", v.CardID, v.Version, m.AssetID)
-			}
-			in.AssetSHA256 = sha
+		in, err := m.hashInput(assetSHA)
+		if err != nil {
+			return "", fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 		}
 		media[i] = in
 	}
@@ -67,7 +59,7 @@ func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error)
 		}
 	}
 	return hashJSON(struct {
-		Media     []mediaHashInput    `json:"media"`
+		Media     []any               `json:"media"`
 		Tags      []string            `json:"tags"`
 		Citations []citationHashInput `json:"citations"`
 	}{media, sortedCopy(v.Tags), citations})

@@ -64,8 +64,9 @@ func TestCardVersionRoundTrip(t *testing.T) {
 	in := &pb.UpdateCardDraftRequest{
 		CardId: "c1",
 		MediaItems: []*pb.MediaItem{
-			{Type: pb.MediaType_MEDIA_TYPE_TEXT, Text: "an idea"},
-			{Type: pb.MediaType_MEDIA_TYPE_IMAGE, AssetId: "a1", TextEquivalent: "diagram"},
+			{Id: "t1", Type: pb.MediaType_MEDIA_TYPE_TEXT, Content: &pb.MediaItem_Text{Text: &pb.TextContent{Markdown: "an idea"}}},
+			{Id: "i1", Type: pb.MediaType_MEDIA_TYPE_IMAGE, Content: &pb.MediaItem_Image{Image: &pb.ImageContent{AssetId: "a1", Alt: "diagram"}}},
+			{Id: "d1", Type: pb.MediaType_MEDIA_TYPE_DIAGRAM, Content: &pb.MediaItem_Diagram{Diagram: &pb.DiagramContent{Syntax: pb.DiagramSyntax_DIAGRAM_SYNTAX_MERMAID, Source: "graph LR; A-->B", Alt: "A to B"}}},
 		},
 		Provenance: &pb.Provenance{
 			Citations:  []*pb.Citation{{SourceId: "s1", SourceTitle: "DDIA", Locator: "ch. 5", Excerpt: "q"}},
@@ -74,18 +75,19 @@ func TestCardVersionRoundTrip(t *testing.T) {
 	}
 	items := mediaItemsFromPB(in.GetMediaItems())
 	prov := provenanceFromPB(in.GetProvenance())
-	if items[1].Type != domain.MediaImage || items[1].AssetID != "a1" || prov.Citations[0].Locator != "ch. 5" || !prov.Generation.Auto {
+	if items[1].Type != domain.MediaImage || items[1].Image.AssetID != "a1" || items[2].Diagram.Syntax != domain.DiagramMermaid ||
+		prov.Citations[0].Locator != "ch. 5" || !prov.Generation.Auto {
 		t.Fatalf("proto → domain lost data: %+v %+v", items, prov)
 	}
 	out := cardVersionToPB(&domain.CardVersion{CardID: "c1", Version: 3, Status: domain.StatusInReview, MediaItems: items, Provenance: prov})
 	if out.GetStatus() != pb.VersionStatus_VERSION_STATUS_IN_REVIEW || out.GetVersion() != 3 ||
-		out.GetMediaItems()[1].GetType() != pb.MediaType_MEDIA_TYPE_IMAGE || out.GetProvenance().GetGeneration().GetMetadata()["model"] != "m" {
+		out.GetMediaItems()[1].GetImage().GetAlt() != "diagram" || out.GetMediaItems()[2].GetDiagram().GetSource() != "graph LR; A-->B" || out.GetProvenance().GetGeneration().GetMetadata()["model"] != "m" {
 		t.Fatalf("domain → proto lost data: %+v", out)
 	}
 }
 
 func TestEnumMapsAreComplete(t *testing.T) {
-	if len(statusToPB) != 3 || len(mediaTypeToPB) != 5 || len(nodeKindToPB) != 2 || len(relationTypeToPB) != 4 || len(subjectKindToPB) != 3 {
+	if len(statusToPB) != 3 || len(mediaTypeToPB) != 6 || len(diagramSyntaxToPB) != 1 || len(nodeKindToPB) != 2 || len(relationTypeToPB) != 4 || len(subjectKindToPB) != 3 {
 		t.Fatal("an enum value is missing a proto mapping")
 	}
 	if relationTypeFromPB[pb.RelationType_RELATION_TYPE_UNSPECIFIED] != "" {
@@ -108,7 +110,7 @@ func TestUpdateCardDraftHandler(t *testing.T) {
 	When(cards.UpdateCardDraft(Any[lib.CustomContext](), Eq("c1"), Any[*service.CardDraftContent]())).ThenReturn(saved, lib.CustomError{})
 
 	res, err := h.UpdateCardDraft(withUser("u1"), &pb.UpdateCardDraftRequest{CardId: "c1", Tags: []string{"raft"},
-		MediaItems: []*pb.MediaItem{{Type: pb.MediaType_MEDIA_TYPE_TEXT, Text: "x"}}})
+		MediaItems: []*pb.MediaItem{{Id: "t1", Type: pb.MediaType_MEDIA_TYPE_TEXT, Content: &pb.MediaItem_Text{Text: &pb.TextContent{Markdown: "x"}}}}})
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}

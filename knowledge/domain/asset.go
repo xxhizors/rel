@@ -25,7 +25,7 @@ func (a *MediaAsset) Validate() error {
 	if a.ID == "" {
 		return errors.New("media asset: id is required")
 	}
-	if !a.Type.IsValid() || a.Type == MediaText {
+	if !a.Type.HasAsset() {
 		return fmt.Errorf("media asset %s: type must be image, video, audio or interactive, got %q", a.ID, a.Type)
 	}
 	if a.StorageKey == "" {

@@ -232,6 +232,14 @@ Risks: licensing of third-party sources for public content (prefer own and openl
 
 `cards`, `card_versions`, `decks`, `deck_versions`, `tracks`, `track_versions`, `relations`, `tags`, `media_assets`. Version collections are keyed by (id, version). Published versions are never modified except for status fields set at publish time.
 
+### Media items (templates)
+
+- A media item is a **tagged union**: common fields `ID` (stable within the card) and `Type`, plus exactly one content template, the one `Type` names. In proto this is a `oneof`.
+- Templates: **text** (`Markdown`), **image** (`AssetID`, `Alt`, `Caption`), **video** (`AssetID`, `Transcript`, `Caption`, `PosterAssetID`, `DurationSeconds`), **audio** (`AssetID`, `Transcript`, `DurationSeconds`), **interactive** (`AssetID`, `Description`), **diagram** (`Syntax` = mermaid, `Source`, `Alt`, `Caption`; rendered by the client from text).
+- Each template provides: draft validation, ready validation, plain text (search, text-to-speech, AI drafting, accessibility), the assets it references (with the asset type each must be), and its hash input. Adding a type = one template, one pointer on `MediaItem`, one proto `oneof` case, one renderer per client.
+- **Text is restricted Markdown**, checked on every save (create/update), not only at submit: paragraphs, `##`/`###` subheadings, *italic*, **bold**, `code`, fenced code blocks, lists nested at most two deep, blockquotes, http(s) links. Refused: HTML, images (use an image item), `#` and `####+` headings, indented code, horizontal rules. Tables and footnotes are not enabled. Parsed with `goldmark`.
+- Item ids are not part of the content hash.
+
 ### Provenance
 
 - **Card versions** carry `*Provenance` (nil when nothing is recorded): optional **citations** (source id or URL, locator, optional excerpt up to 500 characters, display title) and a **generation**. **Deck versions** carry a `*Generation` only. A nil generation means nothing is recorded and is treated as created by a person.
