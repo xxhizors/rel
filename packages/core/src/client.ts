@@ -1,6 +1,8 @@
 import { createClient, type Client, type Interceptor } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { ReaderService, type Screen } from "@rel/contracts/gateway/v1/screens_pb";
+import { ReaderService, type RecordQuestionRequest, type Screen } from "@rel/contracts/gateway/v1/screens_pb";
+import type { MessageInitShape } from "@bufbuild/protobuf";
+import type { RecordQuestionRequestSchema } from "@rel/contracts/gateway/v1/screens_pb";
 
 /**
  * The widget catalogue version this app understands. Raise it whenever the
@@ -47,3 +49,13 @@ export async function getScreen(
   if (!res.screen) throw new Error(`gateway returned no screen for ${name}`);
   return res.screen;
 }
+
+/** Records a reader's question about a card. Throws ConnectError on failure. */
+export async function recordQuestion(
+  client: ReaderClient,
+  question: MessageInitShape<typeof RecordQuestionRequestSchema>,
+): Promise<void> {
+  await client.recordQuestion(question);
+}
+
+export type { RecordQuestionRequest };

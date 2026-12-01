@@ -3,10 +3,11 @@
 import { cardIndexFromParam, cardParam, resolveAction } from "@rel/core";
 import type { DeckReaderWidget as Reader, ReaderCard } from "@rel/contracts/gateway/v1/screens_pb";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MediaItemView } from "../media/MediaItemView";
 import { ActionLink } from "../screen/ActionLink";
 import { buttonClass } from "../ui/Button";
+import { AskPanel } from "./AskPanel";
 
 const SWIPE_PX = 60;
 
@@ -51,6 +52,8 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
   }, [go, index]);
 
   const start = useRef<{ x: number; y: number } | null>(null);
+  // While a question is being written the bottom bar is hidden (see AskPanel).
+  const [composing, setComposing] = useState(false);
 
   if (!card) {
     return <p className="mt-16 text-center text-muted">This deck has no cards.</p>;
@@ -86,10 +89,24 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
           if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5) go(dx < 0 ? index + 1 : index - 1);
         }}
       >
-        <CardView key={card.cardId + ":" + index} card={card} assetUrls={widget.assetUrls} />
+        <CardView key={card.cardId + ":" + index} card={card} assetUrls={widget.assetUrls}>
+          {widget.ask && (
+            <AskPanel
+              config={widget.ask}
+              card={card}
+              deckId={widget.deckId}
+              deckTitle={widget.title}
+              trackId={params.get("track") ?? ""}
+              position={index + 1}
+              total={count}
+              onComposingChange={setComposing}
+            />
+          )}
+        </CardView>
       </main>
 
       <nav
+        hidden={composing}
         aria-label="Cards"
         className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
       >
@@ -134,7 +151,7 @@ function Progress({ index, count }: { index: number; count: number }) {
   );
 }
 
-function CardView({ card, assetUrls }: { card: ReaderCard; assetUrls: Record<string, string> }) {
+function CardView({ card, assetUrls, children }: { card: ReaderCard; assetUrls: Record<string, string>; children?: React.ReactNode }) {
   return (
     <article className="animate-[card-in_220ms_ease-out] mx-auto max-w-[38rem] rounded-2xl border border-line bg-sheet px-5 py-7 shadow-[0_1px_0_var(--color-line),0_12px_32px_-24px_rgb(30_42_38/0.35)] sm:px-9 sm:py-10">
       <div className="space-y-6">
@@ -159,6 +176,7 @@ function CardView({ card, assetUrls }: { card: ReaderCard; assetUrls: Record<str
           ))}
         </footer>
       )}
+      {children}
     </article>
   );
 }

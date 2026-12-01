@@ -28,10 +28,17 @@ func (r *recordingScreens) GetScreen(_ context.Context, client service.Client, n
 	return &pb.Screen{Name: name}, nil
 }
 
+type recordingQuestions struct{ got *pb.RecordQuestionRequest }
+
+func (r *recordingQuestions) RecordQuestion(_ context.Context, req *pb.RecordQuestionRequest) error {
+	r.got = req
+	return nil
+}
+
 func newServer(t *testing.T) (*httptest.Server, *recordingScreens) {
 	t.Helper()
 	screens := &recordingScreens{}
-	srv := httptest.NewServer(NewHTTPHandler(NewReaderHandler(screens), []string{"http://localhost:3000"}))
+	srv := httptest.NewServer(NewHTTPHandler(NewReaderHandler(screens, &recordingQuestions{}), []string{"http://localhost:3000"}))
 	t.Cleanup(srv.Close)
 	return srv, screens
 }

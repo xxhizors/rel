@@ -1,7 +1,7 @@
 // Server-side access to the gateway. Pages call fetchScreen; the browser
 // never needs the gateway address for server-rendered screens.
 import { Code, ConnectError } from "@connectrpc/connect";
-import { createReaderClient, getScreen } from "@rel/core";
+import { createReaderClient, getScreen, recordQuestion } from "@rel/core";
 import type { Screen } from "@rel/contracts/gateway/v1/screens_pb";
 import { notFound } from "next/navigation";
 import { proxyScreenMedia } from "./media";
@@ -27,4 +27,9 @@ export async function fetchScreen(name: string, params: Record<string, string> =
     if (ConnectError.from(err).code === Code.NotFound) notFound();
     throw err;
   }
+}
+
+/** Passes a reader's question to the gateway. Throws ConnectError on failure. */
+export async function recordQuestionAtGateway(question: Parameters<typeof recordQuestion>[1]): Promise<void> {
+  await recordQuestion(client, question);
 }

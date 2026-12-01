@@ -94,6 +94,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 | **Relify spec** | The versioned rules the AI generates against: the card and deck format and its constraints (one idea, 1–2 minutes, factual openings, worked example, text equivalents…). | Starts as rules written for the AI; improves as the rules get clearer. Each proposal records the spec version and model used. |
 | **Proposal** | A relify job's output: proposed cards, decks, relations, checks and suggested tags. | Each item is accepted, edited or discarded by the creator; accepted items become drafts in Knowledge. |
 | **Citation** | A link from a card's content to a location in a source. | Makes "primary source per claim" checkable and lets changed sources flag cards as possibly stale. |
+| **Question** | A reader's doubt about one card, asked while reading. REL records it and helps the reader take it, with the card's text, to their own AI app; REL does not answer it. | Where readers get stuck is the strongest signal for improving a deck: recurring questions become better cards. No reader identity until accounts. |
 | **Evaluation** | AI advice on a draft or proposal item, against the relify spec and the review standard. | Advisory only; never decides. |
 
 ### Parked

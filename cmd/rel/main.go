@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	pb "rel/contracts/gen/go/rel/knowledge/v1"
+	researchpb "rel/contracts/gen/go/rel/research/v1"
 	gatewayhandler "rel/gateway/handler"
 	gatewayservice "rel/gateway/service"
 	"rel/knowledge/handler"
@@ -35,6 +36,9 @@ import (
 	"rel/pkg/mongo"
 	"rel/pkg/neo4j"
 	"rel/pkg/s3"
+	researchhandler "rel/research/handler"
+	researchrepo "rel/research/repository"
+	researchservice "rel/research/service"
 )
 
 func main() {
@@ -115,6 +119,13 @@ func run() error {
 
 	server := grpcpkg.NewServer(&grpcpkg.GRPCConfig{Address: cfg.GRPCAddress})
 	server.RegisterService(&pb.KnowledgeService_ServiceDesc, knowledge)
+
+	// Research: readers' questions, stored in the same database.
+	if err := researchrepo.EnsureIndexes(ctx, mongoDB); err != nil {
+		return fmt.Errorf("research indexes: %w", err)
+	}
+	questions := researchservice.NewQuestionService(researchrepo.NewMongoQuestionRepository(mongoDB), time.Now, service.DefaultIDs)
+	server.RegisterService(&researchpb.ResearchService_ServiceDesc, researchhandler.NewResearchHandler(questions))
 	// Reflection lets tools such as grpcurl list and call the RPCs.
 	reflection.Register(server.GetServer())
 
@@ -127,7 +138,10 @@ func run() error {
 		return fmt.Errorf("gateway: knowledge client: %w", err)
 	}
 	defer conn.Close()
-	reader := gatewayhandler.NewReaderHandler(gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)))
+	reader := gatewayhandler.NewReaderHandler(
+		gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)),
+		gatewayservice.NewQuestionService(researchpb.NewResearchServiceClient(conn)),
+	)
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
 	protocols.SetUnencryptedHTTP2(true) // gRPC clients and HTTP/2 without TLS locally

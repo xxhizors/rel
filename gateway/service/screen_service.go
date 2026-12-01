@@ -214,6 +214,7 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			EstimatedMinutes: res.GetStats().GetEstimatedMinutes(),
 			Finish:           openScreen(ScreenDeckFinish, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
 			Close:            closeTo,
+			Ask:              askConfig(),
 		}}},
 	}}, nil
 }

@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReaderService_GetScreen_FullMethodName = "/rel.gateway.v1.ReaderService/GetScreen"
+	ReaderService_GetScreen_FullMethodName      = "/rel.gateway.v1.ReaderService/GetScreen"
+	ReaderService_RecordQuestion_FullMethodName = "/rel.gateway.v1.ReaderService/RecordQuestion"
 )
 
 // ReaderServiceClient is the client API for ReaderService service.
@@ -38,6 +39,9 @@ type ReaderServiceClient interface {
 	// name: "home", "track" (params: track_id), "deck" and "deck_finish"
 	// (params: deck_id, and track_id when the deck is read as part of a track).
 	GetScreen(ctx context.Context, in *GetScreenRequest, opts ...grpc.CallOption) (*GetScreenResponse, error)
+	// RecordQuestion keeps a reader's question about a card, so creators can
+	// improve the deck where readers get stuck. REL does not answer it.
+	RecordQuestion(ctx context.Context, in *RecordQuestionRequest, opts ...grpc.CallOption) (*RecordQuestionResponse, error)
 }
 
 type readerServiceClient struct {
@@ -52,6 +56,16 @@ func (c *readerServiceClient) GetScreen(ctx context.Context, in *GetScreenReques
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetScreenResponse)
 	err := c.cc.Invoke(ctx, ReaderService_GetScreen_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *readerServiceClient) RecordQuestion(ctx context.Context, in *RecordQuestionRequest, opts ...grpc.CallOption) (*RecordQuestionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordQuestionResponse)
+	err := c.cc.Invoke(ctx, ReaderService_RecordQuestion_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -74,6 +88,9 @@ type ReaderServiceServer interface {
 	// name: "home", "track" (params: track_id), "deck" and "deck_finish"
 	// (params: deck_id, and track_id when the deck is read as part of a track).
 	GetScreen(context.Context, *GetScreenRequest) (*GetScreenResponse, error)
+	// RecordQuestion keeps a reader's question about a card, so creators can
+	// improve the deck where readers get stuck. REL does not answer it.
+	RecordQuestion(context.Context, *RecordQuestionRequest) (*RecordQuestionResponse, error)
 	mustEmbedUnimplementedReaderServiceServer()
 }
 
@@ -86,6 +103,9 @@ type UnimplementedReaderServiceServer struct{}
 
 func (UnimplementedReaderServiceServer) GetScreen(context.Context, *GetScreenRequest) (*GetScreenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetScreen not implemented")
+}
+func (UnimplementedReaderServiceServer) RecordQuestion(context.Context, *RecordQuestionRequest) (*RecordQuestionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RecordQuestion not implemented")
 }
 func (UnimplementedReaderServiceServer) mustEmbedUnimplementedReaderServiceServer() {}
 func (UnimplementedReaderServiceServer) testEmbeddedByValue()                       {}
@@ -126,6 +146,24 @@ func _ReaderService_GetScreen_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReaderService_RecordQuestion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordQuestionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReaderServiceServer).RecordQuestion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReaderService_RecordQuestion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReaderServiceServer).RecordQuestion(ctx, req.(*RecordQuestionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReaderService_ServiceDesc is the grpc.ServiceDesc for ReaderService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -136,6 +174,10 @@ var ReaderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetScreen",
 			Handler:    _ReaderService_GetScreen_Handler,
+		},
+		{
+			MethodName: "RecordQuestion",
+			Handler:    _ReaderService_RecordQuestion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

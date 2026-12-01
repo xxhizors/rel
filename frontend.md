@@ -106,7 +106,7 @@ message Widget {
 | `StepListWidget` | A track's parts, numbered, each with facts and an action; nested tracks marked | track |
 | `DeckThumbnail` (inside a shelf) | Title, cover (generated colour or image URL), a list of short facts (e.g. "6 cards", "9 min"), tags, and an action | home |
 | `TextWidget` | A block of restricted Markdown | anywhere (e.g. an announcement) |
-| `DeckReaderWidget` | The whole deck: title, cards in order (media items, with media URLs). The app runs card-by-card reading inside it (position, progress, next/back, swipe). | deck |
+| `DeckReaderWidget` | The whole deck: title, cards in order (media items, with media URLs). The app runs card-by-card reading inside it (position, progress, next/back, swipe). Optional **ask** config: each card offers "Ask about this card"; the question is recorded and the card's text plus the question is shared to the reader's own AI app (share sheet, or copied). The wording comes from the server. | deck |
 | `FinishWidget` | "You finished …", the deck's checks as optional "Test yourself" questions, next actions | deck_finish |
 | `EmptyStateWidget` | A message and an optional action | any screen with nothing to show |
 
