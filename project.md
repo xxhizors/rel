@@ -32,6 +32,8 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 | **Track** | A saved, named sequence of decks, where each step follows a `requires` relation between the two decks (e.g. "Distributed systems: Replication → Consensus → Raft in production"). | Spread over several sittings. Has per-learner progress. |
 | **Card reuse** | One card included in many decks, and so in many tracks. | An **authoring** idea: write once, use everywhere. No effect on learner progress. |
 | **Version** | An immutable snapshot of a card or a deck. Edits create a new version. | Decks are finished in one sitting, so outdated deck versions mid-progress are not handled for now. |
+| **Draft** | A version still being worked on: the card, deck or track in progress. May be incomplete. | Only the author edits it. Becomes **in review** on submit, **published** when approved, or goes back to draft when rejected. |
+| **Validation** | The automated check that a draft is ready for review (structure, order, cycles, tags, uploaded media, track steps). | Run by the author as an action before submitting; Submit runs it again and refuses on errors. Not the same as **review**, which is the human check against the review standard. |
 
 ### Graph
 

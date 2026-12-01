@@ -1,0 +1,479 @@
+syntax = "proto3";
+
+package rel.knowledge.v1;
+
+option go_package = "rel/contracts/gen/go/rel/knowledge/v1;knowledgev1";
+
+// KnowledgeService owns cards, decks, tracks, relations, tags and media assets.
+//
+// The caller's user id is taken from the request context (set by the
+// gateway); no request carries an author id. All timestamps are Unix seconds.
+service KnowledgeService {
+  // Tags: the fixed, reviewed tag list.
+  rpc ListTags(ListTagsRequest) returns (ListTagsResponse);
+  rpc CreateTag(CreateTagRequest) returns (CreateTagResponse);
+
+  // Media: records a new asset and returns a URL to upload its file straight
+  // to storage. The asset id can be referenced from cards right away.
+  rpc CreateAssetUpload(CreateAssetUploadRequest) returns (CreateAssetUploadResponse);
+
+  // Cards. SaveCardDraft creates a card (no card_id), updates its draft
+  // version, or starts a new draft version after a published one. It is
+  // refused while the latest version is in review. Only the author may save.
+  rpc SaveCardDraft(SaveCardDraftRequest) returns (SaveCardDraftResponse);
+  rpc GetCard(GetCardRequest) returns (GetCardResponse);
+  // ValidateCard runs the same automated checks Submit runs, without
+  // submitting. Drafts may be incomplete; validation says whether one is
+  // ready for review.
+  rpc ValidateCard(ValidateCardRequest) returns (ValidateCardResponse);
+
+  // Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
+  rpc SaveDeckDraft(SaveDeckDraftRequest) returns (SaveDeckDraftResponse);
+  rpc GetDeck(GetDeckRequest) returns (GetDeckResponse);
+  // ValidateDeck runs the same automated checks Submit runs, without
+  // submitting: errors block submission, closure gaps are warnings.
+  rpc ValidateDeck(ValidateDeckRequest) returns (ValidateDeckResponse);
+
+  // Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
+  rpc SaveTrackDraft(SaveTrackDraftRequest) returns (SaveTrackDraftResponse);
+  rpc GetTrack(GetTrackRequest) returns (GetTrackResponse);
+  // ValidateTrack runs the same automated checks Submit runs, without
+  // submitting.
+  rpc ValidateTrack(ValidateTrackRequest) returns (ValidateTrackResponse);
+
+  // Relations. Only draft relations can be removed.
+  rpc AddRelation(AddRelationRequest) returns (AddRelationResponse);
+  rpc RemoveRelation(RemoveRelationRequest) returns (RemoveRelationResponse);
+
+  // Publishing. Submit moves the latest draft of a card, deck or track to in
+  // review. A deck submission also includes the draft card versions it pins;
+  // a track submission requires every deck in it to be published.
+  rpc Submit(SubmitRequest) returns (SubmitResponse);
+  // ApplyDecision publishes, or returns to draft, everything in a decided
+  // submission. Applying the same decision twice has no further effect.
+  rpc ApplyDecision(ApplyDecisionRequest) returns (ApplyDecisionResponse);
+
+  // Reading: latest published versions only.
+  rpc GetPublishedDeck(GetPublishedDeckRequest) returns (GetPublishedDeckResponse);
+  rpc GetPublishedTrack(GetPublishedTrackRequest) returns (GetPublishedTrackResponse);
+  rpc ListPublishedDecks(ListPublishedDecksRequest) returns (ListPublishedDecksResponse);
+}
+
+// ---------------------------------------------------------------------------
+// Shared types
+// ---------------------------------------------------------------------------
+
+enum VersionStatus {
+  VERSION_STATUS_UNSPECIFIED = 0;
+  VERSION_STATUS_DRAFT = 1;
+  VERSION_STATUS_IN_REVIEW = 2;
+  VERSION_STATUS_PUBLISHED = 3;
+}
+
+enum MediaType {
+  MEDIA_TYPE_UNSPECIFIED = 0;
+  MEDIA_TYPE_TEXT = 1;
+  MEDIA_TYPE_IMAGE = 2;
+  MEDIA_TYPE_VIDEO = 3;
+  MEDIA_TYPE_AUDIO = 4;
+  MEDIA_TYPE_INTERACTIVE = 5;
+}
+
+enum NodeKind {
+  NODE_KIND_UNSPECIFIED = 0;
+  NODE_KIND_CARD = 1;
+  NODE_KIND_DECK = 2;
+}
+
+// RelationType mirrors the domain's closed list of relation types. Every
+// relation reads as "from <type> to", e.g. "B requires A".
+enum RelationType {
+  RELATION_TYPE_UNSPECIFIED = 0;
+  RELATION_TYPE_REQUIRES = 1;
+  RELATION_TYPE_FOLLOWS = 2;
+  RELATION_TYPE_UPDATES = 3;
+  RELATION_TYPE_CONTRADICTS = 4;
+}
+
+enum SubjectKind {
+  SUBJECT_KIND_UNSPECIFIED = 0;
+  SUBJECT_KIND_CARD = 1;
+  SUBJECT_KIND_DECK = 2;
+  SUBJECT_KIND_TRACK = 3;
+}
+
+enum DecisionOutcome {
+  DECISION_OUTCOME_UNSPECIFIED = 0;
+  DECISION_OUTCOME_APPROVE = 1;
+  DECISION_OUTCOME_REJECT = 2;
+}
+
+message Tag {
+  string slug = 1;
+  string name = 2;
+}
+
+// MediaItem is one piece of content in a card. Text items carry text; all
+// other types reference a media asset and carry a text equivalent.
+message MediaItem {
+  MediaType type = 1;
+  string text = 2;
+  string asset_id = 3;
+  string text_equivalent = 4;
+}
+
+message MediaAsset {
+  string id = 1;
+  MediaType type = 2;
+  string mime_type = 3;
+  int64 size_bytes = 4;
+  string sha256 = 5;
+  string uploaded_by = 6;
+  int64 created_at = 7;
+}
+
+message Card {
+  string id = 1;
+  string author_id = 2;
+  int64 created_at = 3;
+}
+
+message CardVersion {
+  string card_id = 1;
+  int32 version = 2;
+  VersionStatus status = 3;
+  string content_hash = 4;
+  repeated MediaItem media_items = 5;
+  repeated string tags = 6;
+  string created_by = 7;
+  int64 created_at = 8;
+  int64 published_at = 9;
+}
+
+// CardRef pins one exact card version.
+message CardRef {
+  string card_id = 1;
+  int32 version = 2;
+}
+
+message Check {
+  string id = 1;
+  string prompt = 2;
+  string answer = 3;
+}
+
+message Deck {
+  string id = 1;
+  string author_id = 2;
+  int64 created_at = 3;
+}
+
+message DeckVersion {
+  string deck_id = 1;
+  int32 version = 2;
+  VersionStatus status = 3;
+  string content_hash = 4;
+  string title = 5;
+  repeated CardRef cards = 6;
+  repeated string tags = 7;
+  repeated Check checks = 8;
+  string created_by = 9;
+  int64 created_at = 10;
+  int64 published_at = 11;
+}
+
+message Track {
+  string id = 1;
+  string author_id = 2;
+  int64 created_at = 3;
+}
+
+message TrackVersion {
+  string track_id = 1;
+  int32 version = 2;
+  VersionStatus status = 3;
+  string content_hash = 4;
+  string title = 5;
+  repeated string deck_ids = 6;
+  string created_by = 7;
+  int64 created_at = 8;
+  int64 published_at = 9;
+}
+
+message NodeRef {
+  NodeKind kind = 1;
+  string id = 2;
+}
+
+message Relation {
+  string id = 1;
+  NodeRef from = 2;
+  NodeRef to = 3;
+  RelationType type = 4;
+  // Keys allowed depend on the type, e.g. "reason" for updates.
+  map<string, string> data = 5;
+  VersionStatus status = 6;
+  string created_by = 7;
+  int64 created_at = 8;
+}
+
+message VersionRef {
+  SubjectKind kind = 1;
+  string id = 2;
+  int32 version = 3;
+}
+
+// ClosureGap: card_id requires missing_card_id, which the deck neither
+// teaches nor gets from a prerequisite deck.
+message ClosureGap {
+  string card_id = 1;
+  string missing_card_id = 2;
+}
+
+message PublishedDeckSummary {
+  string deck_id = 1;
+  int32 version = 2;
+  string title = 3;
+  repeated string tags = 4;
+  int32 card_count = 5;
+}
+
+// ---------------------------------------------------------------------------
+// Tags
+// ---------------------------------------------------------------------------
+
+message ListTagsRequest {}
+
+message ListTagsResponse {
+  repeated Tag tags = 1;
+}
+
+message CreateTagRequest {
+  Tag tag = 1;
+}
+
+message CreateTagResponse {
+  Tag tag = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Media
+// ---------------------------------------------------------------------------
+
+message CreateAssetUploadRequest {
+  MediaType type = 1;
+  string mime_type = 2;
+  int64 size_bytes = 3;
+  // Lowercase hex SHA-256 of the file; storage verifies it on upload.
+  string sha256 = 4;
+}
+
+message CreateAssetUploadResponse {
+  // The recorded asset.
+  MediaAsset asset = 1;
+  // Upload the file with an HTTP PUT to upload_url, sending upload_headers.
+  string upload_url = 2;
+  map<string, string> upload_headers = 3;
+  int64 expires_at = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Cards
+// ---------------------------------------------------------------------------
+
+message SaveCardDraftRequest {
+  // Empty to create a new card.
+  string card_id = 1;
+  repeated MediaItem media_items = 2;
+  repeated string tags = 3;
+}
+
+message SaveCardDraftResponse {
+  Card card = 1;
+  CardVersion version = 2;
+}
+
+message GetCardRequest {
+  string card_id = 1;
+}
+
+message GetCardResponse {
+  Card card = 1;
+  // Oldest first.
+  repeated CardVersion versions = 2;
+}
+
+message ValidateCardRequest {
+  string card_id = 1;
+  // 0 means the latest version.
+  int32 version = 2;
+}
+
+message ValidateCardResponse {
+  // Problems that block submission (invalid media items, missing text
+  // equivalents, unknown tags, assets not uploaded, requires cycles).
+  repeated string errors = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Decks
+// ---------------------------------------------------------------------------
+
+message SaveDeckDraftRequest {
+  // Empty to create a new deck.
+  string deck_id = 1;
+  string title = 2;
+  // Reading order; each entry pins an exact card version.
+  repeated CardRef cards = 3;
+  repeated string tags = 4;
+  repeated Check checks = 5;
+}
+
+message SaveDeckDraftResponse {
+  Deck deck = 1;
+  DeckVersion version = 2;
+}
+
+message GetDeckRequest {
+  string deck_id = 1;
+}
+
+message GetDeckResponse {
+  Deck deck = 1;
+  // Oldest first.
+  repeated DeckVersion versions = 2;
+}
+
+message ValidateDeckRequest {
+  string deck_id = 1;
+  // 0 means the latest version.
+  int32 version = 2;
+}
+
+message ValidateDeckResponse {
+  // Problems that block submission (card order, cycles, tags, invalid fields).
+  repeated string errors = 1;
+  // Warnings that do not block submission.
+  repeated ClosureGap closure_gaps = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Tracks
+// ---------------------------------------------------------------------------
+
+message SaveTrackDraftRequest {
+  // Empty to create a new track.
+  string track_id = 1;
+  string title = 2;
+  repeated string deck_ids = 3;
+}
+
+message SaveTrackDraftResponse {
+  Track track = 1;
+  TrackVersion version = 2;
+}
+
+message GetTrackRequest {
+  string track_id = 1;
+}
+
+message GetTrackResponse {
+  Track track = 1;
+  // Oldest first.
+  repeated TrackVersion versions = 2;
+}
+
+message ValidateTrackRequest {
+  string track_id = 1;
+  // 0 means the latest version.
+  int32 version = 2;
+}
+
+message ValidateTrackResponse {
+  // Problems that block submission (invalid fields, unpublished decks,
+  // steps without a deck relation).
+  repeated string errors = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Relations
+// ---------------------------------------------------------------------------
+
+message AddRelationRequest {
+  NodeRef from = 1;
+  NodeRef to = 2;
+  RelationType type = 3;
+  map<string, string> data = 4;
+}
+
+message AddRelationResponse {
+  Relation relation = 1;
+}
+
+message RemoveRelationRequest {
+  string relation_id = 1;
+}
+
+message RemoveRelationResponse {}
+
+// ---------------------------------------------------------------------------
+// Publishing
+// ---------------------------------------------------------------------------
+
+message SubmitRequest {
+  // The card, deck or track to submit; its latest version must be a draft.
+  SubjectKind kind = 1;
+  string id = 2;
+  // Draft relations to review together with the subject.
+  repeated string relation_ids = 3;
+}
+
+message SubmitResponse {
+  // Every version now in review: the subject first, then included cards.
+  repeated VersionRef versions = 1;
+  repeated string relation_ids = 2;
+  // Warnings for a deck submission.
+  repeated ClosureGap closure_gaps = 3;
+}
+
+message ApplyDecisionRequest {
+  DecisionOutcome outcome = 1;
+  repeated VersionRef versions = 2;
+  repeated string relation_ids = 3;
+  int64 decided_at = 4;
+}
+
+message ApplyDecisionResponse {}
+
+// ---------------------------------------------------------------------------
+// Reading
+// ---------------------------------------------------------------------------
+
+message GetPublishedDeckRequest {
+  string deck_id = 1;
+}
+
+message GetPublishedDeckResponse {
+  DeckVersion deck = 1;
+  // The pinned card versions, in reading order.
+  repeated CardVersion cards = 2;
+}
+
+message GetPublishedTrackRequest {
+  string track_id = 1;
+}
+
+message GetPublishedTrackResponse {
+  TrackVersion track = 1;
+  // Latest published version of each deck, in track order.
+  repeated PublishedDeckSummary decks = 2;
+}
+
+message ListPublishedDecksRequest {
+  // Optional: only decks carrying this tag.
+  string tag = 1;
+}
+
+message ListPublishedDecksResponse {
+  repeated PublishedDeckSummary decks = 1;
+}
