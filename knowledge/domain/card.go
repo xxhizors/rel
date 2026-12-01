@@ -41,9 +41,10 @@ func (v CardVersion) Ref() CardRef {
 	return CardRef{CardID: v.CardID, Version: v.Version}
 }
 
-// Validate checks the version's own invariants. Tags are checked against the
-// tag list separately with ValidateTags.
-func (v CardVersion) Validate() error {
+// ValidateDraft checks what every saved draft must satisfy: identity, a
+// version >= 1, a known status, and well-formed structure. Content may be
+// missing or incomplete (no media yet, missing text equivalents).
+func (v CardVersion) ValidateDraft() error {
 	if v.CardID == "" {
 		return errors.New("card version: card id is required")
 	}
@@ -55,6 +56,21 @@ func (v CardVersion) Validate() error {
 	}
 	if v.Status != StatusDraft && v.ContentHash == "" {
 		return fmt.Errorf("card %s v%d: a %s version needs a content hash", v.CardID, v.Version, v.Status)
+	}
+	for i, m := range v.MediaItems {
+		if !m.Type.IsValid() {
+			return fmt.Errorf("card %s v%d: media item %d: unknown type %q", v.CardID, v.Version, i, m.Type)
+		}
+	}
+	return nil
+}
+
+// Validate checks that the version is ready for review: everything
+// ValidateDraft checks, plus complete content. Tags are checked against the
+// tag list separately with ValidateTags.
+func (v CardVersion) Validate() error {
+	if err := v.ValidateDraft(); err != nil {
+		return err
 	}
 	if len(v.MediaItems) == 0 {
 		return fmt.Errorf("card %s v%d: at least one media item is required", v.CardID, v.Version)

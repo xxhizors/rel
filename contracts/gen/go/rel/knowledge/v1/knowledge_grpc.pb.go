@@ -22,13 +22,16 @@ const (
 	KnowledgeService_ListTags_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/ListTags"
 	KnowledgeService_CreateTag_FullMethodName          = "/rel.knowledge.v1.KnowledgeService/CreateTag"
 	KnowledgeService_CreateAssetUpload_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/CreateAssetUpload"
-	KnowledgeService_SaveCardDraft_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/SaveCardDraft"
+	KnowledgeService_CreateCardDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/CreateCardDraft"
+	KnowledgeService_UpdateCardDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/UpdateCardDraft"
 	KnowledgeService_GetCard_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetCard"
 	KnowledgeService_ValidateCard_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateCard"
-	KnowledgeService_SaveDeckDraft_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/SaveDeckDraft"
+	KnowledgeService_CreateDeckDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/CreateDeckDraft"
+	KnowledgeService_UpdateDeckDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/UpdateDeckDraft"
 	KnowledgeService_GetDeck_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetDeck"
 	KnowledgeService_ValidateDeck_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateDeck"
-	KnowledgeService_SaveTrackDraft_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/SaveTrackDraft"
+	KnowledgeService_CreateTrackDraft_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/CreateTrackDraft"
+	KnowledgeService_UpdateTrackDraft_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/UpdateTrackDraft"
 	KnowledgeService_GetTrack_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/GetTrack"
 	KnowledgeService_ValidateTrack_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/ValidateTrack"
 	KnowledgeService_AddRelation_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/AddRelation"
@@ -55,28 +58,35 @@ type KnowledgeServiceClient interface {
 	// Media: records a new asset and returns a URL to upload its file straight
 	// to storage. The asset id can be referenced from cards right away.
 	CreateAssetUpload(ctx context.Context, in *CreateAssetUploadRequest, opts ...grpc.CallOption) (*CreateAssetUploadResponse, error)
-	// Cards. SaveCardDraft creates a card (no card_id), updates its draft
-	// version, or starts a new draft version after a published one. It is
-	// refused while the latest version is in review. Only the author may save.
-	SaveCardDraft(ctx context.Context, in *SaveCardDraftRequest, opts ...grpc.CallOption) (*SaveCardDraftResponse, error)
+	// Cards. CreateCardDraft creates an empty card with draft version 1 and
+	// returns its id. UpdateCardDraft saves content: it updates the latest
+	// version if it is a draft, starts a new draft version if the latest is
+	// published, and is refused while the latest is in review. Only the author
+	// may update. Drafts may be incomplete.
+	CreateCardDraft(ctx context.Context, in *CreateCardDraftRequest, opts ...grpc.CallOption) (*CreateCardDraftResponse, error)
+	UpdateCardDraft(ctx context.Context, in *UpdateCardDraftRequest, opts ...grpc.CallOption) (*UpdateCardDraftResponse, error)
 	GetCard(ctx context.Context, in *GetCardRequest, opts ...grpc.CallOption) (*GetCardResponse, error)
 	// ValidateCard runs the same automated checks Submit runs, without
 	// submitting. Drafts may be incomplete; validation says whether one is
 	// ready for review.
 	ValidateCard(ctx context.Context, in *ValidateCardRequest, opts ...grpc.CallOption) (*ValidateCardResponse, error)
-	// Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
-	SaveDeckDraft(ctx context.Context, in *SaveDeckDraftRequest, opts ...grpc.CallOption) (*SaveDeckDraftResponse, error)
+	// Decks. Create and update follow the same rules as cards.
+	CreateDeckDraft(ctx context.Context, in *CreateDeckDraftRequest, opts ...grpc.CallOption) (*CreateDeckDraftResponse, error)
+	UpdateDeckDraft(ctx context.Context, in *UpdateDeckDraftRequest, opts ...grpc.CallOption) (*UpdateDeckDraftResponse, error)
 	GetDeck(ctx context.Context, in *GetDeckRequest, opts ...grpc.CallOption) (*GetDeckResponse, error)
 	// ValidateDeck runs the same automated checks Submit runs, without
 	// submitting: errors block submission, closure gaps are warnings.
 	ValidateDeck(ctx context.Context, in *ValidateDeckRequest, opts ...grpc.CallOption) (*ValidateDeckResponse, error)
-	// Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
-	SaveTrackDraft(ctx context.Context, in *SaveTrackDraftRequest, opts ...grpc.CallOption) (*SaveTrackDraftResponse, error)
+	// Tracks. Create and update follow the same rules as cards.
+	CreateTrackDraft(ctx context.Context, in *CreateTrackDraftRequest, opts ...grpc.CallOption) (*CreateTrackDraftResponse, error)
+	UpdateTrackDraft(ctx context.Context, in *UpdateTrackDraftRequest, opts ...grpc.CallOption) (*UpdateTrackDraftResponse, error)
 	GetTrack(ctx context.Context, in *GetTrackRequest, opts ...grpc.CallOption) (*GetTrackResponse, error)
 	// ValidateTrack runs the same automated checks Submit runs, without
 	// submitting.
 	ValidateTrack(ctx context.Context, in *ValidateTrackRequest, opts ...grpc.CallOption) (*ValidateTrackResponse, error)
-	// Relations. Only draft relations can be removed.
+	// Relations. AddRelation is idempotent: adding a relation with the same
+	// from, to and type as an existing draft relation returns that relation.
+	// Only draft relations can be removed.
 	AddRelation(ctx context.Context, in *AddRelationRequest, opts ...grpc.CallOption) (*AddRelationResponse, error)
 	RemoveRelation(ctx context.Context, in *RemoveRelationRequest, opts ...grpc.CallOption) (*RemoveRelationResponse, error)
 	// Publishing. Submit moves the latest draft of a card, deck or track to in
@@ -130,10 +140,20 @@ func (c *knowledgeServiceClient) CreateAssetUpload(ctx context.Context, in *Crea
 	return out, nil
 }
 
-func (c *knowledgeServiceClient) SaveCardDraft(ctx context.Context, in *SaveCardDraftRequest, opts ...grpc.CallOption) (*SaveCardDraftResponse, error) {
+func (c *knowledgeServiceClient) CreateCardDraft(ctx context.Context, in *CreateCardDraftRequest, opts ...grpc.CallOption) (*CreateCardDraftResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SaveCardDraftResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_SaveCardDraft_FullMethodName, in, out, cOpts...)
+	out := new(CreateCardDraftResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_CreateCardDraft_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *knowledgeServiceClient) UpdateCardDraft(ctx context.Context, in *UpdateCardDraftRequest, opts ...grpc.CallOption) (*UpdateCardDraftResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateCardDraftResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_UpdateCardDraft_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -160,10 +180,20 @@ func (c *knowledgeServiceClient) ValidateCard(ctx context.Context, in *ValidateC
 	return out, nil
 }
 
-func (c *knowledgeServiceClient) SaveDeckDraft(ctx context.Context, in *SaveDeckDraftRequest, opts ...grpc.CallOption) (*SaveDeckDraftResponse, error) {
+func (c *knowledgeServiceClient) CreateDeckDraft(ctx context.Context, in *CreateDeckDraftRequest, opts ...grpc.CallOption) (*CreateDeckDraftResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SaveDeckDraftResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_SaveDeckDraft_FullMethodName, in, out, cOpts...)
+	out := new(CreateDeckDraftResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_CreateDeckDraft_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *knowledgeServiceClient) UpdateDeckDraft(ctx context.Context, in *UpdateDeckDraftRequest, opts ...grpc.CallOption) (*UpdateDeckDraftResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateDeckDraftResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_UpdateDeckDraft_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -190,10 +220,20 @@ func (c *knowledgeServiceClient) ValidateDeck(ctx context.Context, in *ValidateD
 	return out, nil
 }
 
-func (c *knowledgeServiceClient) SaveTrackDraft(ctx context.Context, in *SaveTrackDraftRequest, opts ...grpc.CallOption) (*SaveTrackDraftResponse, error) {
+func (c *knowledgeServiceClient) CreateTrackDraft(ctx context.Context, in *CreateTrackDraftRequest, opts ...grpc.CallOption) (*CreateTrackDraftResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SaveTrackDraftResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_SaveTrackDraft_FullMethodName, in, out, cOpts...)
+	out := new(CreateTrackDraftResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_CreateTrackDraft_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *knowledgeServiceClient) UpdateTrackDraft(ctx context.Context, in *UpdateTrackDraftRequest, opts ...grpc.CallOption) (*UpdateTrackDraftResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateTrackDraftResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_UpdateTrackDraft_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -305,28 +345,35 @@ type KnowledgeServiceServer interface {
 	// Media: records a new asset and returns a URL to upload its file straight
 	// to storage. The asset id can be referenced from cards right away.
 	CreateAssetUpload(context.Context, *CreateAssetUploadRequest) (*CreateAssetUploadResponse, error)
-	// Cards. SaveCardDraft creates a card (no card_id), updates its draft
-	// version, or starts a new draft version after a published one. It is
-	// refused while the latest version is in review. Only the author may save.
-	SaveCardDraft(context.Context, *SaveCardDraftRequest) (*SaveCardDraftResponse, error)
+	// Cards. CreateCardDraft creates an empty card with draft version 1 and
+	// returns its id. UpdateCardDraft saves content: it updates the latest
+	// version if it is a draft, starts a new draft version if the latest is
+	// published, and is refused while the latest is in review. Only the author
+	// may update. Drafts may be incomplete.
+	CreateCardDraft(context.Context, *CreateCardDraftRequest) (*CreateCardDraftResponse, error)
+	UpdateCardDraft(context.Context, *UpdateCardDraftRequest) (*UpdateCardDraftResponse, error)
 	GetCard(context.Context, *GetCardRequest) (*GetCardResponse, error)
 	// ValidateCard runs the same automated checks Submit runs, without
 	// submitting. Drafts may be incomplete; validation says whether one is
 	// ready for review.
 	ValidateCard(context.Context, *ValidateCardRequest) (*ValidateCardResponse, error)
-	// Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
-	SaveDeckDraft(context.Context, *SaveDeckDraftRequest) (*SaveDeckDraftResponse, error)
+	// Decks. Create and update follow the same rules as cards.
+	CreateDeckDraft(context.Context, *CreateDeckDraftRequest) (*CreateDeckDraftResponse, error)
+	UpdateDeckDraft(context.Context, *UpdateDeckDraftRequest) (*UpdateDeckDraftResponse, error)
 	GetDeck(context.Context, *GetDeckRequest) (*GetDeckResponse, error)
 	// ValidateDeck runs the same automated checks Submit runs, without
 	// submitting: errors block submission, closure gaps are warnings.
 	ValidateDeck(context.Context, *ValidateDeckRequest) (*ValidateDeckResponse, error)
-	// Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
-	SaveTrackDraft(context.Context, *SaveTrackDraftRequest) (*SaveTrackDraftResponse, error)
+	// Tracks. Create and update follow the same rules as cards.
+	CreateTrackDraft(context.Context, *CreateTrackDraftRequest) (*CreateTrackDraftResponse, error)
+	UpdateTrackDraft(context.Context, *UpdateTrackDraftRequest) (*UpdateTrackDraftResponse, error)
 	GetTrack(context.Context, *GetTrackRequest) (*GetTrackResponse, error)
 	// ValidateTrack runs the same automated checks Submit runs, without
 	// submitting.
 	ValidateTrack(context.Context, *ValidateTrackRequest) (*ValidateTrackResponse, error)
-	// Relations. Only draft relations can be removed.
+	// Relations. AddRelation is idempotent: adding a relation with the same
+	// from, to and type as an existing draft relation returns that relation.
+	// Only draft relations can be removed.
 	AddRelation(context.Context, *AddRelationRequest) (*AddRelationResponse, error)
 	RemoveRelation(context.Context, *RemoveRelationRequest) (*RemoveRelationResponse, error)
 	// Publishing. Submit moves the latest draft of a card, deck or track to in
@@ -359,8 +406,11 @@ func (UnimplementedKnowledgeServiceServer) CreateTag(context.Context, *CreateTag
 func (UnimplementedKnowledgeServiceServer) CreateAssetUpload(context.Context, *CreateAssetUploadRequest) (*CreateAssetUploadResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateAssetUpload not implemented")
 }
-func (UnimplementedKnowledgeServiceServer) SaveCardDraft(context.Context, *SaveCardDraftRequest) (*SaveCardDraftResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SaveCardDraft not implemented")
+func (UnimplementedKnowledgeServiceServer) CreateCardDraft(context.Context, *CreateCardDraftRequest) (*CreateCardDraftResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCardDraft not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) UpdateCardDraft(context.Context, *UpdateCardDraftRequest) (*UpdateCardDraftResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateCardDraft not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) GetCard(context.Context, *GetCardRequest) (*GetCardResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCard not implemented")
@@ -368,8 +418,11 @@ func (UnimplementedKnowledgeServiceServer) GetCard(context.Context, *GetCardRequ
 func (UnimplementedKnowledgeServiceServer) ValidateCard(context.Context, *ValidateCardRequest) (*ValidateCardResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateCard not implemented")
 }
-func (UnimplementedKnowledgeServiceServer) SaveDeckDraft(context.Context, *SaveDeckDraftRequest) (*SaveDeckDraftResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SaveDeckDraft not implemented")
+func (UnimplementedKnowledgeServiceServer) CreateDeckDraft(context.Context, *CreateDeckDraftRequest) (*CreateDeckDraftResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateDeckDraft not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) UpdateDeckDraft(context.Context, *UpdateDeckDraftRequest) (*UpdateDeckDraftResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateDeckDraft not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) GetDeck(context.Context, *GetDeckRequest) (*GetDeckResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDeck not implemented")
@@ -377,8 +430,11 @@ func (UnimplementedKnowledgeServiceServer) GetDeck(context.Context, *GetDeckRequ
 func (UnimplementedKnowledgeServiceServer) ValidateDeck(context.Context, *ValidateDeckRequest) (*ValidateDeckResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateDeck not implemented")
 }
-func (UnimplementedKnowledgeServiceServer) SaveTrackDraft(context.Context, *SaveTrackDraftRequest) (*SaveTrackDraftResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SaveTrackDraft not implemented")
+func (UnimplementedKnowledgeServiceServer) CreateTrackDraft(context.Context, *CreateTrackDraftRequest) (*CreateTrackDraftResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateTrackDraft not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) UpdateTrackDraft(context.Context, *UpdateTrackDraftRequest) (*UpdateTrackDraftResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateTrackDraft not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) GetTrack(context.Context, *GetTrackRequest) (*GetTrackResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTrack not implemented")
@@ -482,20 +538,38 @@ func _KnowledgeService_CreateAssetUpload_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _KnowledgeService_SaveCardDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SaveCardDraftRequest)
+func _KnowledgeService_CreateCardDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCardDraftRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).SaveCardDraft(ctx, in)
+		return srv.(KnowledgeServiceServer).CreateCardDraft(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: KnowledgeService_SaveCardDraft_FullMethodName,
+		FullMethod: KnowledgeService_CreateCardDraft_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).SaveCardDraft(ctx, req.(*SaveCardDraftRequest))
+		return srv.(KnowledgeServiceServer).CreateCardDraft(ctx, req.(*CreateCardDraftRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _KnowledgeService_UpdateCardDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCardDraftRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).UpdateCardDraft(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_UpdateCardDraft_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).UpdateCardDraft(ctx, req.(*UpdateCardDraftRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -536,20 +610,38 @@ func _KnowledgeService_ValidateCard_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _KnowledgeService_SaveDeckDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SaveDeckDraftRequest)
+func _KnowledgeService_CreateDeckDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateDeckDraftRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).SaveDeckDraft(ctx, in)
+		return srv.(KnowledgeServiceServer).CreateDeckDraft(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: KnowledgeService_SaveDeckDraft_FullMethodName,
+		FullMethod: KnowledgeService_CreateDeckDraft_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).SaveDeckDraft(ctx, req.(*SaveDeckDraftRequest))
+		return srv.(KnowledgeServiceServer).CreateDeckDraft(ctx, req.(*CreateDeckDraftRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _KnowledgeService_UpdateDeckDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateDeckDraftRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).UpdateDeckDraft(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_UpdateDeckDraft_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).UpdateDeckDraft(ctx, req.(*UpdateDeckDraftRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -590,20 +682,38 @@ func _KnowledgeService_ValidateDeck_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _KnowledgeService_SaveTrackDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SaveTrackDraftRequest)
+func _KnowledgeService_CreateTrackDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateTrackDraftRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).SaveTrackDraft(ctx, in)
+		return srv.(KnowledgeServiceServer).CreateTrackDraft(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: KnowledgeService_SaveTrackDraft_FullMethodName,
+		FullMethod: KnowledgeService_CreateTrackDraft_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).SaveTrackDraft(ctx, req.(*SaveTrackDraftRequest))
+		return srv.(KnowledgeServiceServer).CreateTrackDraft(ctx, req.(*CreateTrackDraftRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _KnowledgeService_UpdateTrackDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateTrackDraftRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).UpdateTrackDraft(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_UpdateTrackDraft_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).UpdateTrackDraft(ctx, req.(*UpdateTrackDraftRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -790,8 +900,12 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _KnowledgeService_CreateAssetUpload_Handler,
 		},
 		{
-			MethodName: "SaveCardDraft",
-			Handler:    _KnowledgeService_SaveCardDraft_Handler,
+			MethodName: "CreateCardDraft",
+			Handler:    _KnowledgeService_CreateCardDraft_Handler,
+		},
+		{
+			MethodName: "UpdateCardDraft",
+			Handler:    _KnowledgeService_UpdateCardDraft_Handler,
 		},
 		{
 			MethodName: "GetCard",
@@ -802,8 +916,12 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _KnowledgeService_ValidateCard_Handler,
 		},
 		{
-			MethodName: "SaveDeckDraft",
-			Handler:    _KnowledgeService_SaveDeckDraft_Handler,
+			MethodName: "CreateDeckDraft",
+			Handler:    _KnowledgeService_CreateDeckDraft_Handler,
+		},
+		{
+			MethodName: "UpdateDeckDraft",
+			Handler:    _KnowledgeService_UpdateDeckDraft_Handler,
 		},
 		{
 			MethodName: "GetDeck",
@@ -814,8 +932,12 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _KnowledgeService_ValidateDeck_Handler,
 		},
 		{
-			MethodName: "SaveTrackDraft",
-			Handler:    _KnowledgeService_SaveTrackDraft_Handler,
+			MethodName: "CreateTrackDraft",
+			Handler:    _KnowledgeService_CreateTrackDraft_Handler,
+		},
+		{
+			MethodName: "UpdateTrackDraft",
+			Handler:    _KnowledgeService_UpdateTrackDraft_Handler,
 		},
 		{
 			MethodName: "GetTrack",

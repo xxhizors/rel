@@ -21,9 +21,10 @@ type VersionRef struct {
 
 // VersionSubmitted: an author sent versions for review. For a deck submission,
 // Versions holds the deck version first, then every new card version it
-// introduces.
+// introduces. RelationIDs are the relations reviewed with them.
 type VersionSubmitted struct {
 	Versions    []VersionRef `json:"versions"`
+	RelationIDs []string     `json:"relationIds,omitempty"`
 	AuthorID    string       `json:"authorId"`
 	SubmittedAt int64        `json:"submittedAt"`
 }

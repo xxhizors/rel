@@ -26,7 +26,6 @@ Every service and app is its own folder at the repo root. Every Go service folde
 /review/      go.mod (rel/review)     domain/ repository/ service/
 /learning/    go.mod (rel/learning)   domain/ repository/ service/
 /gateway/     go.mod (rel/gateway)    handler/ (BFF: HTTP routes, auth middleware, aggregation; no domain)
-/monolith/    go.mod (rel/monolith)   main.go: composition root that wires every service into one process
 /contracts/   go.mod (rel/contracts)  proto/rel/<service>/v1/*.proto → gen/go/rel/<service>/v1 (buf lint + buf generate)
 /pkg/         go.mod (rel/pkg)        shared Go libraries (copied from go-commons)
 /dashboard/                   Next.js: creator and internal (review) dashboards
@@ -98,7 +97,7 @@ Aggregates:
 - **Card** — identity + list of **card versions**. A card version holds ordered media items and tags.
 - **Deck** — identity + list of **deck versions**. A deck version holds an ordered list of pinned card versions, tags and its checks.
 - **Track** — identity + list of **track versions**. A track version holds a title and an ordered list of deck ids (not pinned: each deck version is itself reviewed).
-- **Relation** — a directed link between two nodes (card or deck), read as "From <type> To", with optional data (`map[string]string`). Carries a status; reviewed with the submission that adds it.
+- **Relation** — a directed link between two nodes (card or deck), read as "From  To", with optional data (`map[string]string`). Carries a status; reviewed with the submission that adds it.
 - **Relation type** — a closed enum with one table of rules per type: allowed endpoints, whether it orders reading, whether it must stay acyclic, allowed data keys. Graph checks read these rules instead of hard-coding types. First cut: `requires` (card→card, deck→deck; orders reading; acyclic), `follows`, `updates` (needs `reason`), `contradicts` (needs `reason`, optional `source`).
 - **Tag list** — the fixed, reviewed list of tags.
 
@@ -176,11 +175,14 @@ Invariants:
 |---|---|---|
 | **MongoDB** | **Source of truth** | Everything: cards, card versions, decks, deck versions, tracks, track versions, relations, tags, media assets (metadata). |
 | **S3** (SeaweedFS locally) | Heavy media files | `assets/{assetId}`. Immutable: a new file is a new asset, so assets are reused safely across versions. |
-| **Neo4j** | **Projection** for traversal, listing and rule checks | A copy of only the fields it needs. Can always be rebuilt from MongoDB. |
+| **Neo4j** | **Projection of published knowledge only**, for traversal, cycle checks and pin lookups | A copy of only the fields it needs. Drafts and in-review content never enter it. Can always be rebuilt from MongoDB. |
 
-- **Writes go to MongoDB only**, in a transaction when several documents change (Submit, ApplyDecision).
-- **A projector** follows MongoDB change streams and upserts the matching nodes and relationships in Neo4j. Every upsert is idempotent, so replays are safe.
+- **Writes go to MongoDB first**, in a transaction when several documents change (Submit, ApplyDecision).
+- **Only publishing writes to Neo4j.** When a submission is approved, the service writes MongoDB first, then the published versions, tags and relations to Neo4j (dual write; a change-stream projector can replace it later). Every Neo4j upsert is idempotent.
+- **Retry rule.** If the Neo4j write fails, the call returns an error. On retry the service checks MongoDB: if the change is already there (e.g. already published), it only redoes the Neo4j write and returns success.
+- **Checks that involve drafts** (card order, closure, track steps) use MongoDB. The cycle check for new `requires` relations loads the published graph reachable from them from Neo4j and adds the submission's relations in memory.
 - **Rebuild** replays every MongoDB document into an empty Neo4j. This is also how we would move to another graph database.
+- **Neptune-compatible queries.** Graph queries stay within the openCypher subset AWS Neptune supports (no APOC, no Neo4j-only syntax such as quantified path patterns; uniqueness comes from `MERGE` on our ids, with Neo4j constraints only as a safety net). `pkg/neo4j` uses the Bolt driver, which Neptune also accepts.
 - **Reads:** traversal, lists and "which decks pin this card version" come from Neo4j. Full version details come from MongoDB. Published versions never change, so they can be cached (HTTP cache or CDN) in front of the API.
 - **Content hash:** each card and deck version stores a SHA-256 of its content (including each referenced asset's hash). Review records the hash it approved, so what was verified is provably what learners see.
 
@@ -213,7 +215,7 @@ Invariants:
 | Node | Properties copied from MongoDB |
 |---|---|
 | `Card`, `Deck`, `Track` | `id`, `authorId` |
-| `CardVersion` | `cardId`, `version`, `status`, `contentHash` |
+| `CardVersion` | `cardId`, `version`, `contentHash` |
 | `DeckVersion`, `TrackVersion` | as above, plus `title` |
 | `Tag` | `slug`, `name` |
 
@@ -221,10 +223,10 @@ Invariants:
 |---|---|
 | `HAS_VERSION`, `TAGGED` | none |
 | `CONTAINS` (DeckVersion → CardVersion), `INCLUDES` (TrackVersion → Deck) | `position` |
-| `REQUIRES`, `FOLLOWS`, `UPDATES`, `CONTRADICTS` (one Neo4j type per relation type) | `id`, `status`, `data_<key>` |
+| `REQUIRES`, `FOLLOWS`, `UPDATES`, `CONTRADICTS` (one Neo4j type per relation type) | `id`, `data_<key>` |
 
 - **Domain relations attach to Card and Deck identities, not versions.** A relation is a fact about the idea. Review enforces that a new version keeps the same idea; a changed idea is a new card.
-- Draft and published relations live side by side; reading and traversal filter on `status = 'published'`.
+- Everything in the graph is published, so no status is stored and no query filters on it.
 - Constraints: unique `Card.id`, `Deck.id`, `Track.id`, `Tag.slug`; unique (`cardId`, `version`) on versions.
 
 ### API (gRPC, minimum)
@@ -237,13 +239,21 @@ The caller's user id comes from the request context, set by the gateway; request
 |---|---|---|
 | Tags | `ListTags`, `CreateTag` | |
 | Media | `CreateAssetUpload` | Records the asset and returns a presigned upload URL in one call. |
-| Cards | `SaveCardDraft`, `GetCard`, `ValidateCard` | Save…Draft: no id creates v1; latest draft is updated; latest published starts a new draft version; in review is refused. Only the author edits drafts. Drafts may be incomplete: saving checks structure only. |
-| Decks | `SaveDeckDraft`, `GetDeck`, `ValidateDeck` | ValidateDeck returns errors (order, cycles, tags, pinned cards) and closure warnings. |
-| Tracks | `SaveTrackDraft`, `GetTrack`, `ValidateTrack` | |
-| Relations | `AddRelation`, `RemoveRelation` | Draft relations only. |
+| Cards | `CreateCardDraft`, `UpdateCardDraft`, `GetCard`, `ValidateCard` | Create returns a server-generated id for an empty draft v1 (a retried create leaves at most an empty draft). Update: latest draft is updated; latest published starts a new draft version; in review is refused. Only the author updates drafts. Drafts may be incomplete: saving checks structure only. |
+| Decks | `CreateDeckDraft`, `UpdateDeckDraft`, `GetDeck`, `ValidateDeck` | ValidateDeck returns errors (order, cycles, tags, pinned cards) and closure warnings. |
+| Tracks | `CreateTrackDraft`, `UpdateTrackDraft`, `GetTrack`, `ValidateTrack` | |
+| Relations | `AddRelation`, `RemoveRelation` | AddRelation is idempotent on (from, to, type). Only draft relations can be removed. |
 | Publishing | `Submit` | Runs the same automated validation as Validate…; refuses on any error. Then moves the subject to in review. A deck submission automatically includes the draft card versions it pins; relations are listed explicitly. A track submission requires all its decks to be published. Publishes `VersionSubmitted`. |
 | | `ApplyDecision` | Publishes or returns to draft everything in a decided submission. Idempotent. |
 | Reading | `GetPublishedDeck`, `GetPublishedTrack`, `ListPublishedDecks` | Latest published version, with card content resolved. |
+
+### Service layer (`knowledge/service`)
+
+- One `Base…Service` per area: Tag, Asset, Card, Deck, Track, Relation, Publishing, Reading. Each takes the shared `Deps` (repositories, graph, file store, transactions, event publisher, clock, id generator), so tests inject mocks and a fixed clock.
+- **Readiness checks live in one place** (`validator`) and are used by both `Validate…` and `Submit`. They consider published relations plus the relations being submitted (`Validate…` previews the caller's own draft relations).
+- **Submit:** load → validate → compute content hashes (deck hash over its cards' hashes) → move everything to in review in one MongoDB transaction → publish `VersionSubmitted`. If the subject is already in review, it is a retry: nothing is saved and the event is published again.
+- **ApplyDecision:** move every version and relation to published (or back to draft) in one MongoDB transaction, skipping anything already there (retry). On approval, then write tags, identities, versions and relations to Neo4j and publish `…VersionPublished`. A failed graph write returns an error; the retry finds MongoDB already published and only redoes the graph.
+- `BaseEventPublisher.Publish` takes `interface{}` rather than `any`: the pegomock version in use cannot mock the `any` alias.
 
 ---
 

@@ -17,31 +17,38 @@ service KnowledgeService {
   // to storage. The asset id can be referenced from cards right away.
   rpc CreateAssetUpload(CreateAssetUploadRequest) returns (CreateAssetUploadResponse);
 
-  // Cards. SaveCardDraft creates a card (no card_id), updates its draft
-  // version, or starts a new draft version after a published one. It is
-  // refused while the latest version is in review. Only the author may save.
-  rpc SaveCardDraft(SaveCardDraftRequest) returns (SaveCardDraftResponse);
+  // Cards. CreateCardDraft creates an empty card with draft version 1 and
+  // returns its id. UpdateCardDraft saves content: it updates the latest
+  // version if it is a draft, starts a new draft version if the latest is
+  // published, and is refused while the latest is in review. Only the author
+  // may update. Drafts may be incomplete.
+  rpc CreateCardDraft(CreateCardDraftRequest) returns (CreateCardDraftResponse);
+  rpc UpdateCardDraft(UpdateCardDraftRequest) returns (UpdateCardDraftResponse);
   rpc GetCard(GetCardRequest) returns (GetCardResponse);
   // ValidateCard runs the same automated checks Submit runs, without
   // submitting. Drafts may be incomplete; validation says whether one is
   // ready for review.
   rpc ValidateCard(ValidateCardRequest) returns (ValidateCardResponse);
 
-  // Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
-  rpc SaveDeckDraft(SaveDeckDraftRequest) returns (SaveDeckDraftResponse);
+  // Decks. Create and update follow the same rules as cards.
+  rpc CreateDeckDraft(CreateDeckDraftRequest) returns (CreateDeckDraftResponse);
+  rpc UpdateDeckDraft(UpdateDeckDraftRequest) returns (UpdateDeckDraftResponse);
   rpc GetDeck(GetDeckRequest) returns (GetDeckResponse);
   // ValidateDeck runs the same automated checks Submit runs, without
   // submitting: errors block submission, closure gaps are warnings.
   rpc ValidateDeck(ValidateDeckRequest) returns (ValidateDeckResponse);
 
-  // Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
-  rpc SaveTrackDraft(SaveTrackDraftRequest) returns (SaveTrackDraftResponse);
+  // Tracks. Create and update follow the same rules as cards.
+  rpc CreateTrackDraft(CreateTrackDraftRequest) returns (CreateTrackDraftResponse);
+  rpc UpdateTrackDraft(UpdateTrackDraftRequest) returns (UpdateTrackDraftResponse);
   rpc GetTrack(GetTrackRequest) returns (GetTrackResponse);
   // ValidateTrack runs the same automated checks Submit runs, without
   // submitting.
   rpc ValidateTrack(ValidateTrackRequest) returns (ValidateTrackResponse);
 
-  // Relations. Only draft relations can be removed.
+  // Relations. AddRelation is idempotent: adding a relation with the same
+  // from, to and type as an existing draft relation returns that relation.
+  // Only draft relations can be removed.
   rpc AddRelation(AddRelationRequest) returns (AddRelationResponse);
   rpc RemoveRelation(RemoveRelationRequest) returns (RemoveRelationResponse);
 
@@ -281,14 +288,20 @@ message CreateAssetUploadResponse {
 // Cards
 // ---------------------------------------------------------------------------
 
-message SaveCardDraftRequest {
-  // Empty to create a new card.
+message CreateCardDraftRequest {}
+
+message CreateCardDraftResponse {
+  Card card = 1;
+  CardVersion version = 2;
+}
+
+message UpdateCardDraftRequest {
   string card_id = 1;
   repeated MediaItem media_items = 2;
   repeated string tags = 3;
 }
 
-message SaveCardDraftResponse {
+message UpdateCardDraftResponse {
   Card card = 1;
   CardVersion version = 2;
 }
@@ -319,8 +332,14 @@ message ValidateCardResponse {
 // Decks
 // ---------------------------------------------------------------------------
 
-message SaveDeckDraftRequest {
-  // Empty to create a new deck.
+message CreateDeckDraftRequest {}
+
+message CreateDeckDraftResponse {
+  Deck deck = 1;
+  DeckVersion version = 2;
+}
+
+message UpdateDeckDraftRequest {
   string deck_id = 1;
   string title = 2;
   // Reading order; each entry pins an exact card version.
@@ -329,7 +348,7 @@ message SaveDeckDraftRequest {
   repeated Check checks = 5;
 }
 
-message SaveDeckDraftResponse {
+message UpdateDeckDraftResponse {
   Deck deck = 1;
   DeckVersion version = 2;
 }
@@ -361,14 +380,20 @@ message ValidateDeckResponse {
 // Tracks
 // ---------------------------------------------------------------------------
 
-message SaveTrackDraftRequest {
-  // Empty to create a new track.
+message CreateTrackDraftRequest {}
+
+message CreateTrackDraftResponse {
+  Track track = 1;
+  TrackVersion version = 2;
+}
+
+message UpdateTrackDraftRequest {
   string track_id = 1;
   string title = 2;
   repeated string deck_ids = 3;
 }
 
-message SaveTrackDraftResponse {
+message UpdateTrackDraftResponse {
   Track track = 1;
   TrackVersion version = 2;
 }

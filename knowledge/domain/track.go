@@ -39,9 +39,10 @@ type TrackVersion struct {
 	PublishedAt int64         `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
 }
 
-// Validate checks the version's own invariants. That each step follows a deck
-// relation is checked separately with ValidateTrackSteps.
-func (v TrackVersion) Validate() error {
+// ValidateDraft checks what every saved draft must satisfy: identity, a
+// version >= 1, a known status, and no empty deck ids. The title and decks may
+// be missing.
+func (v TrackVersion) ValidateDraft() error {
 	if v.TrackID == "" {
 		return errors.New("track version: track id is required")
 	}
@@ -54,6 +55,22 @@ func (v TrackVersion) Validate() error {
 	if v.Status != StatusDraft && v.ContentHash == "" {
 		return fmt.Errorf("track %s v%d: a %s version needs a content hash", v.TrackID, v.Version, v.Status)
 	}
+	for _, id := range v.DeckIDs {
+		if id == "" {
+			return fmt.Errorf("track %s v%d: deck id is required", v.TrackID, v.Version)
+		}
+	}
+	return nil
+}
+
+// Validate checks that the version is ready for review: everything
+// ValidateDraft checks, plus a title, at least one deck and no repeated
+// decks. That each step follows a deck relation is checked separately with
+// ValidateTrackSteps.
+func (v TrackVersion) Validate() error {
+	if err := v.ValidateDraft(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(v.Title) == "" {
 		return fmt.Errorf("track %s v%d: title is required", v.TrackID, v.Version)
 	}
@@ -62,9 +79,6 @@ func (v TrackVersion) Validate() error {
 	}
 	seen := make(map[string]bool, len(v.DeckIDs))
 	for _, id := range v.DeckIDs {
-		if id == "" {
-			return fmt.Errorf("track %s v%d: deck id is required", v.TrackID, v.Version)
-		}
 		if seen[id] {
 			return fmt.Errorf("track %s v%d: deck %s appears more than once", v.TrackID, v.Version, id)
 		}
