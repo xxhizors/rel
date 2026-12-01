@@ -3,6 +3,10 @@ package s3
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -16,6 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
@@ -186,6 +191,60 @@ func (s *S3Service) GetPresignedDownloadURL(ctx context.Context, s3Key string, e
 	}
 
 	return request.URL, nil
+}
+
+// ErrFileNotFound is returned by HeadFile when no file exists at the key.
+var ErrFileNotFound = errors.New("file not found")
+
+func (s *S3Service) GetPresignedUploadURLWithChecks(ctx context.Context, s3Key string, check UploadCheck, expiration time.Duration) (*PresignedUpload, error) {
+	sum, err := hex.DecodeString(check.SHA256Hex)
+	if err != nil || len(sum) != sha256.Size {
+		return nil, fmt.Errorf("invalid sha256 %q", check.SHA256Hex)
+	}
+	presignClient := s3.NewPresignClient(s.client)
+	request, err := presignClient.PresignPutObject(ctx, &s3.PutObjectInput{
+		Bucket:            aws.String(s.bucket),
+		Key:               aws.String(s3Key),
+		ContentType:       aws.String(check.ContentType),
+		ContentLength:     aws.Int64(check.SizeBytes),
+		ChecksumAlgorithm: types.ChecksumAlgorithmSha256,
+		ChecksumSHA256:    aws.String(base64.StdEncoding.EncodeToString(sum)),
+	}, func(opts *s3.PresignOptions) {
+		opts.Expires = expiration
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate presigned upload URL: %w", err)
+	}
+	headers := make(map[string]string, len(request.SignedHeader))
+	for name, values := range request.SignedHeader {
+		// Host and Content-Length are set by the HTTP client itself.
+		if strings.EqualFold(name, "Host") || strings.EqualFold(name, "Content-Length") || len(values) == 0 {
+			continue
+		}
+		headers[name] = values[0]
+	}
+	return &PresignedUpload{URL: request.URL, Headers: headers}, nil
+}
+
+func (s *S3Service) HeadFile(ctx context.Context, s3Key string) (*FileInfo, error) {
+	out, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{
+		Bucket:       aws.String(s.bucket),
+		Key:          aws.String(s3Key),
+		ChecksumMode: types.ChecksumModeEnabled,
+	})
+	if err != nil {
+		var notFound *types.NotFound
+		var apiErr smithy.APIError
+		if errors.As(err, &notFound) || (errors.As(err, &apiErr) && (apiErr.ErrorCode() == "NotFound" || apiErr.ErrorCode() == "NoSuchKey")) {
+			return nil, ErrFileNotFound
+		}
+		return nil, fmt.Errorf("failed to head %s: %w", s3Key, err)
+	}
+	return &FileInfo{
+		SizeBytes:      aws.ToInt64(out.ContentLength),
+		ContentType:    aws.ToString(out.ContentType),
+		ChecksumSHA256: aws.ToString(out.ChecksumSHA256),
+	}, nil
 }
 
 func (s *S3Service) GetPresignedUploadURL(ctx context.Context, s3Key string, expiration time.Duration) (string, error) {
