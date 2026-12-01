@@ -26,7 +26,7 @@ func NewMockBaseMediaAssetRepository(options ...pegomock.Option) *MockBaseMediaA
 func (mock *MockBaseMediaAssetRepository) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBaseMediaAssetRepository) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBaseMediaAssetRepository) Create(ctx lib.CustomContext, asset domain.MediaAsset) lib.CustomError {
+func (mock *MockBaseMediaAssetRepository) Create(ctx lib.CustomContext, asset *domain.MediaAsset) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseMediaAssetRepository().")
 	}
@@ -116,7 +116,7 @@ type VerifierMockBaseMediaAssetRepository struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBaseMediaAssetRepository) Create(ctx lib.CustomContext, asset domain.MediaAsset) *MockBaseMediaAssetRepository_Create_OngoingVerification {
+func (verifier *VerifierMockBaseMediaAssetRepository) Create(ctx lib.CustomContext, asset *domain.MediaAsset) *MockBaseMediaAssetRepository_Create_OngoingVerification {
 	_params := []pegomock.Param{ctx, asset}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "Create", _params, verifier.timeout)
 	return &MockBaseMediaAssetRepository_Create_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -127,12 +127,12 @@ type MockBaseMediaAssetRepository_Create_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseMediaAssetRepository_Create_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.MediaAsset) {
+func (c *MockBaseMediaAssetRepository_Create_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.MediaAsset) {
 	ctx, asset := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], asset[len(asset)-1]
 }
 
-func (c *MockBaseMediaAssetRepository_Create_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.MediaAsset) {
+func (c *MockBaseMediaAssetRepository_Create_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.MediaAsset) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -142,9 +142,9 @@ func (c *MockBaseMediaAssetRepository_Create_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.MediaAsset, len(c.methodInvocations))
+			_param1 = make([]*domain.MediaAsset, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.MediaAsset)
+				_param1[u] = param.(*domain.MediaAsset)
 			}
 		}
 	}

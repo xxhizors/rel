@@ -26,7 +26,7 @@ func NewMockBaseCardRepository(options ...pegomock.Option) *MockBaseCardReposito
 func (mock *MockBaseCardRepository) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBaseCardRepository) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBaseCardRepository) CreateCard(ctx lib.CustomContext, card domain.Card) lib.CustomError {
+func (mock *MockBaseCardRepository) CreateCard(ctx lib.CustomContext, card *domain.Card) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseCardRepository().")
 	}
@@ -117,7 +117,7 @@ func (mock *MockBaseCardRepository) ListCardVersions(ctx lib.CustomContext, card
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseCardRepository) SaveCardVersion(ctx lib.CustomContext, v domain.CardVersion) lib.CustomError {
+func (mock *MockBaseCardRepository) SaveCardVersion(ctx lib.CustomContext, v *domain.CardVersion) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseCardRepository().")
 	}
@@ -169,7 +169,7 @@ type VerifierMockBaseCardRepository struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBaseCardRepository) CreateCard(ctx lib.CustomContext, card domain.Card) *MockBaseCardRepository_CreateCard_OngoingVerification {
+func (verifier *VerifierMockBaseCardRepository) CreateCard(ctx lib.CustomContext, card *domain.Card) *MockBaseCardRepository_CreateCard_OngoingVerification {
 	_params := []pegomock.Param{ctx, card}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "CreateCard", _params, verifier.timeout)
 	return &MockBaseCardRepository_CreateCard_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -180,12 +180,12 @@ type MockBaseCardRepository_CreateCard_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseCardRepository_CreateCard_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Card) {
+func (c *MockBaseCardRepository_CreateCard_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Card) {
 	ctx, card := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], card[len(card)-1]
 }
 
-func (c *MockBaseCardRepository_CreateCard_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Card) {
+func (c *MockBaseCardRepository_CreateCard_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Card) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -195,9 +195,9 @@ func (c *MockBaseCardRepository_CreateCard_OngoingVerification) GetAllCapturedAr
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Card, len(c.methodInvocations))
+			_param1 = make([]*domain.Card, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Card)
+				_param1[u] = param.(*domain.Card)
 			}
 		}
 	}
@@ -350,7 +350,7 @@ func (c *MockBaseCardRepository_ListCardVersions_OngoingVerification) GetAllCapt
 	return
 }
 
-func (verifier *VerifierMockBaseCardRepository) SaveCardVersion(ctx lib.CustomContext, v domain.CardVersion) *MockBaseCardRepository_SaveCardVersion_OngoingVerification {
+func (verifier *VerifierMockBaseCardRepository) SaveCardVersion(ctx lib.CustomContext, v *domain.CardVersion) *MockBaseCardRepository_SaveCardVersion_OngoingVerification {
 	_params := []pegomock.Param{ctx, v}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "SaveCardVersion", _params, verifier.timeout)
 	return &MockBaseCardRepository_SaveCardVersion_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -361,12 +361,12 @@ type MockBaseCardRepository_SaveCardVersion_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseCardRepository_SaveCardVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.CardVersion) {
+func (c *MockBaseCardRepository_SaveCardVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.CardVersion) {
 	ctx, v := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], v[len(v)-1]
 }
 
-func (c *MockBaseCardRepository_SaveCardVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.CardVersion) {
+func (c *MockBaseCardRepository_SaveCardVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.CardVersion) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -376,9 +376,9 @@ func (c *MockBaseCardRepository_SaveCardVersion_OngoingVerification) GetAllCaptu
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.CardVersion, len(c.methodInvocations))
+			_param1 = make([]*domain.CardVersion, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.CardVersion)
+				_param1[u] = param.(*domain.CardVersion)
 			}
 		}
 	}

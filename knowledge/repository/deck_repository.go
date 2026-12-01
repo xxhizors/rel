@@ -22,18 +22,18 @@ type PublishedDeckFilter struct {
 
 // BaseDeckRepository stores decks and their versions.
 type BaseDeckRepository interface {
-	CreateDeck(ctx lib.CustomContext, deck domain.Deck) lib.CustomError
+	CreateDeck(ctx lib.CustomContext, deck *domain.Deck) lib.CustomError
 	// GetDeck returns NotFound if the deck does not exist.
 	GetDeck(ctx lib.CustomContext, deckID string) (*domain.Deck, lib.CustomError)
 	// SaveDeckVersion creates or overwrites the version (deckId, version).
-	SaveDeckVersion(ctx lib.CustomContext, v domain.DeckVersion) lib.CustomError
+	SaveDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) lib.CustomError
 	// GetDeckVersion returns NotFound if the version does not exist.
 	GetDeckVersion(ctx lib.CustomContext, deckID string, version int) (*domain.DeckVersion, lib.CustomError)
 	// ListDeckVersions returns every version of a deck, oldest first.
 	ListDeckVersions(ctx lib.CustomContext, deckID string) ([]*domain.DeckVersion, lib.CustomError)
 	// ListLatestPublishedDeckVersions returns, for each deck matching filter,
 	// its highest published version, ordered by deck id.
-	ListLatestPublishedDeckVersions(ctx lib.CustomContext, filter PublishedDeckFilter) ([]*domain.DeckVersion, lib.CustomError)
+	ListLatestPublishedDeckVersions(ctx lib.CustomContext, filter *PublishedDeckFilter) ([]*domain.DeckVersion, lib.CustomError)
 }
 
 type deckVersionDoc struct {
@@ -49,7 +49,7 @@ func NewMongoDeckRepository(db mongo.BaseMongoDB) *MongoDeckRepository {
 	return &MongoDeckRepository{db: db}
 }
 
-func (r *MongoDeckRepository) CreateDeck(ctx lib.CustomContext, deck domain.Deck) lib.CustomError {
+func (r *MongoDeckRepository) CreateDeck(ctx lib.CustomContext, deck *domain.Deck) lib.CustomError {
 	_, err := r.db.Create(ctx.Ctx, CollectionDecks, deck)
 	return mapErr(ctx, err, "deck "+deck.ID)
 }
@@ -62,9 +62,9 @@ func (r *MongoDeckRepository) GetDeck(ctx lib.CustomContext, deckID string) (*do
 	return &deck, lib.EmptyCustomError()
 }
 
-func (r *MongoDeckRepository) SaveDeckVersion(ctx lib.CustomContext, v domain.DeckVersion) lib.CustomError {
+func (r *MongoDeckRepository) SaveDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) lib.CustomError {
 	id := versionDocID(v.DeckID, v.Version)
-	err := r.db.Upsert(ctx.Ctx, CollectionDeckVersions, id, deckVersionDoc{ID: id, DeckVersion: v})
+	err := r.db.Upsert(ctx.Ctx, CollectionDeckVersions, id, deckVersionDoc{ID: id, DeckVersion: *v})
 	return mapErr(ctx, err, "deck version "+id)
 }
 
@@ -86,8 +86,11 @@ func (r *MongoDeckRepository) ListDeckVersions(ctx lib.CustomContext, deckID str
 	return deckVersionsFromDocs(docs), lib.EmptyCustomError()
 }
 
-func (r *MongoDeckRepository) ListLatestPublishedDeckVersions(ctx lib.CustomContext, filter PublishedDeckFilter) ([]*domain.DeckVersion, lib.CustomError) {
+func (r *MongoDeckRepository) ListLatestPublishedDeckVersions(ctx lib.CustomContext, filter *PublishedDeckFilter) ([]*domain.DeckVersion, lib.CustomError) {
 	query := bson.M{"status": domain.StatusPublished}
+	if filter == nil {
+		filter = &PublishedDeckFilter{}
+	}
 	if filter.Tag != "" {
 		query["tags"] = filter.Tag
 	}

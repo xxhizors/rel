@@ -29,7 +29,7 @@ type env struct {
 	graph     *repository.MockBaseGraphRepository
 	events    *MockBaseEventPublisher
 	tx        *fakeTx
-	deps      Deps
+	deps      *Deps
 }
 
 const now int64 = 1_700_000_000
@@ -52,7 +52,7 @@ func newEnv(t *testing.T) *env {
 		tx:        &fakeTx{},
 	}
 	ids := 0
-	e.deps = Deps{
+	e.deps = &Deps{
 		Cards: e.cards, Decks: e.decks, Tracks: e.tracks, Relations: e.relations, Tags: e.tags,
 		Assets: e.assets, Files: e.files, Graph: e.graph, Tx: e.tx, Events: e.events,
 		Now:   func() time.Time { return time.Unix(now, 0) },
@@ -107,7 +107,7 @@ func requireContains(t *testing.T, cerr lib.CustomError, text string) {
 
 func textCard(id string, version int, status domain.VersionStatus, author string) *domain.CardVersion {
 	cv := &domain.CardVersion{CardID: id, Version: version, Status: status, CreatedBy: author,
-		MediaItems: []domain.MediaItem{{Type: domain.MediaText, Text: "idea " + id}}}
+		MediaItems: []*domain.MediaItem{{Type: domain.MediaText, Text: "idea " + id}}}
 	if status != domain.StatusDraft {
 		cv.ContentHash = "sha256:" + id
 	}
@@ -146,18 +146,18 @@ func (e *env) stubTrack(id, author string, versions ...*domain.TrackVersion) {
 }
 
 // savedCardVersions returns every card version passed to SaveCardVersion.
-func (e *env) savedCardVersions() []domain.CardVersion {
-	_, saved := e.cards.VerifyWasCalled(AtLeast(0)).SaveCardVersion(anyCtx(), Any[domain.CardVersion]()).GetAllCapturedArguments()
+func (e *env) savedCardVersions() []*domain.CardVersion {
+	_, saved := e.cards.VerifyWasCalled(AtLeast(0)).SaveCardVersion(anyCtx(), Any[*domain.CardVersion]()).GetAllCapturedArguments()
 	return saved
 }
 
-func (e *env) savedDeckVersions() []domain.DeckVersion {
-	_, saved := e.decks.VerifyWasCalled(AtLeast(0)).SaveDeckVersion(anyCtx(), Any[domain.DeckVersion]()).GetAllCapturedArguments()
+func (e *env) savedDeckVersions() []*domain.DeckVersion {
+	_, saved := e.decks.VerifyWasCalled(AtLeast(0)).SaveDeckVersion(anyCtx(), Any[*domain.DeckVersion]()).GetAllCapturedArguments()
 	return saved
 }
 
-func (e *env) savedRelations() []domain.Relation {
-	_, saved := e.relations.VerifyWasCalled(AtLeast(0)).Save(anyCtx(), Any[domain.Relation]()).GetAllCapturedArguments()
+func (e *env) savedRelations() []*domain.Relation {
+	_, saved := e.relations.VerifyWasCalled(AtLeast(0)).Save(anyCtx(), Any[*domain.Relation]()).GetAllCapturedArguments()
 	return saved
 }
 

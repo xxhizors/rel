@@ -11,8 +11,8 @@ import (
 // never change a session in progress. A finished session is never changed;
 // reading the deck again starts a new session.
 //
-// All functions that change a session return a new value; the input is never
-// modified.
+// All functions that change a session return a new session; the input is
+// never modified.
 type DeckSession struct {
 	ID          string   `json:"id" bson:"id"`
 	LearnerID   string   `json:"learnerId" bson:"learnerId"`
@@ -31,8 +31,8 @@ type DeckSession struct {
 }
 
 // StartSession begins a session on the first card of a deck version.
-func StartSession(id, learnerID, deckID string, deckVersion int, cardIDs []string, now int64) (DeckSession, error) {
-	s := DeckSession{
+func StartSession(id, learnerID, deckID string, deckVersion int, cardIDs []string, now int64) (*DeckSession, error) {
+	s := &DeckSession{
 		ID:           id,
 		LearnerID:    learnerID,
 		DeckID:       deckID,
@@ -44,12 +44,12 @@ func StartSession(id, learnerID, deckID string, deckVersion int, cardIDs []strin
 		LastActiveAt: now,
 	}
 	if err := s.Validate(); err != nil {
-		return DeckSession{}, err
+		return nil, err
 	}
 	return s, nil
 }
 
-func (s DeckSession) Validate() error {
+func (s *DeckSession) Validate() error {
 	if s.ID == "" {
 		return errors.New("deck session: id is required")
 	}
@@ -84,15 +84,15 @@ func (s DeckSession) Validate() error {
 	return nil
 }
 
-func (s DeckSession) IsFinished() bool { return s.FinishedAt != 0 }
+func (s *DeckSession) IsFinished() bool { return s.FinishedAt != 0 }
 
-func (s DeckSession) isLastCard() bool { return s.Position == len(s.CardIDs)-1 }
+func (s *DeckSession) isLastCard() bool { return s.Position == len(s.CardIDs)-1 }
 
 // CurrentCardID is the card the learner is on.
-func (s DeckSession) CurrentCardID() string { return s.CardIDs[s.Position] }
+func (s *DeckSession) CurrentCardID() string { return s.CardIDs[s.Position] }
 
 // CompletedCount is how many of the deck's cards are completed.
-func (s DeckSession) CompletedCount() int {
+func (s *DeckSession) CompletedCount() int {
 	n := 0
 	for _, id := range s.CardIDs {
 		if s.Completed[id] {
@@ -105,12 +105,12 @@ func (s DeckSession) CompletedCount() int {
 // MoveForward completes the current card and moves to the next one. It is the
 // only way, besides Finish, to complete a card. secondsOnCard is the time spent
 // on the current card during this visit.
-func MoveForward(s DeckSession, secondsOnCard, now int64) (DeckSession, error) {
+func MoveForward(s *DeckSession, secondsOnCard, now int64) (*DeckSession, error) {
 	if err := checkActive(s, secondsOnCard); err != nil {
-		return s, err
+		return nil, err
 	}
 	if s.isLastCard() {
-		return s, fmt.Errorf("deck session %s: on the last card, use Finish deck", s.ID)
+		return nil, fmt.Errorf("deck session %s: on the last card, use Finish deck", s.ID)
 	}
 	next := withTime(s, secondsOnCard, now)
 	next.Completed[s.CurrentCardID()] = true
@@ -120,12 +120,12 @@ func MoveForward(s DeckSession, secondsOnCard, now int64) (DeckSession, error) {
 
 // Finish completes the last card and the deck. It is only allowed from the last
 // card.
-func Finish(s DeckSession, secondsOnCard, now int64) (DeckSession, error) {
+func Finish(s *DeckSession, secondsOnCard, now int64) (*DeckSession, error) {
 	if err := checkActive(s, secondsOnCard); err != nil {
-		return s, err
+		return nil, err
 	}
 	if !s.isLastCard() {
-		return s, fmt.Errorf("deck session %s: Finish deck is only available on the last card", s.ID)
+		return nil, fmt.Errorf("deck session %s: Finish deck is only available on the last card", s.ID)
 	}
 	next := withTime(s, secondsOnCard, now)
 	next.Completed[s.CurrentCardID()] = true
@@ -135,19 +135,22 @@ func Finish(s DeckSession, secondsOnCard, now int64) (DeckSession, error) {
 
 // JumpTo moves to any card without completing anything: jumping ahead does not
 // complete skipped cards, and going back never undoes completion.
-func JumpTo(s DeckSession, position int, secondsOnCard, now int64) (DeckSession, error) {
+func JumpTo(s *DeckSession, position int, secondsOnCard, now int64) (*DeckSession, error) {
 	if err := checkActive(s, secondsOnCard); err != nil {
-		return s, err
+		return nil, err
 	}
 	if position < 0 || position >= len(s.CardIDs) {
-		return s, fmt.Errorf("deck session %s: position %d is out of range", s.ID, position)
+		return nil, fmt.Errorf("deck session %s: position %d is out of range", s.ID, position)
 	}
 	next := withTime(s, secondsOnCard, now)
 	next.Position = position
 	return next, nil
 }
 
-func checkActive(s DeckSession, secondsOnCard int64) error {
+func checkActive(s *DeckSession, secondsOnCard int64) error {
+	if s == nil {
+		return fmt.Errorf("deck session is required")
+	}
 	if s.IsFinished() {
 		return fmt.Errorf("deck session %s is finished", s.ID)
 	}
@@ -157,10 +160,11 @@ func checkActive(s DeckSession, secondsOnCard int64) error {
 	return nil
 }
 
-// withTime returns a copy of s with its maps cloned, time added to the current
-// card, and the activity time updated.
-func withTime(s DeckSession, secondsOnCard, now int64) DeckSession {
-	next := s
+// withTime returns a new copy of s with its slices and maps cloned, time added
+// to the current card, and the activity time updated. s is not modified.
+func withTime(s *DeckSession, secondsOnCard, now int64) *DeckSession {
+	c := *s
+	next := &c
 	next.CardIDs = append([]string(nil), s.CardIDs...)
 	next.Completed = maps.Clone(s.Completed)
 	if next.Completed == nil {

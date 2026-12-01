@@ -196,7 +196,10 @@ func (s *S3Service) GetPresignedDownloadURL(ctx context.Context, s3Key string, e
 // ErrFileNotFound is returned by HeadFile when no file exists at the key.
 var ErrFileNotFound = errors.New("file not found")
 
-func (s *S3Service) GetPresignedUploadURLWithChecks(ctx context.Context, s3Key string, check UploadCheck, expiration time.Duration) (*PresignedUpload, error) {
+func (s *S3Service) GetPresignedUploadURLWithChecks(ctx context.Context, s3Key string, check *UploadCheck, expiration time.Duration) (*PresignedUpload, error) {
+	if check == nil {
+		return nil, errors.New("upload check is required")
+	}
 	sum, err := hex.DecodeString(check.SHA256Hex)
 	if err != nil || len(sum) != sha256.Size {
 		return nil, fmt.Errorf("invalid sha256 %q", check.SHA256Hex)

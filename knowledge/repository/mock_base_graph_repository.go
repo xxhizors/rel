@@ -56,17 +56,17 @@ func (mock *MockBaseGraphRepository) EnsureSchema(ctx lib.CustomContext) lib.Cus
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomContext, cardID string) ([]PinningDeckVersion, lib.CustomError) {
+func (mock *MockBaseGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomContext, cardID string) ([]*PinningDeckVersion, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
 	_params := []pegomock.Param{ctx, cardID}
-	_result := pegomock.GetGenericMockFrom(mock).Invoke("ListDeckVersionsPinningCard", _params, []reflect.Type{reflect.TypeOf((*[]PinningDeckVersion)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
-	var _ret0 []PinningDeckVersion
+	_result := pegomock.GetGenericMockFrom(mock).Invoke("ListDeckVersionsPinningCard", _params, []reflect.Type{reflect.TypeOf((*[]*PinningDeckVersion)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
+	var _ret0 []*PinningDeckVersion
 	var _ret1 lib.CustomError
 	if len(_result) != 0 {
 		if _result[0] != nil {
-			_ret0 = _result[0].([]PinningDeckVersion)
+			_ret0 = _result[0].([]*PinningDeckVersion)
 		}
 		if _result[1] != nil {
 			_ret1 = _result[1].(lib.CustomError)
@@ -75,17 +75,17 @@ func (mock *MockBaseGraphRepository) ListDeckVersionsPinningCard(ctx lib.CustomC
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseGraphRepository) ReachableFrom(ctx lib.CustomContext, node domain.NodeRef, relType domain.RelationType) ([]domain.Relation, lib.CustomError) {
+func (mock *MockBaseGraphRepository) ReachableFrom(ctx lib.CustomContext, node domain.NodeRef, relType domain.RelationType) ([]*domain.Relation, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
 	_params := []pegomock.Param{ctx, node, relType}
-	_result := pegomock.GetGenericMockFrom(mock).Invoke("ReachableFrom", _params, []reflect.Type{reflect.TypeOf((*[]domain.Relation)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
-	var _ret0 []domain.Relation
+	_result := pegomock.GetGenericMockFrom(mock).Invoke("ReachableFrom", _params, []reflect.Type{reflect.TypeOf((*[]*domain.Relation)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
+	var _ret0 []*domain.Relation
 	var _ret1 lib.CustomError
 	if len(_result) != 0 {
 		if _result[0] != nil {
-			_ret0 = _result[0].([]domain.Relation)
+			_ret0 = _result[0].([]*domain.Relation)
 		}
 		if _result[1] != nil {
 			_ret1 = _result[1].(lib.CustomError)
@@ -94,7 +94,7 @@ func (mock *MockBaseGraphRepository) ReachableFrom(ctx lib.CustomContext, node d
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseGraphRepository) UpsertCard(ctx lib.CustomContext, card domain.Card) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertCard(ctx lib.CustomContext, card *domain.Card) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -109,7 +109,7 @@ func (mock *MockBaseGraphRepository) UpsertCard(ctx lib.CustomContext, card doma
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v domain.CardVersion) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v *domain.CardVersion) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -124,7 +124,7 @@ func (mock *MockBaseGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v 
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertDeck(ctx lib.CustomContext, deck domain.Deck) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertDeck(ctx lib.CustomContext, deck *domain.Deck) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -139,7 +139,7 @@ func (mock *MockBaseGraphRepository) UpsertDeck(ctx lib.CustomContext, deck doma
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v domain.DeckVersion) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -154,7 +154,7 @@ func (mock *MockBaseGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v 
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertRelation(ctx lib.CustomContext, rel domain.Relation) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertRelation(ctx lib.CustomContext, rel *domain.Relation) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -169,7 +169,7 @@ func (mock *MockBaseGraphRepository) UpsertRelation(ctx lib.CustomContext, rel d
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertTag(ctx lib.CustomContext, tag domain.Tag) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertTag(ctx lib.CustomContext, tag *domain.Tag) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -184,7 +184,7 @@ func (mock *MockBaseGraphRepository) UpsertTag(ctx lib.CustomContext, tag domain
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertTrack(ctx lib.CustomContext, track domain.Track) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertTrack(ctx lib.CustomContext, track *domain.Track) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -199,7 +199,7 @@ func (mock *MockBaseGraphRepository) UpsertTrack(ctx lib.CustomContext, track do
 	return _ret0
 }
 
-func (mock *MockBaseGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) lib.CustomError {
+func (mock *MockBaseGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseGraphRepository().")
 	}
@@ -391,7 +391,7 @@ func (c *MockBaseGraphRepository_ReachableFrom_OngoingVerification) GetAllCaptur
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertCard(ctx lib.CustomContext, card domain.Card) *MockBaseGraphRepository_UpsertCard_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertCard(ctx lib.CustomContext, card *domain.Card) *MockBaseGraphRepository_UpsertCard_OngoingVerification {
 	_params := []pegomock.Param{ctx, card}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertCard", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertCard_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -402,12 +402,12 @@ type MockBaseGraphRepository_UpsertCard_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertCard_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Card) {
+func (c *MockBaseGraphRepository_UpsertCard_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Card) {
 	ctx, card := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], card[len(card)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertCard_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Card) {
+func (c *MockBaseGraphRepository_UpsertCard_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Card) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -417,16 +417,16 @@ func (c *MockBaseGraphRepository_UpsertCard_OngoingVerification) GetAllCapturedA
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Card, len(c.methodInvocations))
+			_param1 = make([]*domain.Card, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Card)
+				_param1[u] = param.(*domain.Card)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v domain.CardVersion) *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertCardVersion(ctx lib.CustomContext, v *domain.CardVersion) *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification {
 	_params := []pegomock.Param{ctx, v}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertCardVersion", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertCardVersion_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -437,12 +437,12 @@ type MockBaseGraphRepository_UpsertCardVersion_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.CardVersion) {
+func (c *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.CardVersion) {
 	ctx, v := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], v[len(v)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.CardVersion) {
+func (c *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.CardVersion) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -452,16 +452,16 @@ func (c *MockBaseGraphRepository_UpsertCardVersion_OngoingVerification) GetAllCa
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.CardVersion, len(c.methodInvocations))
+			_param1 = make([]*domain.CardVersion, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.CardVersion)
+				_param1[u] = param.(*domain.CardVersion)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertDeck(ctx lib.CustomContext, deck domain.Deck) *MockBaseGraphRepository_UpsertDeck_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertDeck(ctx lib.CustomContext, deck *domain.Deck) *MockBaseGraphRepository_UpsertDeck_OngoingVerification {
 	_params := []pegomock.Param{ctx, deck}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertDeck", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertDeck_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -472,12 +472,12 @@ type MockBaseGraphRepository_UpsertDeck_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertDeck_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Deck) {
+func (c *MockBaseGraphRepository_UpsertDeck_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Deck) {
 	ctx, deck := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], deck[len(deck)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertDeck_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Deck) {
+func (c *MockBaseGraphRepository_UpsertDeck_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Deck) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -487,16 +487,16 @@ func (c *MockBaseGraphRepository_UpsertDeck_OngoingVerification) GetAllCapturedA
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Deck, len(c.methodInvocations))
+			_param1 = make([]*domain.Deck, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Deck)
+				_param1[u] = param.(*domain.Deck)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v domain.DeckVersion) *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertDeckVersion(ctx lib.CustomContext, v *domain.DeckVersion) *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification {
 	_params := []pegomock.Param{ctx, v}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertDeckVersion", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -507,12 +507,12 @@ type MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.DeckVersion) {
+func (c *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.DeckVersion) {
 	ctx, v := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], v[len(v)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.DeckVersion) {
+func (c *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.DeckVersion) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -522,16 +522,16 @@ func (c *MockBaseGraphRepository_UpsertDeckVersion_OngoingVerification) GetAllCa
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.DeckVersion, len(c.methodInvocations))
+			_param1 = make([]*domain.DeckVersion, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.DeckVersion)
+				_param1[u] = param.(*domain.DeckVersion)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertRelation(ctx lib.CustomContext, rel domain.Relation) *MockBaseGraphRepository_UpsertRelation_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertRelation(ctx lib.CustomContext, rel *domain.Relation) *MockBaseGraphRepository_UpsertRelation_OngoingVerification {
 	_params := []pegomock.Param{ctx, rel}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertRelation", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertRelation_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -542,12 +542,12 @@ type MockBaseGraphRepository_UpsertRelation_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertRelation_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Relation) {
+func (c *MockBaseGraphRepository_UpsertRelation_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Relation) {
 	ctx, rel := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], rel[len(rel)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertRelation_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Relation) {
+func (c *MockBaseGraphRepository_UpsertRelation_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Relation) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -557,16 +557,16 @@ func (c *MockBaseGraphRepository_UpsertRelation_OngoingVerification) GetAllCaptu
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Relation, len(c.methodInvocations))
+			_param1 = make([]*domain.Relation, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Relation)
+				_param1[u] = param.(*domain.Relation)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertTag(ctx lib.CustomContext, tag domain.Tag) *MockBaseGraphRepository_UpsertTag_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertTag(ctx lib.CustomContext, tag *domain.Tag) *MockBaseGraphRepository_UpsertTag_OngoingVerification {
 	_params := []pegomock.Param{ctx, tag}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertTag", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertTag_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -577,12 +577,12 @@ type MockBaseGraphRepository_UpsertTag_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertTag_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Tag) {
+func (c *MockBaseGraphRepository_UpsertTag_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Tag) {
 	ctx, tag := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], tag[len(tag)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertTag_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Tag) {
+func (c *MockBaseGraphRepository_UpsertTag_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Tag) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -592,16 +592,16 @@ func (c *MockBaseGraphRepository_UpsertTag_OngoingVerification) GetAllCapturedAr
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Tag, len(c.methodInvocations))
+			_param1 = make([]*domain.Tag, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Tag)
+				_param1[u] = param.(*domain.Tag)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertTrack(ctx lib.CustomContext, track domain.Track) *MockBaseGraphRepository_UpsertTrack_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertTrack(ctx lib.CustomContext, track *domain.Track) *MockBaseGraphRepository_UpsertTrack_OngoingVerification {
 	_params := []pegomock.Param{ctx, track}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertTrack", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertTrack_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -612,12 +612,12 @@ type MockBaseGraphRepository_UpsertTrack_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertTrack_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Track) {
+func (c *MockBaseGraphRepository_UpsertTrack_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Track) {
 	ctx, track := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], track[len(track)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertTrack_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Track) {
+func (c *MockBaseGraphRepository_UpsertTrack_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Track) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -627,16 +627,16 @@ func (c *MockBaseGraphRepository_UpsertTrack_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Track, len(c.methodInvocations))
+			_param1 = make([]*domain.Track, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Track)
+				_param1[u] = param.(*domain.Track)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBaseGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v domain.TrackVersion) *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification {
+func (verifier *VerifierMockBaseGraphRepository) UpsertTrackVersion(ctx lib.CustomContext, v *domain.TrackVersion) *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification {
 	_params := []pegomock.Param{ctx, v}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "UpsertTrackVersion", _params, verifier.timeout)
 	return &MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -647,12 +647,12 @@ type MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.TrackVersion) {
+func (c *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.TrackVersion) {
 	ctx, v := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], v[len(v)-1]
 }
 
-func (c *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.TrackVersion) {
+func (c *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.TrackVersion) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -662,9 +662,9 @@ func (c *MockBaseGraphRepository_UpsertTrackVersion_OngoingVerification) GetAllC
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.TrackVersion, len(c.methodInvocations))
+			_param1 = make([]*domain.TrackVersion, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.TrackVersion)
+				_param1[u] = param.(*domain.TrackVersion)
 			}
 		}
 	}

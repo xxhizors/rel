@@ -64,7 +64,7 @@ func TestMediaFileStore(t *testing.T) {
 	store, ctx := newTestFileStore(t)
 	key := AssetStorageKey(fmt.Sprintf("test-%d", time.Now().UnixNano()))
 	file := []byte("\x89PNG pretend image bytes")
-	spec := UploadSpec{ContentType: "image/png", SizeBytes: int64(len(file)), SHA256Hex: sha256Hex(file)}
+	spec := &UploadSpec{ContentType: "image/png", SizeBytes: int64(len(file)), SHA256Hex: sha256Hex(file)}
 
 	_, cerr := store.Stat(ctx, key)
 	requireCode(t, cerr, lib.ErrorCodeNotFound)
@@ -105,7 +105,7 @@ func TestMediaFileStoreChecksum(t *testing.T) {
 	key := AssetStorageKey(fmt.Sprintf("test-sum-%d", time.Now().UnixNano()))
 	file := []byte("declared content")
 	other := []byte("tampered content")
-	target, cerr := store.CreateUpload(ctx, key, UploadSpec{ContentType: "image/png", SizeBytes: int64(len(file)), SHA256Hex: sha256Hex(file)}, time.Minute)
+	target, cerr := store.CreateUpload(ctx, key, &UploadSpec{ContentType: "image/png", SizeBytes: int64(len(file)), SHA256Hex: sha256Hex(file)}, time.Minute)
 	requireOK(t, cerr)
 	if status := put(t, target, other); status < 400 {
 		t.Fatalf("storage accepted content that does not match the declared SHA-256 (status %d)", status)

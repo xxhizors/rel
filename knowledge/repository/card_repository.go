@@ -13,11 +13,11 @@ import (
 
 // BaseCardRepository stores cards and their versions.
 type BaseCardRepository interface {
-	CreateCard(ctx lib.CustomContext, card domain.Card) lib.CustomError
+	CreateCard(ctx lib.CustomContext, card *domain.Card) lib.CustomError
 	// GetCard returns NotFound if the card does not exist.
 	GetCard(ctx lib.CustomContext, cardID string) (*domain.Card, lib.CustomError)
 	// SaveCardVersion creates or overwrites the version (cardId, version).
-	SaveCardVersion(ctx lib.CustomContext, v domain.CardVersion) lib.CustomError
+	SaveCardVersion(ctx lib.CustomContext, v *domain.CardVersion) lib.CustomError
 	// GetCardVersion returns NotFound if the version does not exist.
 	GetCardVersion(ctx lib.CustomContext, cardID string, version int) (*domain.CardVersion, lib.CustomError)
 	// ListCardVersions returns every version of a card, oldest first.
@@ -40,7 +40,7 @@ func NewMongoCardRepository(db mongo.BaseMongoDB) *MongoCardRepository {
 	return &MongoCardRepository{db: db}
 }
 
-func (r *MongoCardRepository) CreateCard(ctx lib.CustomContext, card domain.Card) lib.CustomError {
+func (r *MongoCardRepository) CreateCard(ctx lib.CustomContext, card *domain.Card) lib.CustomError {
 	_, err := r.db.Create(ctx.Ctx, CollectionCards, card)
 	return mapErr(ctx, err, "card "+card.ID)
 }
@@ -53,9 +53,9 @@ func (r *MongoCardRepository) GetCard(ctx lib.CustomContext, cardID string) (*do
 	return &card, lib.EmptyCustomError()
 }
 
-func (r *MongoCardRepository) SaveCardVersion(ctx lib.CustomContext, v domain.CardVersion) lib.CustomError {
+func (r *MongoCardRepository) SaveCardVersion(ctx lib.CustomContext, v *domain.CardVersion) lib.CustomError {
 	id := versionDocID(v.CardID, v.Version)
-	err := r.db.Upsert(ctx.Ctx, CollectionCardVersions, id, cardVersionDoc{ID: id, CardVersion: v})
+	err := r.db.Upsert(ctx.Ctx, CollectionCardVersions, id, cardVersionDoc{ID: id, CardVersion: *v})
 	return mapErr(ctx, err, "card version "+id)
 }
 

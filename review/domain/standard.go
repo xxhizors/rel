@@ -16,11 +16,11 @@ type ChecklistItem struct {
 // ReviewStandard is the written checklist reviewers apply. It is versioned so a
 // decision always records which version it was made against.
 type ReviewStandard struct {
-	Version int             `json:"version" bson:"version"`
-	Items   []ChecklistItem `json:"items" bson:"items"`
+	Version int              `json:"version" bson:"version"`
+	Items   []*ChecklistItem `json:"items" bson:"items"`
 }
 
-func (s ReviewStandard) Validate() error {
+func (s *ReviewStandard) Validate() error {
 	if s.Version < 1 {
 		return errors.New("review standard: version must be >= 1")
 	}
@@ -28,7 +28,10 @@ func (s ReviewStandard) Validate() error {
 		return fmt.Errorf("review standard v%d: at least one item is required", s.Version)
 	}
 	seen := make(map[string]bool, len(s.Items))
-	for _, it := range s.Items {
+	for i, it := range s.Items {
+		if it == nil {
+			return fmt.Errorf("review standard v%d: item %d is missing", s.Version, i)
+		}
 		if it.ID == "" {
 			return fmt.Errorf("review standard v%d: item id is required", s.Version)
 		}

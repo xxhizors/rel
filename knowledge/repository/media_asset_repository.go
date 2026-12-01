@@ -14,7 +14,7 @@ import (
 // live in object storage.
 type BaseMediaAssetRepository interface {
 	// Create returns AlreadyExists if the id is taken.
-	Create(ctx lib.CustomContext, asset domain.MediaAsset) lib.CustomError
+	Create(ctx lib.CustomContext, asset *domain.MediaAsset) lib.CustomError
 	// Get returns NotFound if the asset does not exist.
 	Get(ctx lib.CustomContext, id string) (*domain.MediaAsset, lib.CustomError)
 	// GetMany returns the assets that exist among ids, keyed by id.
@@ -29,7 +29,7 @@ func NewMongoMediaAssetRepository(db mongo.BaseMongoDB) *MongoMediaAssetReposito
 	return &MongoMediaAssetRepository{db: db}
 }
 
-func (r *MongoMediaAssetRepository) Create(ctx lib.CustomContext, asset domain.MediaAsset) lib.CustomError {
+func (r *MongoMediaAssetRepository) Create(ctx lib.CustomContext, asset *domain.MediaAsset) lib.CustomError {
 	_, err := r.db.Create(ctx.Ctx, CollectionMediaAssets, asset)
 	return mapErr(ctx, err, "media asset "+asset.ID)
 }

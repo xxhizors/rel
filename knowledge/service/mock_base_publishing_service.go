@@ -25,7 +25,7 @@ func NewMockBasePublishingService(options ...pegomock.Option) *MockBasePublishin
 func (mock *MockBasePublishingService) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBasePublishingService) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBasePublishingService) ApplyDecision(ctx lib.CustomContext, req ApplyDecisionRequest) lib.CustomError {
+func (mock *MockBasePublishingService) ApplyDecision(ctx lib.CustomContext, req *ApplyDecisionRequest) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBasePublishingService().")
 	}
@@ -40,7 +40,7 @@ func (mock *MockBasePublishingService) ApplyDecision(ctx lib.CustomContext, req 
 	return _ret0
 }
 
-func (mock *MockBasePublishingService) Submit(ctx lib.CustomContext, req SubmitRequest) (*SubmitResult, lib.CustomError) {
+func (mock *MockBasePublishingService) Submit(ctx lib.CustomContext, req *SubmitRequest) (*SubmitResult, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBasePublishingService().")
 	}
@@ -96,7 +96,7 @@ type VerifierMockBasePublishingService struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBasePublishingService) ApplyDecision(ctx lib.CustomContext, req ApplyDecisionRequest) *MockBasePublishingService_ApplyDecision_OngoingVerification {
+func (verifier *VerifierMockBasePublishingService) ApplyDecision(ctx lib.CustomContext, req *ApplyDecisionRequest) *MockBasePublishingService_ApplyDecision_OngoingVerification {
 	_params := []pegomock.Param{ctx, req}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "ApplyDecision", _params, verifier.timeout)
 	return &MockBasePublishingService_ApplyDecision_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -107,12 +107,12 @@ type MockBasePublishingService_ApplyDecision_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBasePublishingService_ApplyDecision_OngoingVerification) GetCapturedArguments() (lib.CustomContext, ApplyDecisionRequest) {
+func (c *MockBasePublishingService_ApplyDecision_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *ApplyDecisionRequest) {
 	ctx, req := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], req[len(req)-1]
 }
 
-func (c *MockBasePublishingService_ApplyDecision_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []ApplyDecisionRequest) {
+func (c *MockBasePublishingService_ApplyDecision_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*ApplyDecisionRequest) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -122,16 +122,16 @@ func (c *MockBasePublishingService_ApplyDecision_OngoingVerification) GetAllCapt
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]ApplyDecisionRequest, len(c.methodInvocations))
+			_param1 = make([]*ApplyDecisionRequest, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(ApplyDecisionRequest)
+				_param1[u] = param.(*ApplyDecisionRequest)
 			}
 		}
 	}
 	return
 }
 
-func (verifier *VerifierMockBasePublishingService) Submit(ctx lib.CustomContext, req SubmitRequest) *MockBasePublishingService_Submit_OngoingVerification {
+func (verifier *VerifierMockBasePublishingService) Submit(ctx lib.CustomContext, req *SubmitRequest) *MockBasePublishingService_Submit_OngoingVerification {
 	_params := []pegomock.Param{ctx, req}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "Submit", _params, verifier.timeout)
 	return &MockBasePublishingService_Submit_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -142,12 +142,12 @@ type MockBasePublishingService_Submit_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBasePublishingService_Submit_OngoingVerification) GetCapturedArguments() (lib.CustomContext, SubmitRequest) {
+func (c *MockBasePublishingService_Submit_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *SubmitRequest) {
 	ctx, req := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], req[len(req)-1]
 }
 
-func (c *MockBasePublishingService_Submit_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []SubmitRequest) {
+func (c *MockBasePublishingService_Submit_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*SubmitRequest) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -157,9 +157,9 @@ func (c *MockBasePublishingService_Submit_OngoingVerification) GetAllCapturedArg
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]SubmitRequest, len(c.methodInvocations))
+			_param1 = make([]*SubmitRequest, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(SubmitRequest)
+				_param1[u] = param.(*SubmitRequest)
 			}
 		}
 	}

@@ -13,7 +13,7 @@ type TrackEnrollment struct {
 	EnrolledAt int64  `json:"enrolledAt" bson:"enrolledAt"`
 }
 
-func (e TrackEnrollment) Validate() error {
+func (e *TrackEnrollment) Validate() error {
 	if e.LearnerID == "" {
 		return errors.New("track enrollment: learner id is required")
 	}
@@ -36,15 +36,15 @@ type TrackProgress struct {
 	NextDeckID string `json:"nextDeckId,omitempty"`
 }
 
-func (p TrackProgress) IsComplete() bool {
+func (p *TrackProgress) IsComplete() bool {
 	return p.DecksTotal > 0 && p.DecksFinished == p.DecksTotal
 }
 
 // ComputeTrackProgress counts how many of the track's decks the learner has
 // finished (any version of the deck counts). The formula is decks finished /
 // decks in the track; weighting by cards is deferred.
-func ComputeTrackProgress(trackID string, trackDeckIDs []string, finishedDeckIDs map[string]bool) TrackProgress {
-	p := TrackProgress{TrackID: trackID, DecksTotal: len(trackDeckIDs)}
+func ComputeTrackProgress(trackID string, trackDeckIDs []string, finishedDeckIDs map[string]bool) *TrackProgress {
+	p := &TrackProgress{TrackID: trackID, DecksTotal: len(trackDeckIDs)}
 	for _, id := range trackDeckIDs {
 		if finishedDeckIDs[id] {
 			p.DecksFinished++

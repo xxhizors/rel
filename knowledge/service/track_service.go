@@ -15,13 +15,13 @@ type TrackDraftContent struct {
 
 // TrackWithVersion is a track and one of its versions.
 type TrackWithVersion struct {
-	Track   domain.Track
-	Version domain.TrackVersion
+	Track   *domain.Track
+	Version *domain.TrackVersion
 }
 
 // TrackWithVersions is a track and all its versions, oldest first.
 type TrackWithVersions struct {
-	Track    domain.Track
+	Track    *domain.Track
 	Versions []*domain.TrackVersion
 }
 
@@ -31,7 +31,7 @@ type BaseTrackService interface {
 	// version 1.
 	CreateTrackDraft(ctx lib.CustomContext) (*TrackWithVersion, lib.CustomError)
 	// UpdateTrackDraft follows the same rules as UpdateCardDraft.
-	UpdateTrackDraft(ctx lib.CustomContext, trackID string, content TrackDraftContent) (*TrackWithVersion, lib.CustomError)
+	UpdateTrackDraft(ctx lib.CustomContext, trackID string, content *TrackDraftContent) (*TrackWithVersion, lib.CustomError)
 	GetTrack(ctx lib.CustomContext, trackID string) (*TrackWithVersions, lib.CustomError)
 	// ValidateTrack runs the automated readiness checks Submit runs. version 0
 	// means the latest version.
@@ -39,11 +39,11 @@ type BaseTrackService interface {
 }
 
 type TrackService struct {
-	d Deps
+	d *Deps
 	v validator
 }
 
-func NewTrackService(d Deps) *TrackService {
+func NewTrackService(d *Deps) *TrackService {
 	return &TrackService{d: d, v: validator{d: d}}
 }
 
@@ -53,8 +53,8 @@ func (s *TrackService) CreateTrackDraft(ctx lib.CustomContext) (*TrackWithVersio
 		return nil, cerr
 	}
 	now := s.d.Now().Unix()
-	track := domain.Track{ID: s.d.NewID(), AuthorID: actorID, CreatedAt: now}
-	version := domain.TrackVersion{TrackID: track.ID, Version: 1, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: now}
+	track := &domain.Track{ID: s.d.NewID(), AuthorID: actorID, CreatedAt: now}
+	version := &domain.TrackVersion{TrackID: track.ID, Version: 1, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: now}
 	cerr = s.d.Tx.WithTransaction(ctx, func(tx lib.CustomContext) lib.CustomError {
 		if cerr := s.d.Tracks.CreateTrack(tx, track); cerr.IsNotEmpty() {
 			return cerr
@@ -67,10 +67,13 @@ func (s *TrackService) CreateTrackDraft(ctx lib.CustomContext) (*TrackWithVersio
 	return &TrackWithVersion{Track: track, Version: version}, lib.EmptyCustomError()
 }
 
-func (s *TrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, content TrackDraftContent) (*TrackWithVersion, lib.CustomError) {
+func (s *TrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, content *TrackDraftContent) (*TrackWithVersion, lib.CustomError) {
 	actorID, cerr := actor(ctx)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
+	}
+	if content == nil {
+		return nil, invalid(ctx, "content is required")
 	}
 	track, cerr := s.d.Tracks.GetTrack(ctx, trackID)
 	if cerr.IsNotEmpty() {
@@ -79,21 +82,20 @@ func (s *TrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, c
 	if track.AuthorID != actorID {
 		return nil, forbidden(ctx, "only the author can edit track "+trackID)
 	}
-	versions, cerr := s.d.Tracks.ListTrackVersions(ctx, trackID)
+	latest, cerr := latestTrackVersion(ctx, s.d, trackID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeInternalServerError, "track "+trackID+" has no versions")
-	}
-	latest := *versions[len(versions)-1]
 	draft, cerr := nextDraft(ctx, "track "+trackID, latest.Status, latest.Version)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	v := latest
-	if draft != latest.Version {
-		v = domain.TrackVersion{TrackID: trackID, Version: draft, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: s.d.Now().Unix()}
+	var v *domain.TrackVersion
+	if draft == latest.Version {
+		c := *latest
+		v = &c
+	} else {
+		v = &domain.TrackVersion{TrackID: trackID, Version: draft, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: s.d.Now().Unix()}
 	}
 	v.Title, v.DeckIDs = content.Title, content.DeckIDs
 	if err := v.ValidateDraft(); err != nil {
@@ -102,7 +104,7 @@ func (s *TrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, c
 	if cerr := s.d.Tracks.SaveTrackVersion(ctx, v); cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &TrackWithVersion{Track: *track, Version: v}, lib.EmptyCustomError()
+	return &TrackWithVersion{Track: track, Version: v}, lib.EmptyCustomError()
 }
 
 func (s *TrackService) GetTrack(ctx lib.CustomContext, trackID string) (*TrackWithVersions, lib.CustomError) {
@@ -114,7 +116,7 @@ func (s *TrackService) GetTrack(ctx lib.CustomContext, trackID string) (*TrackWi
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &TrackWithVersions{Track: *track, Versions: versions}, lib.EmptyCustomError()
+	return &TrackWithVersions{Track: track, Versions: versions}, lib.EmptyCustomError()
 }
 
 func (s *TrackService) ValidateTrack(ctx lib.CustomContext, trackID string, version int) (*ValidationResult, lib.CustomError) {
@@ -126,15 +128,11 @@ func (s *TrackService) ValidateTrack(ctx lib.CustomContext, trackID string, vers
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	pending, cerr := s.v.pendingDrafts(ctx, actorID, trackNodes(*tv))
+	pending, cerr := s.v.pendingDrafts(ctx, actorID, trackNodes(tv))
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	res, cerr := s.v.track(ctx, *tv, pending)
-	if cerr.IsNotEmpty() {
-		return nil, cerr
-	}
-	return &res, lib.EmptyCustomError()
+	return s.v.track(ctx, tv, pending)
 }
 
 // trackVersion returns the given version, or the latest when version is 0.
@@ -142,19 +140,24 @@ func (s *TrackService) trackVersion(ctx lib.CustomContext, trackID string, versi
 	if version > 0 {
 		return s.d.Tracks.GetTrackVersion(ctx, trackID, version)
 	}
-	versions, cerr := s.d.Tracks.ListTrackVersions(ctx, trackID)
+	return latestTrackVersion(ctx, s.d, trackID)
+}
+
+// latestTrackVersion returns a track's highest version, or NotFound.
+func latestTrackVersion(ctx lib.CustomContext, d *Deps, trackID string) (*domain.TrackVersion, lib.CustomError) {
+	versions, cerr := d.Tracks.ListTrackVersions(ctx, trackID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "track "+trackID+" not found")
+		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "track "+trackID+" has no versions")
 	}
 	return versions[len(versions)-1], lib.EmptyCustomError()
 }
 
 // trackNodes is every deck in the track: the nodes whose relations matter
 // when checking the track.
-func trackNodes(tv domain.TrackVersion) []domain.NodeRef {
+func trackNodes(tv *domain.TrackVersion) []domain.NodeRef {
 	nodes := make([]domain.NodeRef, len(tv.DeckIDs))
 	for i, id := range tv.DeckIDs {
 		nodes[i] = domain.DeckNode(id)

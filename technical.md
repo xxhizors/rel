@@ -41,6 +41,8 @@ Every service and app is its own folder at the repo root. Every Go service folde
 - **Layers:** handler → service → repository → domain. Domain does no I/O and imports nothing from other packages in the repo.
 - **Domain:** entities own their invariants via `Validate()` and pure functions that take values and return values. No helpers that mutate silently.
 - **No cross-service imports of internals.** A service's domain never imports another service's domain; it refers to other services' objects by ID only.
+- **Heavy structs are always pointers.** Entities, aggregates, versions, content value objects, request/result types and events are passed, returned, stored in fields and held in slices as pointers (`*CardVersion`, `[]*MediaItem`). Only small identifier/key types stay values: `CardRef`, `NodeRef`, `VersionRef`, `ClosureGap`, enums, and similar types used as map keys or compared with `==`.
+- **Pointers never mean hidden mutation.** A function given a pointer does not modify what it points to; to change something it returns a new pointer (copy, then change). Tests check inputs are unchanged.
 - **Interfaces:** prefixed `Base…` (`BaseDeckRepository`, `BaseReviewService`), each with a pegomock `//go:generate` directive. Implementations named by technology (`File…`, `Postgres…`, `Mock…`).
 - **Context and errors:** every service and repository method takes `lib.CustomContext` and returns `lib.CustomError`.
 - **Wiring:** manual constructor injection in `main.go`.
@@ -53,7 +55,7 @@ Every service and app is its own folder at the repo root. Every Go service folde
 
 ## Services
 
-Five services. Each is one bounded context (except the gateway, which has no domain), runs as a module inside the monolith today, and can become its own deployable later.
+Six services. Each is one bounded context (except the gateway, which has no domain), runs as a module inside the monolith today, and can become its own deployable later.
 
 ```
                  ┌─────────────── Gateway (BFF) ───────────────┐
@@ -62,7 +64,11 @@ Five services. Each is one bounded context (except the gateway, which has no dom
                     │          │              │              │
               ┌─────▼───┐ ┌────▼──────┐ ┌─────▼─────┐ ┌──────▼─────┐
               │  User   │ │ Knowledge │ │  Review   │ │  Learning  │
-              └─────────┘ └───────────┘ └───────────┘ └────────────┘
+              └─────────┘ └─────▲─────┘ └───────────┘ └────────────┘
+                                │ drafts via Knowledge's API
+                          ┌─────┴─────┐
+                          │ Research  │  (relify raw sources with AI)
+                          └───────────┘
 ```
 
 | Service | Owns | Domain type |
@@ -71,6 +77,7 @@ Five services. Each is one bounded context (except the gateway, which has no dom
 | **Knowledge** | Cards, media items, decks, tracks, tags, relations (between cards or decks), all versions (draft to published), traversal APIs | Core |
 | **Review** | The verification workflow: submissions, reviewers, decisions, review standard, content audit trail | Core (the moat) |
 | **Learning** | Deck sessions, track progress, card completion, time on card, check attempts, recall, spaced checks | Core (outcomes) |
+| **Research** | Sources, relify jobs, relify spec, proposals, citations, evaluations. Turns raw content into proposed cards, decks and relations with AI | Core (authoring at scale) |
 | **Gateway** | One BFF with separate route groups for reader and creator apps; auth check; aggregation across services | No domain logic |
 
 Later, not in scope yet: **Creator** (creator profile, ownership, earnings), **Payouts**, **News**, **Analytics** (outcome metrics, creator ranking).
@@ -158,6 +165,40 @@ Invariants:
 - Time on card adds up across visits and is never negative.
 - Recall is separate from completion (model deferred).
 
+### Research
+
+Turns raw sources into proposed knowledge (relifying). Design draft; built after the Knowledge handlers and gateway, since it writes through Knowledge's API.
+
+```
+Source(s) ──▶ extract text ──▶ relify (AI, against the relify spec) ──▶ Proposal
+                                                                          │
+                 creator: accept / edit / discard each item, run Evaluate │
+                                                                          ▼
+                       Knowledge API: Create…Draft / Update…Draft / AddRelation (drafts only)
+                                                                          ▼
+                                      existing flow: Validate → Submit → Review → Publish
+```
+
+Aggregates (draft):
+
+- **Source** — id, kind (`text`, `markdown`, `url` first; files and transcripts later), title, URI, content hash, extracted text, attribution and licence, added by.
+- **Relify job** — sources, requested by, relify spec version, model, status (queued → running → ready / failed).
+- **Proposal** — proposed cards (content plus citations), decks, relations (to proposed or existing cards), checks and suggested tags; each item pending / accepted / edited / discarded, and once accepted, the Knowledge id it became.
+- **Relify spec** — versioned generation rules (card and deck format and constraints).
+- **Evaluation** — advisory critique of a proposal item or draft against the spec and the review standard.
+
+Rules:
+
+- **AI output only ever becomes drafts**, written through Knowledge's public API (never its storage). Human verification is unchanged.
+- **Every proposed card carries citations** to its sources.
+- **Relify into the existing graph:** before proposing a new card, look for existing cards on the same idea (semantic search) and propose reuse and relations instead.
+- **Evaluation is advice only.**
+- **Jobs run in the background** (a queue; SQS fits the async plan).
+
+Infrastructure needed: an AI model client (interface; Claude), a job queue, text extraction (HTML/markdown first), semantic search over cards (embeddings; Neo4j 5 vector indexes are a candidate).
+
+Risks: licensing of third-party sources for public content (prefer own and openly licensed sources; always attribute); plausible but shallow cards (spec, citations and evaluation must speed up review, not replace it); model cost on long sources (limits per user, later per workspace).
+
 ### Gateway
 
 - One BFF, with separate route groups for the reader app and the creator app.
@@ -189,6 +230,15 @@ Invariants:
 ### MongoDB collections
 
 `cards`, `card_versions`, `decks`, `deck_versions`, `tracks`, `track_versions`, `relations`, `tags`, `media_assets`. Version collections are keyed by (id, version). Published versions are never modified except for status fields set at publish time.
+
+### Provenance
+
+- **Card versions** carry `*Provenance` (nil when nothing is recorded): optional **citations** (source id or URL, locator, optional excerpt up to 500 characters, display title) and a **generation**. **Deck versions** carry a `*Generation` only. A nil generation means nothing is recorded and is treated as created by a person.
+- **Generation** = `Auto` (true when AI created the content, false when a person did) plus free-form `Metadata` (model, spec version, proposal id, job id, …; at most 20 entries, keys ≤ 64 and values ≤ 1024 characters). Knowledge never reads the metadata.
+- **`Auto` is sticky:** editing an AI-created draft, or starting a new version after a published AI-created one, keeps it true.
+- **Citations are never required**, not even for AI-created content. When present, review readiness checks each is well-formed.
+- **Hashing:** a card's content hash includes its citations (except the display title). Generation is never hashed.
+- **Readers do not see generation** for now: the reading service clears it. Reviewers and authors see it. Not copied to Neo4j; "cards citing source X" is a MongoDB query.
 
 ### Media assets
 
@@ -274,6 +324,8 @@ The caller's user id comes from the request context, set by the gateway; request
 ## Open technical questions
 
 - **Datastore per service.** Knowledge: decided (MongoDB + S3 + Neo4j, see above). Learning, User and Review: not decided.
+- **Research: model, embeddings and job queue.** Which embedding model and vector store (Neo4j vector index or a separate one); SQS for relify jobs.
+- **Workspaces (B2B).** Deferred. When added: a workspace id on every Knowledge and Research document, scoped queries and indexes, per-workspace roles, and relations allowed from private to public only.
 - **SQS or Kafka.** Which broker for domain events once services are split.
 - **Traversal API.** Prerequisite/dependent traversal over the graph is deferred until we know how the apps will use it; the contract will be designed then. The Neo4j projection still supports it.
 - **Check format and recall grading.** Deferred. `Check` holds only a prompt and an answer for now.

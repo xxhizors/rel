@@ -34,7 +34,7 @@ type AuditEntry struct {
 	At           int64       `json:"at" bson:"at"`
 }
 
-func (e AuditEntry) Validate() error {
+func (e *AuditEntry) Validate() error {
 	if e.SubmissionID == "" {
 		return errors.New("audit entry: submission id is required")
 	}
@@ -51,7 +51,7 @@ func (e AuditEntry) Validate() error {
 }
 
 // AuditForDecision returns the audit entry that records a decision.
-func AuditForDecision(d Decision) AuditEntry {
+func AuditForDecision(d *Decision) *AuditEntry {
 	action := AuditApproved
 	if d.Outcome == OutcomeReject {
 		action = AuditRejected
@@ -63,5 +63,5 @@ func AuditForDecision(d Decision) AuditEntry {
 			note += ": " + d.Comment
 		}
 	}
-	return AuditEntry{SubmissionID: d.SubmissionID, Action: action, ActorID: d.ReviewerID, Note: note, At: d.DecidedAt}
+	return &AuditEntry{SubmissionID: d.SubmissionID, Action: action, ActorID: d.ReviewerID, Note: note, At: d.DecidedAt}
 }

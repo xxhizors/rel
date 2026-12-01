@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -40,7 +41,7 @@ func newGraphTest(t *testing.T) *graphTest {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
-	db, err := neo4j.InitialiseNeo4j(ctx, neo4j.Neo4jConfig{URI: uri, Username: "neo4j", Password: password})
+	db, err := neo4j.InitialiseNeo4j(ctx, &neo4j.Neo4jConfig{URI: uri, Username: "neo4j", Password: password})
 	if err != nil {
 		t.Fatalf("connect to Neo4j at %s (is docker compose up?): %v", uri, err)
 	}
@@ -83,8 +84,8 @@ func TestGraphSchemaIsRepeatable(t *testing.T) {
 func TestGraphCardVersionTags(t *testing.T) {
 	g := newGraphTest(t)
 	card := g.id("c1")
-	requireOK(t, g.repo.UpsertCard(g.ctx, domain.Card{ID: card, AuthorID: "u1"}))
-	v := domain.CardVersion{CardID: card, Version: 1, Status: domain.StatusPublished, ContentHash: "sha256:a", Tags: []string{g.id("raft"), g.id("cap")}}
+	requireOK(t, g.repo.UpsertCard(g.ctx, &domain.Card{ID: card, AuthorID: "u1"}))
+	v := &domain.CardVersion{CardID: card, Version: 1, Status: domain.StatusPublished, ContentHash: "sha256:a", Tags: []string{g.id("raft"), g.id("cap")}}
 	requireOK(t, g.repo.UpsertCardVersion(g.ctx, v))
 
 	tags := func() []string {
@@ -109,8 +110,8 @@ func TestGraphCardVersionTags(t *testing.T) {
 func TestGraphDeckVersionPinsAndPinningLookup(t *testing.T) {
 	g := newGraphTest(t)
 	c1, c2, deck := g.id("c1"), g.id("c2"), g.id("d1")
-	requireOK(t, g.repo.UpsertDeck(g.ctx, domain.Deck{ID: deck, AuthorID: "u1"}))
-	v1 := domain.DeckVersion{DeckID: deck, Version: 1, Status: domain.StatusPublished, Title: "Replication",
+	requireOK(t, g.repo.UpsertDeck(g.ctx, &domain.Deck{ID: deck, AuthorID: "u1"}))
+	v1 := &domain.DeckVersion{DeckID: deck, Version: 1, Status: domain.StatusPublished, Title: "Replication",
 		Cards: []domain.CardRef{{CardID: c2, Version: 1}, {CardID: c1, Version: 3}}}
 	requireOK(t, g.repo.UpsertDeckVersion(g.ctx, v1))
 
@@ -123,18 +124,18 @@ func TestGraphDeckVersionPinsAndPinningLookup(t *testing.T) {
 	// Re-upsert with different cards replaces the pins.
 	v1.Cards = []domain.CardRef{{CardID: c1, Version: 4}}
 	requireOK(t, g.repo.UpsertDeckVersion(g.ctx, v1))
-	v2 := domain.DeckVersion{DeckID: deck, Version: 2, Status: domain.StatusPublished, Title: "Replication",
+	v2 := &domain.DeckVersion{DeckID: deck, Version: 2, Status: domain.StatusPublished, Title: "Replication",
 		Cards: []domain.CardRef{{CardID: c1, Version: 5}}}
 	requireOK(t, g.repo.UpsertDeckVersion(g.ctx, v2))
 
 	pins, cerr := g.repo.ListDeckVersionsPinningCard(g.ctx, c1)
 	requireOK(t, cerr)
-	want := []PinningDeckVersion{
+	want := []*PinningDeckVersion{
 		{DeckID: deck, DeckVersion: 1, CardVersion: 4},
 		{DeckID: deck, DeckVersion: 2, CardVersion: 5},
 	}
-	if !slices.Equal(pins, want) {
-		t.Fatalf("pins = %+v, want %+v", pins, want)
+	if !reflect.DeepEqual(pins, want) {
+		t.Fatalf("pins = %s, want %s", fmtPins(pins), fmtPins(want))
 	}
 	if pins, _ := g.repo.ListDeckVersionsPinningCard(g.ctx, c2); len(pins) != 0 {
 		t.Fatalf("c2 should no longer be pinned: %+v", pins)
@@ -144,8 +145,8 @@ func TestGraphDeckVersionPinsAndPinningLookup(t *testing.T) {
 func TestGraphTrackVersionDecks(t *testing.T) {
 	g := newGraphTest(t)
 	track, d1, d2 := g.id("t1"), g.id("d1"), g.id("d2")
-	requireOK(t, g.repo.UpsertTrack(g.ctx, domain.Track{ID: track, AuthorID: "u1"}))
-	requireOK(t, g.repo.UpsertTrackVersion(g.ctx, domain.TrackVersion{TrackID: track, Version: 1, Status: domain.StatusPublished, Title: "DS", DeckIDs: []string{d2, d1}}))
+	requireOK(t, g.repo.UpsertTrack(g.ctx, &domain.Track{ID: track, AuthorID: "u1"}))
+	requireOK(t, g.repo.UpsertTrackVersion(g.ctx, &domain.TrackVersion{TrackID: track, Version: 1, Status: domain.StatusPublished, Title: "DS", DeckIDs: []string{d2, d1}}))
 	got := g.strings(`MATCH (:TrackVersion {trackId: $t, version: 1})-[r:INCLUDES]->(d:Deck) RETURN d.id AS id ORDER BY r.position`, "id", map[string]any{"t": track})
 	if !slices.Equal(got, []string{d2, d1}) {
 		t.Fatalf("track decks = %v", got)
@@ -155,10 +156,10 @@ func TestGraphTrackVersionDecks(t *testing.T) {
 func TestGraphRelations(t *testing.T) {
 	g := newGraphTest(t)
 	a, b, c, x := domain.CardNode(g.id("a")), domain.CardNode(g.id("b")), domain.CardNode(g.id("c")), domain.CardNode(g.id("x"))
-	rel := func(id string, from, to domain.NodeRef, typ domain.RelationType) domain.Relation {
-		return domain.Relation{ID: g.id(id), From: from, To: to, Type: typ, Status: domain.StatusPublished}
+	rel := func(id string, from, to domain.NodeRef, typ domain.RelationType) *domain.Relation {
+		return &domain.Relation{ID: g.id(id), From: from, To: to, Type: typ, Status: domain.StatusPublished}
 	}
-	ids := func(rels []domain.Relation) []string {
+	ids := func(rels []*domain.Relation) []string {
 		out := make([]string, len(rels))
 		for i, r := range rels {
 			out[i] = r.ID
@@ -245,9 +246,17 @@ func TestGraphRelations(t *testing.T) {
 func TestGraphTag(t *testing.T) {
 	g := newGraphTest(t)
 	slug := g.id("raft")
-	requireOK(t, g.repo.UpsertTag(g.ctx, domain.Tag{Slug: slug, Name: "Raft"}))
-	requireOK(t, g.repo.UpsertTag(g.ctx, domain.Tag{Slug: slug, Name: "Raft consensus"}))
+	requireOK(t, g.repo.UpsertTag(g.ctx, &domain.Tag{Slug: slug, Name: "Raft"}))
+	requireOK(t, g.repo.UpsertTag(g.ctx, &domain.Tag{Slug: slug, Name: "Raft consensus"}))
 	if got := g.strings(`MATCH (t:Tag {slug: $s}) RETURN t.name AS n`, "n", map[string]any{"s": slug}); !slices.Equal(got, []string{"Raft consensus"}) {
 		t.Fatalf("tag = %v", got)
 	}
+}
+
+func fmtPins(pins []*PinningDeckVersion) string {
+	out := make([]string, len(pins))
+	for i, p := range pins {
+		out[i] = fmt.Sprintf("%+v", *p)
+	}
+	return fmt.Sprint(out)
 }

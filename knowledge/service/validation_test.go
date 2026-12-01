@@ -10,26 +10,26 @@ import (
 )
 
 func TestValidateCardMediaAndTags(t *testing.T) {
-	image := func(asset string) domain.MediaItem {
-		return domain.MediaItem{Type: domain.MediaImage, AssetID: asset, TextEquivalent: "a diagram"}
+	image := func(asset string) *domain.MediaItem {
+		return &domain.MediaItem{Type: domain.MediaImage, AssetID: asset, TextEquivalent: "a diagram"}
 	}
 	asset := &domain.MediaAsset{ID: "a1", Type: domain.MediaImage, StorageKey: "assets/a1", SizeBytes: 10}
 	tests := []struct {
 		name     string
-		items    []domain.MediaItem
+		items    []*domain.MediaItem
 		tags     []string
 		assets   map[string]*domain.MediaAsset
 		file     *repository.StoredFile // nil: not uploaded
 		wantErrs []string
 	}{
-		{"uploaded asset of the right type and size", []domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, &repository.StoredFile{SizeBytes: 10}, nil},
-		{"asset not uploaded", []domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, nil, []string{"asset a1 has not been uploaded"}},
-		{"uploaded file of a different size", []domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, &repository.StoredFile{SizeBytes: 11},
+		{"uploaded asset of the right type and size", []*domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, &repository.StoredFile{SizeBytes: 10}, nil},
+		{"asset not uploaded", []*domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, nil, []string{"asset a1 has not been uploaded"}},
+		{"uploaded file of a different size", []*domain.MediaItem{image("a1")}, nil, map[string]*domain.MediaAsset{"a1": asset}, &repository.StoredFile{SizeBytes: 11},
 			[]string{"asset a1: uploaded file is 11 bytes, expected 10"}},
-		{"unknown asset", []domain.MediaItem{image("a9")}, nil, map[string]*domain.MediaAsset{}, nil, []string{"asset a9 does not exist"}},
-		{"asset of another type", []domain.MediaItem{{Type: domain.MediaVideo, AssetID: "a1", TextEquivalent: "t"}}, nil, map[string]*domain.MediaAsset{"a1": asset}, nil,
+		{"unknown asset", []*domain.MediaItem{image("a9")}, nil, map[string]*domain.MediaAsset{}, nil, []string{"asset a9 does not exist"}},
+		{"asset of another type", []*domain.MediaItem{{Type: domain.MediaVideo, AssetID: "a1", TextEquivalent: "t"}}, nil, map[string]*domain.MediaAsset{"a1": asset}, nil,
 			[]string{"asset a1 is image, but the media item is video"}},
-		{"tag not on the list", []domain.MediaItem{{Type: domain.MediaText, Text: "x"}}, []string{"raft", "paxos"}, nil, nil, []string{`tag "paxos" is not on the tag list`}},
+		{"tag not on the list", []*domain.MediaItem{{Type: domain.MediaText, Text: "x"}}, []string{"raft", "paxos"}, nil, nil, []string{`tag "paxos" is not on the tag list`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -67,7 +67,7 @@ func TestValidateCardPreviewsTheCallersDraftRelations(t *testing.T) {
 		requires("r1", c1, c0, domain.StatusDraft, "u1"),
 		requires("r2", c1, domain.CardNode("c7"), domain.StatusDraft, "u2"),
 	}, ok())
-	When(e.graph.ReachableFrom(anyCtx(), Eq(c0), Eq(domain.RelationRequires))).ThenReturn([]domain.Relation{*requires("p1", c0, c1, domain.StatusPublished, "u9")}, ok())
+	When(e.graph.ReachableFrom(anyCtx(), Eq(c0), Eq(domain.RelationRequires))).ThenReturn([]*domain.Relation{requires("p1", c0, c1, domain.StatusPublished, "u9")}, ok())
 	res, cerr := NewCardService(e.deps).ValidateCard(e.ctx, "c1", 0)
 	requireOK(t, cerr)
 	if len(res.Errors) != 1 || res.Errors[0] != "relations would form a cycle: card:c0 -> card:c1 -> card:c0" {
@@ -86,7 +86,7 @@ func TestClosureGapCoveredByARequiredDeck(t *testing.T) {
 		requires("p1", domain.CardNode("c1"), domain.CardNode("c9"), domain.StatusPublished, "u1"),
 		requires("p2", domain.DeckNode("d1"), domain.DeckNode("d0"), domain.StatusPublished, "u1"),
 	}, ok())
-	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(repository.PublishedDeckFilter{DeckIDs: []string{"d0"}}))).ThenReturn([]*domain.DeckVersion{
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(&repository.PublishedDeckFilter{DeckIDs: []string{"d0"}}))).ThenReturn([]*domain.DeckVersion{
 		{DeckID: "d0", Version: 2, Status: domain.StatusPublished, Cards: []domain.CardRef{{CardID: "c9", Version: 1}}},
 	}, ok())
 	res, cerr := NewDeckService(e.deps).ValidateDeck(e.ctx, "d1", 0)

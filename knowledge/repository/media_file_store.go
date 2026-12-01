@@ -45,7 +45,7 @@ func AssetStorageKey(assetID string) string {
 type BaseMediaFileStore interface {
 	// CreateUpload returns a presigned upload for key, bound to spec and valid
 	// for ttl.
-	CreateUpload(ctx lib.CustomContext, key string, spec UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError)
+	CreateUpload(ctx lib.CustomContext, key string, spec *UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError)
 	// Stat returns NotFound if no file has been uploaded at key.
 	Stat(ctx lib.CustomContext, key string) (*StoredFile, lib.CustomError)
 }
@@ -59,8 +59,8 @@ func NewS3MediaFileStore(client s3.BaseS3, now func() time.Time) *S3MediaFileSto
 	return &S3MediaFileStore{s3: client, now: now}
 }
 
-func (f *S3MediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError) {
-	upload, err := f.s3.GetPresignedUploadURLWithChecks(ctx.Ctx, key, s3.UploadCheck{
+func (f *S3MediaFileStore) CreateUpload(ctx lib.CustomContext, key string, spec *UploadSpec, ttl time.Duration) (*UploadTarget, lib.CustomError) {
+	upload, err := f.s3.GetPresignedUploadURLWithChecks(ctx.Ctx, key, &s3.UploadCheck{
 		ContentType: spec.ContentType,
 		SizeBytes:   spec.SizeBytes,
 		SHA256Hex:   spec.SHA256Hex,

@@ -15,9 +15,12 @@ import (
 // readingOrderEdges returns (from, to) id pairs for every relation between two
 // nodes of the given kind whose type orders reading: To must be read before
 // From.
-func readingOrderEdges(relations []Relation, kind NodeKind) [][2]string {
+func readingOrderEdges(relations []*Relation, kind NodeKind) [][2]string {
 	var edges [][2]string
 	for _, r := range relations {
+		if r == nil {
+			continue
+		}
 		def, ok := r.Type.Def()
 		if !ok || !def.OrdersReading || r.From.Kind != kind || r.To.Kind != kind {
 			continue
@@ -30,7 +33,7 @@ func readingOrderEdges(relations []Relation, kind NodeKind) [][2]string {
 // ValidateDeckOrder enforces the hard rule: within a deck, a card never comes
 // before a card it depends on. Relations involving cards outside the deck are
 // ignored here; see ClosureGaps.
-func ValidateDeckOrder(cardIDs []string, relations []Relation) error {
+func ValidateDeckOrder(cardIDs []string, relations []*Relation) error {
 	position := make(map[string]int, len(cardIDs))
 	for i, id := range cardIDs {
 		position[id] = i
@@ -55,7 +58,7 @@ type ClosureGap struct {
 // ClosureGaps returns the soft-rule warnings for a deck: every card that
 // depends on a card which is neither in the deck nor in coveredCardIDs (the
 // cards of the decks this deck requires). Gaps are sorted and de-duplicated.
-func ClosureGaps(cardIDs []string, relations []Relation, coveredCardIDs []string) []ClosureGap {
+func ClosureGaps(cardIDs []string, relations []*Relation, coveredCardIDs []string) []ClosureGap {
 	inDeck := make(map[string]bool, len(cardIDs))
 	for _, id := range cardIDs {
 		inDeck[id] = true
@@ -79,9 +82,12 @@ func ClosureGaps(cardIDs []string, relations []Relation, coveredCardIDs []string
 // FindCycle returns the nodes of one cycle among relations of any acyclic type
 // (first node repeated at the end), or nil if there is none. Each acyclic type
 // is checked on its own.
-func FindCycle(relations []Relation) []NodeRef {
-	byType := make(map[RelationType][]Relation)
+func FindCycle(relations []*Relation) []NodeRef {
+	byType := make(map[RelationType][]*Relation)
 	for _, r := range relations {
+		if r == nil {
+			continue
+		}
 		if def, ok := r.Type.Def(); ok && def.Acyclic {
 			byType[r.Type] = append(byType[r.Type], r)
 		}
@@ -99,7 +105,7 @@ func FindCycle(relations []Relation) []NodeRef {
 	return nil
 }
 
-func findCycle(relations []Relation) []NodeRef {
+func findCycle(relations []*Relation) []NodeRef {
 	edges := make(map[NodeRef][]NodeRef)
 	var nodes []NodeRef
 	for _, r := range relations {
@@ -151,7 +157,7 @@ func findCycle(relations []Relation) []NodeRef {
 // ValidateTrackSteps checks that each step in a track follows a relation: for
 // consecutive decks A then B, there must be a deck-to-deck relation whose type
 // orders reading, from B to A (e.g. "B requires A").
-func ValidateTrackSteps(deckIDs []string, relations []Relation) error {
+func ValidateTrackSteps(deckIDs []string, relations []*Relation) error {
 	ordered := make(map[[2]string]bool)
 	for _, e := range readingOrderEdges(relations, NodeDeck) {
 		ordered[e] = true

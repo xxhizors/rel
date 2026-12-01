@@ -26,7 +26,7 @@ func NewMockBaseRelationService(options ...pegomock.Option) *MockBaseRelationSer
 func (mock *MockBaseRelationService) SetFailHandler(fh pegomock.FailHandler) { mock.fail = fh }
 func (mock *MockBaseRelationService) FailHandler() pegomock.FailHandler      { return mock.fail }
 
-func (mock *MockBaseRelationService) AddRelation(ctx lib.CustomContext, req AddRelationRequest) (*domain.Relation, lib.CustomError) {
+func (mock *MockBaseRelationService) AddRelation(ctx lib.CustomContext, req *AddRelationRequest) (*domain.Relation, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseRelationService().")
 	}
@@ -97,7 +97,7 @@ type VerifierMockBaseRelationService struct {
 	timeout                time.Duration
 }
 
-func (verifier *VerifierMockBaseRelationService) AddRelation(ctx lib.CustomContext, req AddRelationRequest) *MockBaseRelationService_AddRelation_OngoingVerification {
+func (verifier *VerifierMockBaseRelationService) AddRelation(ctx lib.CustomContext, req *AddRelationRequest) *MockBaseRelationService_AddRelation_OngoingVerification {
 	_params := []pegomock.Param{ctx, req}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "AddRelation", _params, verifier.timeout)
 	return &MockBaseRelationService_AddRelation_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -108,12 +108,12 @@ type MockBaseRelationService_AddRelation_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseRelationService_AddRelation_OngoingVerification) GetCapturedArguments() (lib.CustomContext, AddRelationRequest) {
+func (c *MockBaseRelationService_AddRelation_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *AddRelationRequest) {
 	ctx, req := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], req[len(req)-1]
 }
 
-func (c *MockBaseRelationService_AddRelation_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []AddRelationRequest) {
+func (c *MockBaseRelationService_AddRelation_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*AddRelationRequest) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -123,9 +123,9 @@ func (c *MockBaseRelationService_AddRelation_OngoingVerification) GetAllCaptured
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]AddRelationRequest, len(c.methodInvocations))
+			_param1 = make([]*AddRelationRequest, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(AddRelationRequest)
+				_param1[u] = param.(*AddRelationRequest)
 			}
 		}
 	}

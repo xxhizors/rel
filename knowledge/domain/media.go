@@ -36,7 +36,7 @@ type MediaItem struct {
 	TextEquivalent string    `json:"textEquivalent,omitempty" bson:"textEquivalent,omitempty"`
 }
 
-func (m MediaItem) Validate() error {
+func (m *MediaItem) Validate() error {
 	if !m.Type.IsValid() {
 		return fmt.Errorf("media item: unknown type %q", m.Type)
 	}

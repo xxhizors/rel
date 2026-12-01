@@ -117,7 +117,7 @@ func (mock *MockBaseRelationRepository) ListFrom(ctx lib.CustomContext, nodes []
 	return _ret0, _ret1
 }
 
-func (mock *MockBaseRelationRepository) Save(ctx lib.CustomContext, rel domain.Relation) lib.CustomError {
+func (mock *MockBaseRelationRepository) Save(ctx lib.CustomContext, rel *domain.Relation) lib.CustomError {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseRelationRepository().")
 	}
@@ -344,7 +344,7 @@ func (c *MockBaseRelationRepository_ListFrom_OngoingVerification) GetAllCaptured
 	return
 }
 
-func (verifier *VerifierMockBaseRelationRepository) Save(ctx lib.CustomContext, rel domain.Relation) *MockBaseRelationRepository_Save_OngoingVerification {
+func (verifier *VerifierMockBaseRelationRepository) Save(ctx lib.CustomContext, rel *domain.Relation) *MockBaseRelationRepository_Save_OngoingVerification {
 	_params := []pegomock.Param{ctx, rel}
 	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "Save", _params, verifier.timeout)
 	return &MockBaseRelationRepository_Save_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
@@ -355,12 +355,12 @@ type MockBaseRelationRepository_Save_OngoingVerification struct {
 	methodInvocations []pegomock.MethodInvocation
 }
 
-func (c *MockBaseRelationRepository_Save_OngoingVerification) GetCapturedArguments() (lib.CustomContext, domain.Relation) {
+func (c *MockBaseRelationRepository_Save_OngoingVerification) GetCapturedArguments() (lib.CustomContext, *domain.Relation) {
 	ctx, rel := c.GetAllCapturedArguments()
 	return ctx[len(ctx)-1], rel[len(rel)-1]
 }
 
-func (c *MockBaseRelationRepository_Save_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []domain.Relation) {
+func (c *MockBaseRelationRepository_Save_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext, _param1 []*domain.Relation) {
 	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
 	if len(_params) > 0 {
 		if len(_params) > 0 {
@@ -370,9 +370,9 @@ func (c *MockBaseRelationRepository_Save_OngoingVerification) GetAllCapturedArgu
 			}
 		}
 		if len(_params) > 1 {
-			_param1 = make([]domain.Relation, len(c.methodInvocations))
+			_param1 = make([]*domain.Relation, len(c.methodInvocations))
 			for u, param := range _params[1] {
-				_param1[u] = param.(domain.Relation)
+				_param1[u] = param.(*domain.Relation)
 			}
 		}
 	}

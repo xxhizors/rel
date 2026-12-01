@@ -83,7 +83,7 @@ type Submission struct {
 	DecidedAt   int64            `json:"decidedAt,omitempty" bson:"decidedAt,omitempty"`
 }
 
-func (s Submission) Validate() error {
+func (s *Submission) Validate() error {
 	if s.ID == "" {
 		return errors.New("submission: id is required")
 	}
@@ -130,23 +130,28 @@ func (s Submission) Validate() error {
 
 // Versions returns every content version this submission covers: the subject
 // first, then any new cards.
-func (s Submission) Versions() []VersionRef {
+func (s *Submission) Versions() []VersionRef {
 	return append([]VersionRef{s.Subject}, s.NewCards...)
 }
 
-// Assign returns the submission with reviewerID assigned. Only an open
-// submission can be assigned, and only to a user with the reviewer role. The
-// author may be assigned (self-review is allowed).
-func Assign(s Submission, reviewerID string, isReviewer bool) (Submission, error) {
+// Assign returns a new copy of the submission with reviewerID assigned; s
+// itself is not modified. Only an open submission can be assigned, and only
+// to a user with the reviewer role. The author may be assigned (self-review is
+// allowed).
+func Assign(s *Submission, reviewerID string, isReviewer bool) (*Submission, error) {
+	if s == nil {
+		return nil, fmt.Errorf("assign: submission is required")
+	}
 	if s.Status != StatusOpen {
-		return s, fmt.Errorf("submission %s is %s, not open", s.ID, s.Status)
+		return nil, fmt.Errorf("submission %s is %s, not open", s.ID, s.Status)
 	}
 	if reviewerID == "" {
-		return s, fmt.Errorf("submission %s: reviewer id is required", s.ID)
+		return nil, fmt.Errorf("submission %s: reviewer id is required", s.ID)
 	}
 	if !isReviewer {
-		return s, fmt.Errorf("submission %s: user %s does not have the reviewer role", s.ID, reviewerID)
+		return nil, fmt.Errorf("submission %s: user %s does not have the reviewer role", s.ID, reviewerID)
 	}
-	s.ReviewerID = reviewerID
-	return s, nil
+	assigned := *s
+	assigned.ReviewerID = reviewerID
+	return &assigned, nil
 }

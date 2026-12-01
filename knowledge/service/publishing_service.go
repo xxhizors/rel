@@ -2,7 +2,6 @@ package service
 
 import (
 	"fmt"
-	"slices"
 
 	"rel/knowledge/domain"
 	"rel/pkg/lib"
@@ -50,21 +49,21 @@ type BasePublishingService interface {
 	// cards it pins), computes content hashes, moves everything to in review
 	// and publishes VersionSubmitted. Retrying a submit that already
 	// succeeded returns the same result and publishes the event again.
-	Submit(ctx lib.CustomContext, req SubmitRequest) (*SubmitResult, lib.CustomError)
+	Submit(ctx lib.CustomContext, req *SubmitRequest) (*SubmitResult, lib.CustomError)
 	// ApplyDecision publishes (approve) or returns to draft (reject) every
 	// version and relation in a decided submission. On approval it then
 	// writes the published content to the graph and publishes the
 	// …VersionPublished events. Retrying is safe: anything already in the
 	// target state is left alone in MongoDB, and the graph is written again.
-	ApplyDecision(ctx lib.CustomContext, req ApplyDecisionRequest) lib.CustomError
+	ApplyDecision(ctx lib.CustomContext, req *ApplyDecisionRequest) lib.CustomError
 }
 
 type PublishingService struct {
-	d Deps
+	d *Deps
 	v validator
 }
 
-func NewPublishingService(d Deps) *PublishingService {
+func NewPublishingService(d *Deps) *PublishingService {
 	return &PublishingService{d: d, v: validator{d: d}}
 }
 
@@ -72,10 +71,13 @@ func NewPublishingService(d Deps) *PublishingService {
 // Submit
 // ---------------------------------------------------------------------------
 
-func (s *PublishingService) Submit(ctx lib.CustomContext, req SubmitRequest) (*SubmitResult, lib.CustomError) {
+func (s *PublishingService) Submit(ctx lib.CustomContext, req *SubmitRequest) (*SubmitResult, lib.CustomError) {
 	actorID, cerr := actor(ctx)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
+	}
+	if req == nil {
+		return nil, invalid(ctx, "request is required")
 	}
 	rels, cerr := s.submittedRelations(ctx, actorID, req.RelationIDs)
 	if cerr.IsNotEmpty() {
@@ -108,19 +110,20 @@ func (s *PublishingService) Submit(ctx lib.CustomContext, req SubmitRequest) (*S
 	for i, r := range rels {
 		relIDs[i] = r.ID
 	}
-	event := domain.VersionSubmitted{Versions: plan.refs(), RelationIDs: relIDs, AuthorID: actorID, SubmittedAt: s.d.Now().Unix()}
+	event := &domain.VersionSubmitted{Versions: plan.refs(), RelationIDs: relIDs, AuthorID: actorID, SubmittedAt: s.d.Now().Unix()}
 	if cerr := s.d.Events.Publish(ctx, event); cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	return &SubmitResult{Versions: plan.refs(), RelationIDs: relIDs, ClosureGaps: plan.gaps}, lib.EmptyCustomError()
 }
 
-// submitPlan is what a submit will move to in review.
+// submitPlan is what a submit will move to in review. Every version in it is
+// the service's own copy, with its content hash already set.
 type submitPlan struct {
-	card  *domain.CardVersion  // card submission
-	deck  *domain.DeckVersion  // deck submission
-	track *domain.TrackVersion // track submission
-	cards []domain.CardVersion // draft cards included with a deck
+	card  *domain.CardVersion   // card submission
+	deck  *domain.DeckVersion   // deck submission
+	track *domain.TrackVersion  // track submission
+	cards []*domain.CardVersion // draft cards included with a deck
 	gaps  []ClosureGap
 	// retry is true when the subject is already in review: an earlier submit
 	// succeeded and this call only repeats its event.
@@ -145,7 +148,7 @@ func (p *submitPlan) refs() []domain.VersionRef {
 
 // submittedRelations loads the relations to submit: each must be the
 // caller's, and a draft (or already in review, on a retry).
-func (s *PublishingService) submittedRelations(ctx lib.CustomContext, actorID string, ids []string) ([]domain.Relation, lib.CustomError) {
+func (s *PublishingService) submittedRelations(ctx lib.CustomContext, actorID string, ids []string) ([]*domain.Relation, lib.CustomError) {
 	if len(ids) == 0 {
 		return nil, lib.EmptyCustomError()
 	}
@@ -153,11 +156,11 @@ func (s *PublishingService) submittedRelations(ctx lib.CustomContext, actorID st
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	byID := make(map[string]domain.Relation, len(found))
+	byID := make(map[string]*domain.Relation, len(found))
 	for _, r := range found {
-		byID[r.ID] = *r
+		byID[r.ID] = r
 	}
-	out := make([]domain.Relation, 0, len(ids))
+	out := make([]*domain.Relation, 0, len(ids))
 	for _, id := range ids {
 		r, ok := byID[id]
 		switch {
@@ -175,8 +178,8 @@ func (s *PublishingService) submittedRelations(ctx lib.CustomContext, actorID st
 
 // draftOnly keeps the relations still in draft (on a retry some may already
 // be in review).
-func draftOnly(rels []domain.Relation) []domain.Relation {
-	var out []domain.Relation
+func draftOnly(rels []*domain.Relation) []*domain.Relation {
+	var out []*domain.Relation
 	for _, r := range rels {
 		if r.Status == domain.StatusDraft {
 			out = append(out, r)
@@ -202,160 +205,158 @@ func latestForSubmit(ctx lib.CustomContext, what, authorID, actorID string, stat
 	}
 }
 
-func (s *PublishingService) planCard(ctx lib.CustomContext, actorID, cardID string, rels []domain.Relation) (*submitPlan, lib.CustomError) {
+func (s *PublishingService) planCard(ctx lib.CustomContext, actorID, cardID string, rels []*domain.Relation) (*submitPlan, lib.CustomError) {
 	card, cerr := s.d.Cards.GetCard(ctx, cardID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	versions, cerr := s.d.Cards.ListCardVersions(ctx, cardID)
+	latest, cerr := latestCardVersion(ctx, s.d, cardID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "card "+cardID+" not found")
+	retry, cerr := latestForSubmit(ctx, "card "+cardID, card.AuthorID, actorID, latest.Status)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
 	}
-	cv := *versions[len(versions)-1]
-	retry, cerr := latestForSubmit(ctx, "card "+cardID, card.AuthorID, actorID, cv.Status)
-	if cerr.IsNotEmpty() || retry {
-		return &submitPlan{card: &cv, retry: retry}, cerr
+	if retry {
+		return &submitPlan{card: latest, retry: true}, lib.EmptyCustomError()
 	}
-	res, cerr := s.v.card(ctx, cv, draftOnly(rels))
+	res, cerr := s.v.card(ctx, latest, draftOnly(rels))
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	if !res.OK() {
 		return nil, notReady(ctx, "card "+cardID, res)
 	}
-	if cerr := s.hashCard(ctx, &cv); cerr.IsNotEmpty() {
+	cv, cerr := s.withCardHash(ctx, latest)
+	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &submitPlan{card: &cv}, lib.EmptyCustomError()
+	return &submitPlan{card: cv}, lib.EmptyCustomError()
 }
 
-func (s *PublishingService) planDeck(ctx lib.CustomContext, actorID, deckID string, rels []domain.Relation) (*submitPlan, lib.CustomError) {
+func (s *PublishingService) planDeck(ctx lib.CustomContext, actorID, deckID string, rels []*domain.Relation) (*submitPlan, lib.CustomError) {
 	deck, cerr := s.d.Decks.GetDeck(ctx, deckID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	versions, cerr := s.d.Decks.ListDeckVersions(ctx, deckID)
+	latest, cerr := latestDeckVersion(ctx, s.d, deckID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "deck "+deckID+" not found")
+	retry, cerr := latestForSubmit(ctx, "deck "+deckID, deck.AuthorID, actorID, latest.Status)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
 	}
-	dv := *versions[len(versions)-1]
-	retry, cerr := latestForSubmit(ctx, "deck "+deckID, deck.AuthorID, actorID, dv.Status)
+	pinned, cerr := s.d.Cards.GetCardVersions(ctx, latest.Cards)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	if retry {
 		// The cards submitted with the deck are its pinned cards by this
 		// author that are in review.
-		pinned, cerr := s.d.Cards.GetCardVersions(ctx, dv.Cards)
-		if cerr.IsNotEmpty() {
-			return nil, cerr
-		}
-		plan := &submitPlan{deck: &dv, retry: true}
+		plan := &submitPlan{deck: latest, retry: true}
 		for _, cv := range pinned {
 			if cv.Status == domain.StatusInReview && cv.CreatedBy == actorID {
-				plan.cards = append(plan.cards, *cv)
+				plan.cards = append(plan.cards, cv)
 			}
 		}
 		return plan, lib.EmptyCustomError()
 	}
 
-	check, cerr := s.v.deck(ctx, actorID, dv, draftOnly(rels))
+	check, cerr := s.v.deck(ctx, actorID, latest, draftOnly(rels))
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	if !check.OK() {
-		return nil, notReady(ctx, "deck "+deckID, check.ValidationResult)
+		return nil, notReady(ctx, "deck "+deckID, &check.ValidationResult)
 	}
 	// Hash the included draft cards, then the deck over all its cards' hashes.
-	cardHashes := make(map[domain.CardRef]string, len(dv.Cards))
-	drafts := slices.Clone(check.DraftCards)
-	for i := range drafts {
-		if cerr := s.hashCard(ctx, &drafts[i]); cerr.IsNotEmpty() {
-			return nil, cerr
-		}
-		cardHashes[drafts[i].Ref()] = drafts[i].ContentHash
-	}
-	pinned, cerr := s.d.Cards.GetCardVersions(ctx, dv.Cards)
-	if cerr.IsNotEmpty() {
-		return nil, cerr
-	}
+	cardHashes := make(map[domain.CardRef]string, len(latest.Cards))
 	for _, cv := range pinned {
 		if cv.Status == domain.StatusPublished {
 			cardHashes[cv.Ref()] = cv.ContentHash
 		}
 	}
-	hash, err := domain.DeckContentHash(dv, cardHashes)
+	drafts := make([]*domain.CardVersion, 0, len(check.DraftCards))
+	for _, draft := range check.DraftCards {
+		cv, cerr := s.withCardHash(ctx, draft)
+		if cerr.IsNotEmpty() {
+			return nil, cerr
+		}
+		cardHashes[cv.Ref()] = cv.ContentHash
+		drafts = append(drafts, cv)
+	}
+	hash, err := domain.DeckContentHash(latest, cardHashes)
 	if err != nil {
 		return nil, lib.NewCustomError(ctx, lib.ErrorCodeInternalServerError, err)
 	}
+	dv := *latest
 	dv.ContentHash = hash
 	return &submitPlan{deck: &dv, cards: drafts, gaps: check.ClosureGaps}, lib.EmptyCustomError()
 }
 
-func (s *PublishingService) planTrack(ctx lib.CustomContext, actorID, trackID string, rels []domain.Relation) (*submitPlan, lib.CustomError) {
+func (s *PublishingService) planTrack(ctx lib.CustomContext, actorID, trackID string, rels []*domain.Relation) (*submitPlan, lib.CustomError) {
 	track, cerr := s.d.Tracks.GetTrack(ctx, trackID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	versions, cerr := s.d.Tracks.ListTrackVersions(ctx, trackID)
+	latest, cerr := latestTrackVersion(ctx, s.d, trackID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "track "+trackID+" not found")
+	retry, cerr := latestForSubmit(ctx, "track "+trackID, track.AuthorID, actorID, latest.Status)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
 	}
-	tv := *versions[len(versions)-1]
-	retry, cerr := latestForSubmit(ctx, "track "+trackID, track.AuthorID, actorID, tv.Status)
-	if cerr.IsNotEmpty() || retry {
-		return &submitPlan{track: &tv, retry: retry}, cerr
+	if retry {
+		return &submitPlan{track: latest, retry: true}, lib.EmptyCustomError()
 	}
-	res, cerr := s.v.track(ctx, tv, draftOnly(rels))
+	res, cerr := s.v.track(ctx, latest, draftOnly(rels))
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	if !res.OK() {
 		return nil, notReady(ctx, "track "+trackID, res)
 	}
-	hash, err := domain.TrackContentHash(tv)
+	hash, err := domain.TrackContentHash(latest)
 	if err != nil {
 		return nil, lib.NewCustomError(ctx, lib.ErrorCodeInternalServerError, err)
 	}
+	tv := *latest
 	tv.ContentHash = hash
 	return &submitPlan{track: &tv}, lib.EmptyCustomError()
 }
 
-// hashCard sets cv.ContentHash from its content and its assets' SHA-256.
-func (s *PublishingService) hashCard(ctx lib.CustomContext, cv *domain.CardVersion) lib.CustomError {
+// withCardHash returns a copy of cv with its content hash set, computed from
+// its content and its assets' SHA-256. cv itself is not modified.
+func (s *PublishingService) withCardHash(ctx lib.CustomContext, cv *domain.CardVersion) (*domain.CardVersion, lib.CustomError) {
 	var ids []string
 	for _, m := range cv.MediaItems {
-		if m.Type != domain.MediaText {
+		if m != nil && m.Type != domain.MediaText {
 			ids = append(ids, m.AssetID)
 		}
 	}
 	assets, cerr := s.d.Assets.GetMany(ctx, ids)
 	if cerr.IsNotEmpty() {
-		return cerr
+		return nil, cerr
 	}
 	shas := make(map[string]string, len(assets))
 	for id, a := range assets {
 		shas[id] = a.SHA256
 	}
-	hash, err := domain.CardContentHash(*cv, shas)
+	hash, err := domain.CardContentHash(cv, shas)
 	if err != nil {
-		return lib.NewCustomError(ctx, lib.ErrorCodeInternalServerError, err)
+		return nil, lib.NewCustomError(ctx, lib.ErrorCodeInternalServerError, err)
 	}
-	cv.ContentHash = hash
-	return lib.EmptyCustomError()
+	c := *cv
+	c.ContentHash = hash
+	return &c, lib.EmptyCustomError()
 }
 
-// saveSubmitted moves everything in the plan, and the relations, to in review.
-func (s *PublishingService) saveSubmitted(tx lib.CustomContext, plan *submitPlan, rels []domain.Relation) lib.CustomError {
+// saveSubmitted saves an in-review copy of everything in the plan, and of the
+// draft relations.
+func (s *PublishingService) saveSubmitted(tx lib.CustomContext, plan *submitPlan, rels []*domain.Relation) lib.CustomError {
 	toReview := func(status domain.VersionStatus) (domain.VersionStatus, lib.CustomError) {
 		next, err := domain.NextStatus(status, domain.ActionSubmit)
 		if err != nil {
@@ -363,63 +364,65 @@ func (s *PublishingService) saveSubmitted(tx lib.CustomContext, plan *submitPlan
 		}
 		return next, lib.EmptyCustomError()
 	}
-	for _, cv := range append(slices.Clone(plan.cards), cardOrNone(plan.card)...) {
+	cards := plan.cards
+	if plan.card != nil {
+		cards = append([]*domain.CardVersion{plan.card}, cards...)
+	}
+	for _, cv := range cards {
 		status, cerr := toReview(cv.Status)
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
-		cv.Status = status
-		if cerr := s.d.Cards.SaveCardVersion(tx, cv); cerr.IsNotEmpty() {
+		c := *cv
+		c.Status = status
+		if cerr := s.d.Cards.SaveCardVersion(tx, &c); cerr.IsNotEmpty() {
 			return cerr
 		}
 	}
 	if plan.deck != nil {
-		dv := *plan.deck
-		status, cerr := toReview(dv.Status)
+		status, cerr := toReview(plan.deck.Status)
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
+		dv := *plan.deck
 		dv.Status = status
-		if cerr := s.d.Decks.SaveDeckVersion(tx, dv); cerr.IsNotEmpty() {
+		if cerr := s.d.Decks.SaveDeckVersion(tx, &dv); cerr.IsNotEmpty() {
 			return cerr
 		}
 	}
 	if plan.track != nil {
-		tv := *plan.track
-		status, cerr := toReview(tv.Status)
+		status, cerr := toReview(plan.track.Status)
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
+		tv := *plan.track
 		tv.Status = status
-		if cerr := s.d.Tracks.SaveTrackVersion(tx, tv); cerr.IsNotEmpty() {
+		if cerr := s.d.Tracks.SaveTrackVersion(tx, &tv); cerr.IsNotEmpty() {
 			return cerr
 		}
 	}
-	for _, r := range draftOnly(rels) {
-		status, cerr := toReview(r.Status)
+	for _, rel := range draftOnly(rels) {
+		status, cerr := toReview(rel.Status)
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
+		r := *rel
 		r.Status = status
-		if cerr := s.d.Relations.Save(tx, r); cerr.IsNotEmpty() {
+		if cerr := s.d.Relations.Save(tx, &r); cerr.IsNotEmpty() {
 			return cerr
 		}
 	}
 	return lib.EmptyCustomError()
 }
 
-func cardOrNone(cv *domain.CardVersion) []domain.CardVersion {
-	if cv == nil {
-		return nil
-	}
-	return []domain.CardVersion{*cv}
-}
-
 // ---------------------------------------------------------------------------
 // ApplyDecision
 // ---------------------------------------------------------------------------
 
-func (s *PublishingService) ApplyDecision(ctx lib.CustomContext, req ApplyDecisionRequest) lib.CustomError {
+func (s *PublishingService) ApplyDecision(ctx lib.CustomContext, req *ApplyDecisionRequest) lib.CustomError {
+	if req == nil {
+		return invalid(ctx, "request is required")
+	}
 	var action domain.VersionAction
 	var target domain.VersionStatus
 	switch req.Outcome {
@@ -457,55 +460,53 @@ func (s *PublishingService) ApplyDecision(ctx lib.CustomContext, req ApplyDecisi
 		return 0
 	}
 
+	// loaded holds the service's own copies, so updating them in place is
+	// safe; they become the published (or draft) versions written below.
 	cerr = s.d.Tx.WithTransaction(ctx, func(tx lib.CustomContext) lib.CustomError {
-		for i := range loaded.cards {
-			cv := &loaded.cards[i]
+		for _, cv := range loaded.cards {
 			next, changed, cerr := move(fmt.Sprintf("card %s v%d", cv.CardID, cv.Version), cv.Status)
 			if cerr.IsNotEmpty() {
 				return cerr
 			}
 			if changed {
 				cv.Status, cv.PublishedAt = next, publishedAt(next)
-				if cerr := s.d.Cards.SaveCardVersion(tx, *cv); cerr.IsNotEmpty() {
+				if cerr := s.d.Cards.SaveCardVersion(tx, cv); cerr.IsNotEmpty() {
 					return cerr
 				}
 			}
 		}
-		for i := range loaded.decks {
-			dv := &loaded.decks[i]
+		for _, dv := range loaded.decks {
 			next, changed, cerr := move(fmt.Sprintf("deck %s v%d", dv.DeckID, dv.Version), dv.Status)
 			if cerr.IsNotEmpty() {
 				return cerr
 			}
 			if changed {
 				dv.Status, dv.PublishedAt = next, publishedAt(next)
-				if cerr := s.d.Decks.SaveDeckVersion(tx, *dv); cerr.IsNotEmpty() {
+				if cerr := s.d.Decks.SaveDeckVersion(tx, dv); cerr.IsNotEmpty() {
 					return cerr
 				}
 			}
 		}
-		for i := range loaded.tracks {
-			tv := &loaded.tracks[i]
+		for _, tv := range loaded.tracks {
 			next, changed, cerr := move(fmt.Sprintf("track %s v%d", tv.TrackID, tv.Version), tv.Status)
 			if cerr.IsNotEmpty() {
 				return cerr
 			}
 			if changed {
 				tv.Status, tv.PublishedAt = next, publishedAt(next)
-				if cerr := s.d.Tracks.SaveTrackVersion(tx, *tv); cerr.IsNotEmpty() {
+				if cerr := s.d.Tracks.SaveTrackVersion(tx, tv); cerr.IsNotEmpty() {
 					return cerr
 				}
 			}
 		}
-		for i := range loaded.relations {
-			r := &loaded.relations[i]
+		for _, r := range loaded.relations {
 			next, changed, cerr := move("relation "+r.ID, r.Status)
 			if cerr.IsNotEmpty() {
 				return cerr
 			}
 			if changed {
 				r.Status = next
-				if cerr := s.d.Relations.Save(tx, *r); cerr.IsNotEmpty() {
+				if cerr := s.d.Relations.Save(tx, r); cerr.IsNotEmpty() {
 					return cerr
 				}
 			}
@@ -524,15 +525,16 @@ func (s *PublishingService) ApplyDecision(ctx lib.CustomContext, req ApplyDecisi
 	return s.publishEvents(ctx, loaded)
 }
 
-// decided holds every version and relation of a decided submission.
+// decided holds the service's own copies of every version and relation of a
+// decided submission.
 type decided struct {
-	cards     []domain.CardVersion
-	decks     []domain.DeckVersion
-	tracks    []domain.TrackVersion
-	relations []domain.Relation
+	cards     []*domain.CardVersion
+	decks     []*domain.DeckVersion
+	tracks    []*domain.TrackVersion
+	relations []*domain.Relation
 }
 
-func (s *PublishingService) loadDecided(ctx lib.CustomContext, req ApplyDecisionRequest) (*decided, lib.CustomError) {
+func (s *PublishingService) loadDecided(ctx lib.CustomContext, req *ApplyDecisionRequest) (*decided, lib.CustomError) {
 	out := &decided{}
 	for _, ref := range req.Versions {
 		switch ref.Kind {
@@ -541,19 +543,22 @@ func (s *PublishingService) loadDecided(ctx lib.CustomContext, req ApplyDecision
 			if cerr.IsNotEmpty() {
 				return nil, cerr
 			}
-			out.cards = append(out.cards, *cv)
+			c := *cv
+			out.cards = append(out.cards, &c)
 		case domain.SubjectDeck:
 			dv, cerr := s.d.Decks.GetDeckVersion(ctx, ref.ID, ref.Version)
 			if cerr.IsNotEmpty() {
 				return nil, cerr
 			}
-			out.decks = append(out.decks, *dv)
+			d := *dv
+			out.decks = append(out.decks, &d)
 		case domain.SubjectTrack:
 			tv, cerr := s.d.Tracks.GetTrackVersion(ctx, ref.ID, ref.Version)
 			if cerr.IsNotEmpty() {
 				return nil, cerr
 			}
-			out.tracks = append(out.tracks, *tv)
+			t := *tv
+			out.tracks = append(out.tracks, &t)
 		default:
 			return nil, invalid(ctx, fmt.Sprintf("unknown version kind %q", ref.Kind))
 		}
@@ -566,8 +571,9 @@ func (s *PublishingService) loadDecided(ctx lib.CustomContext, req ApplyDecision
 		if len(rels) != len(req.RelationIDs) {
 			return nil, invalid(ctx, "some relations in the decision do not exist")
 		}
-		for _, r := range rels {
-			out.relations = append(out.relations, *r)
+		for _, rel := range rels {
+			r := *rel
+			out.relations = append(out.relations, &r)
 		}
 	}
 	return out, lib.EmptyCustomError()
@@ -584,7 +590,7 @@ func (s *PublishingService) syncGraph(ctx lib.CustomContext, d *decided) lib.Cus
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
-		if cerr := s.d.Graph.UpsertCard(ctx, *card); cerr.IsNotEmpty() {
+		if cerr := s.d.Graph.UpsertCard(ctx, card); cerr.IsNotEmpty() {
 			return cerr
 		}
 		if cerr := s.d.Graph.UpsertCardVersion(ctx, cv); cerr.IsNotEmpty() {
@@ -596,7 +602,7 @@ func (s *PublishingService) syncGraph(ctx lib.CustomContext, d *decided) lib.Cus
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
-		if cerr := s.d.Graph.UpsertDeck(ctx, *deck); cerr.IsNotEmpty() {
+		if cerr := s.d.Graph.UpsertDeck(ctx, deck); cerr.IsNotEmpty() {
 			return cerr
 		}
 		if cerr := s.d.Graph.UpsertDeckVersion(ctx, dv); cerr.IsNotEmpty() {
@@ -608,7 +614,7 @@ func (s *PublishingService) syncGraph(ctx lib.CustomContext, d *decided) lib.Cus
 		if cerr.IsNotEmpty() {
 			return cerr
 		}
-		if cerr := s.d.Graph.UpsertTrack(ctx, *track); cerr.IsNotEmpty() {
+		if cerr := s.d.Graph.UpsertTrack(ctx, track); cerr.IsNotEmpty() {
 			return cerr
 		}
 		if cerr := s.d.Graph.UpsertTrackVersion(ctx, tv); cerr.IsNotEmpty() {
@@ -645,7 +651,7 @@ func (s *PublishingService) syncTags(ctx lib.CustomContext, d *decided) lib.Cust
 	}
 	for _, t := range tags {
 		if used[t.Slug] {
-			if cerr := s.d.Graph.UpsertTag(ctx, *t); cerr.IsNotEmpty() {
+			if cerr := s.d.Graph.UpsertTag(ctx, t); cerr.IsNotEmpty() {
 				return cerr
 			}
 		}
@@ -654,15 +660,15 @@ func (s *PublishingService) syncTags(ctx lib.CustomContext, d *decided) lib.Cust
 }
 
 func (s *PublishingService) publishEvents(ctx lib.CustomContext, d *decided) lib.CustomError {
-	var events []any
+	var events []interface{}
 	for _, cv := range d.cards {
-		events = append(events, domain.CardVersionPublished{Card: cv.Ref(), PublishedAt: cv.PublishedAt})
+		events = append(events, &domain.CardVersionPublished{Card: cv.Ref(), PublishedAt: cv.PublishedAt})
 	}
 	for _, dv := range d.decks {
-		events = append(events, domain.DeckVersionPublished{DeckID: dv.DeckID, Version: dv.Version, PublishedAt: dv.PublishedAt})
+		events = append(events, &domain.DeckVersionPublished{DeckID: dv.DeckID, Version: dv.Version, PublishedAt: dv.PublishedAt})
 	}
 	for _, tv := range d.tracks {
-		events = append(events, domain.TrackVersionPublished{TrackID: tv.TrackID, Version: tv.Version, PublishedAt: tv.PublishedAt})
+		events = append(events, &domain.TrackVersionPublished{TrackID: tv.TrackID, Version: tv.Version, PublishedAt: tv.PublishedAt})
 	}
 	for _, e := range events {
 		if cerr := s.d.Events.Publish(ctx, e); cerr.IsNotEmpty() {

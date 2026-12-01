@@ -9,19 +9,22 @@ import (
 
 // CardDraftContent is the editable content of a card draft.
 type CardDraftContent struct {
-	MediaItems []domain.MediaItem
+	MediaItems []*domain.MediaItem
 	Tags       []string
+	// Provenance: citations and how the content was created; may be nil.
+	// Generation.Auto is sticky (see mergeGeneration).
+	Provenance *domain.Provenance
 }
 
 // CardWithVersion is a card and one of its versions.
 type CardWithVersion struct {
-	Card    domain.Card
-	Version domain.CardVersion
+	Card    *domain.Card
+	Version *domain.CardVersion
 }
 
 // CardWithVersions is a card and all its versions, oldest first.
 type CardWithVersions struct {
-	Card     domain.Card
+	Card     *domain.Card
 	Versions []*domain.CardVersion
 }
 
@@ -33,7 +36,7 @@ type BaseCardService interface {
 	// UpdateCardDraft saves content: it updates the latest version if it is a
 	// draft, starts a new draft version if the latest is published, and is
 	// refused while the latest is in review. Only the author may update.
-	UpdateCardDraft(ctx lib.CustomContext, cardID string, content CardDraftContent) (*CardWithVersion, lib.CustomError)
+	UpdateCardDraft(ctx lib.CustomContext, cardID string, content *CardDraftContent) (*CardWithVersion, lib.CustomError)
 	GetCard(ctx lib.CustomContext, cardID string) (*CardWithVersions, lib.CustomError)
 	// ValidateCard runs the automated readiness checks Submit runs. version 0
 	// means the latest version.
@@ -41,11 +44,11 @@ type BaseCardService interface {
 }
 
 type CardService struct {
-	d Deps
+	d *Deps
 	v validator
 }
 
-func NewCardService(d Deps) *CardService {
+func NewCardService(d *Deps) *CardService {
 	return &CardService{d: d, v: validator{d: d}}
 }
 
@@ -55,8 +58,8 @@ func (s *CardService) CreateCardDraft(ctx lib.CustomContext) (*CardWithVersion, 
 		return nil, cerr
 	}
 	now := s.d.Now().Unix()
-	card := domain.Card{ID: s.d.NewID(), AuthorID: actorID, CreatedAt: now}
-	version := domain.CardVersion{CardID: card.ID, Version: 1, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: now}
+	card := &domain.Card{ID: s.d.NewID(), AuthorID: actorID, CreatedAt: now}
+	version := &domain.CardVersion{CardID: card.ID, Version: 1, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: now}
 	cerr = s.d.Tx.WithTransaction(ctx, func(tx lib.CustomContext) lib.CustomError {
 		if cerr := s.d.Cards.CreateCard(tx, card); cerr.IsNotEmpty() {
 			return cerr
@@ -69,10 +72,13 @@ func (s *CardService) CreateCardDraft(ctx lib.CustomContext) (*CardWithVersion, 
 	return &CardWithVersion{Card: card, Version: version}, lib.EmptyCustomError()
 }
 
-func (s *CardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, content CardDraftContent) (*CardWithVersion, lib.CustomError) {
+func (s *CardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, content *CardDraftContent) (*CardWithVersion, lib.CustomError) {
 	actorID, cerr := actor(ctx)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
+	}
+	if content == nil {
+		return nil, invalid(ctx, "content is required")
 	}
 	card, cerr := s.d.Cards.GetCard(ctx, cardID)
 	if cerr.IsNotEmpty() {
@@ -81,31 +87,32 @@ func (s *CardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, cont
 	if card.AuthorID != actorID {
 		return nil, forbidden(ctx, "only the author can edit card "+cardID)
 	}
-	versions, cerr := s.d.Cards.ListCardVersions(ctx, cardID)
+	latest, cerr := latestCardVersion(ctx, s.d, cardID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeInternalServerError, "card "+cardID+" has no versions")
-	}
-	latest := *versions[len(versions)-1]
 	draft, cerr := nextDraft(ctx, "card "+cardID, latest.Status, latest.Version)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	v := latest
-	if draft != latest.Version {
-		v = domain.CardVersion{CardID: cardID, Version: draft, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: s.d.Now().Unix()}
+	// Work on a copy: what the repository returned is never modified.
+	var v *domain.CardVersion
+	if draft == latest.Version {
+		c := *latest
+		v = &c
+	} else {
+		v = &domain.CardVersion{CardID: cardID, Version: draft, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: s.d.Now().Unix()}
 	}
 	v.MediaItems = content.MediaItems
 	v.Tags = content.Tags
+	v.Provenance = mergeProvenance(latest.Provenance, content.Provenance)
 	if err := v.ValidateDraft(); err != nil {
 		return nil, invalid(ctx, err.Error())
 	}
 	if cerr := s.d.Cards.SaveCardVersion(ctx, v); cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &CardWithVersion{Card: *card, Version: v}, lib.EmptyCustomError()
+	return &CardWithVersion{Card: card, Version: v}, lib.EmptyCustomError()
 }
 
 func (s *CardService) GetCard(ctx lib.CustomContext, cardID string) (*CardWithVersions, lib.CustomError) {
@@ -117,7 +124,7 @@ func (s *CardService) GetCard(ctx lib.CustomContext, cardID string) (*CardWithVe
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &CardWithVersions{Card: *card, Versions: versions}, lib.EmptyCustomError()
+	return &CardWithVersions{Card: card, Versions: versions}, lib.EmptyCustomError()
 }
 
 func (s *CardService) ValidateCard(ctx lib.CustomContext, cardID string, version int) (*ValidationResult, lib.CustomError) {
@@ -133,11 +140,7 @@ func (s *CardService) ValidateCard(ctx lib.CustomContext, cardID string, version
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	res, cerr := s.v.card(ctx, *cv, pending)
-	if cerr.IsNotEmpty() {
-		return nil, cerr
-	}
-	return &res, lib.EmptyCustomError()
+	return s.v.card(ctx, cv, pending)
 }
 
 // cardVersion returns the given version, or the latest when version is 0.
@@ -145,14 +148,62 @@ func (s *CardService) cardVersion(ctx lib.CustomContext, cardID string, version 
 	if version > 0 {
 		return s.d.Cards.GetCardVersion(ctx, cardID, version)
 	}
-	versions, cerr := s.d.Cards.ListCardVersions(ctx, cardID)
+	return latestCardVersion(ctx, s.d, cardID)
+}
+
+// latestCardVersion returns a card's highest version, or NotFound.
+func latestCardVersion(ctx lib.CustomContext, d *Deps, cardID string) (*domain.CardVersion, lib.CustomError) {
+	versions, cerr := d.Cards.ListCardVersions(ctx, cardID)
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
 	if len(versions) == 0 {
-		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "card "+cardID+" not found")
+		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeNotFound, "card "+cardID+" has no versions")
 	}
 	return versions[len(versions)-1], lib.EmptyCustomError()
+}
+
+// mergeProvenance takes the update's citations and merges generation (see
+// mergeGeneration). It returns nil when nothing is recorded, and never
+// modifies its inputs.
+func mergeProvenance(prev, next *domain.Provenance) *domain.Provenance {
+	var prevGen, nextGen *domain.Generation
+	var citations []*domain.Citation
+	if prev != nil {
+		prevGen = prev.Generation
+	}
+	if next != nil {
+		nextGen = next.Generation
+		citations = next.Citations
+	}
+	gen := mergeGeneration(prevGen, nextGen)
+	if gen == nil && len(citations) == 0 {
+		return nil
+	}
+	return &domain.Provenance{Citations: citations, Generation: gen}
+}
+
+// mergeGeneration keeps "created by AI" sticky: once a card or deck's content
+// was created by AI, editing it (or starting a new version from it) keeps
+// Auto true. Metadata from the update replaces the old metadata when given.
+// It returns nil when neither side recorded anything, and a new value
+// otherwise.
+func mergeGeneration(prev, next *domain.Generation) *domain.Generation {
+	if prev == nil && next == nil {
+		return nil
+	}
+	out := &domain.Generation{}
+	if next != nil {
+		out.Auto = next.Auto
+		out.Metadata = next.Metadata
+	}
+	if prev != nil {
+		out.Auto = out.Auto || prev.Auto
+		if len(out.Metadata) == 0 {
+			out.Metadata = prev.Metadata
+		}
+	}
+	return out
 }
 
 // nextDraft decides which version an update writes to, given the latest
