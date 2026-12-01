@@ -112,7 +112,7 @@ Invariants:
 - Each step in a track follows a deck → deck relation that orders reading.
 - No `requires` cycles.
 
-Traversal APIs: prerequisites of a card or deck, "builds on" / "leads to", next deck in a track, cards and decks by tag.
+Traversal (prerequisites, "builds on" / "leads to") is supported by the Neo4j projection; its API is deferred (see open questions).
 
 ### Review
 
@@ -190,7 +190,8 @@ Invariants:
 
 - **MediaAsset**: id, type, S3 key, MIME type, size, SHA-256, uploaded by, created at. Immutable.
 - A card's media item references an asset by id and carries its own **text equivalent** (the same image may need different alt text in different cards).
-- Uploads go straight from the dashboard to S3 using a presigned URL; the knowledge service then records the asset.
+- `CreateAssetUpload` records the asset and returns a presigned URL; the dashboard then uploads the file straight to S3.
+- The asset record exists before its file is uploaded. The service checks the file exists in S3 (with the expected size) whenever a card using the asset is saved or submitted; S3 verifies the SHA-256 during upload. Records whose file never arrives are left unused (cleanup job later).
 
 ### Neo4j projection model
 
@@ -226,20 +227,21 @@ Invariants:
 
 ### API (gRPC, minimum)
 
+**Validation vs review.** Validation is the automated check inside Knowledge (structure, order, cycles, tags, uploaded assets, track steps). Submit runs the same validation, so nothing invalid reaches a reviewer. Review is the human check in the Review service against the review standard.
+
 The caller's user id comes from the request context, set by the gateway; requests never carry an author id.
 
 | Group | RPC | Notes |
 |---|---|---|
 | Tags | `ListTags`, `CreateTag` | |
-| Media | `CreateAssetUpload`, `RegisterAsset` | Presigned upload URL, then record the asset. |
-| Cards | `SaveCardDraft`, `GetCard` | Save…Draft: no id creates v1; latest draft is updated; latest published starts a new draft version; in review is refused. Only the author edits drafts. |
-| Decks | `SaveDeckDraft`, `GetDeck`, `CheckDeck` | CheckDeck returns errors (order, cycles, tags) and closure warnings before submitting. |
-| Tracks | `SaveTrackDraft`, `GetTrack` | |
+| Media | `CreateAssetUpload` | Records the asset and returns a presigned upload URL in one call. |
+| Cards | `SaveCardDraft`, `GetCard`, `ValidateCard` | Save…Draft: no id creates v1; latest draft is updated; latest published starts a new draft version; in review is refused. Only the author edits drafts. Drafts may be incomplete: saving checks structure only. |
+| Decks | `SaveDeckDraft`, `GetDeck`, `ValidateDeck` | ValidateDeck returns errors (order, cycles, tags, pinned cards) and closure warnings. |
+| Tracks | `SaveTrackDraft`, `GetTrack`, `ValidateTrack` | |
 | Relations | `AddRelation`, `RemoveRelation` | Draft relations only. |
-| Publishing | `Submit` | Moves the subject to in review. A deck submission automatically includes the draft card versions it pins; relations are listed explicitly. A track submission requires all its decks to be published. Publishes `VersionSubmitted`. |
+| Publishing | `Submit` | Runs the same automated validation as Validate…; refuses on any error. Then moves the subject to in review. A deck submission automatically includes the draft card versions it pins; relations are listed explicitly. A track submission requires all its decks to be published. Publishes `VersionSubmitted`. |
 | | `ApplyDecision` | Publishes or returns to draft everything in a decided submission. Idempotent. |
 | Reading | `GetPublishedDeck`, `GetPublishedTrack`, `ListPublishedDecks` | Latest published version, with card content resolved. |
-| Traversal | `GetPrerequisites`, `GetDependents` | Direct or transitive, published relations whose type orders reading; results in reading order. |
 
 ---
 
@@ -261,5 +263,6 @@ The caller's user id comes from the request context, set by the gateway; request
 
 - **Datastore per service.** Knowledge: decided (MongoDB + S3 + Neo4j, see above). Learning, User and Review: not decided.
 - **SQS or Kafka.** Which broker for domain events once services are split.
+- **Traversal API.** Prerequisite/dependent traversal over the graph is deferred until we know how the apps will use it; the contract will be designed then. The Neo4j projection still supports it.
 - **Check format and recall grading.** Deferred. `Check` holds only a prompt and an answer for now.
 - **Phase 0 scope.** Which services are built first, how authoring happens, and which media are supported.

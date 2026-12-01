@@ -22,14 +22,15 @@ const (
 	KnowledgeService_ListTags_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/ListTags"
 	KnowledgeService_CreateTag_FullMethodName          = "/rel.knowledge.v1.KnowledgeService/CreateTag"
 	KnowledgeService_CreateAssetUpload_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/CreateAssetUpload"
-	KnowledgeService_RegisterAsset_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/RegisterAsset"
 	KnowledgeService_SaveCardDraft_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/SaveCardDraft"
 	KnowledgeService_GetCard_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetCard"
+	KnowledgeService_ValidateCard_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateCard"
 	KnowledgeService_SaveDeckDraft_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/SaveDeckDraft"
 	KnowledgeService_GetDeck_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetDeck"
-	KnowledgeService_CheckDeck_FullMethodName          = "/rel.knowledge.v1.KnowledgeService/CheckDeck"
+	KnowledgeService_ValidateDeck_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateDeck"
 	KnowledgeService_SaveTrackDraft_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/SaveTrackDraft"
 	KnowledgeService_GetTrack_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/GetTrack"
+	KnowledgeService_ValidateTrack_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/ValidateTrack"
 	KnowledgeService_AddRelation_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/AddRelation"
 	KnowledgeService_RemoveRelation_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/RemoveRelation"
 	KnowledgeService_Submit_FullMethodName             = "/rel.knowledge.v1.KnowledgeService/Submit"
@@ -37,8 +38,6 @@ const (
 	KnowledgeService_GetPublishedDeck_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/GetPublishedDeck"
 	KnowledgeService_GetPublishedTrack_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/GetPublishedTrack"
 	KnowledgeService_ListPublishedDecks_FullMethodName = "/rel.knowledge.v1.KnowledgeService/ListPublishedDecks"
-	KnowledgeService_GetPrerequisites_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/GetPrerequisites"
-	KnowledgeService_GetDependents_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/GetDependents"
 )
 
 // KnowledgeServiceClient is the client API for KnowledgeService service.
@@ -53,23 +52,30 @@ type KnowledgeServiceClient interface {
 	// Tags: the fixed, reviewed tag list.
 	ListTags(ctx context.Context, in *ListTagsRequest, opts ...grpc.CallOption) (*ListTagsResponse, error)
 	CreateTag(ctx context.Context, in *CreateTagRequest, opts ...grpc.CallOption) (*CreateTagResponse, error)
-	// Media: upload a file straight to storage, then record it as an asset.
+	// Media: records a new asset and returns a URL to upload its file straight
+	// to storage. The asset id can be referenced from cards right away.
 	CreateAssetUpload(ctx context.Context, in *CreateAssetUploadRequest, opts ...grpc.CallOption) (*CreateAssetUploadResponse, error)
-	RegisterAsset(ctx context.Context, in *RegisterAssetRequest, opts ...grpc.CallOption) (*RegisterAssetResponse, error)
 	// Cards. SaveCardDraft creates a card (no card_id), updates its draft
 	// version, or starts a new draft version after a published one. It is
 	// refused while the latest version is in review. Only the author may save.
 	SaveCardDraft(ctx context.Context, in *SaveCardDraftRequest, opts ...grpc.CallOption) (*SaveCardDraftResponse, error)
 	GetCard(ctx context.Context, in *GetCardRequest, opts ...grpc.CallOption) (*GetCardResponse, error)
+	// ValidateCard runs the same automated checks Submit runs, without
+	// submitting. Drafts may be incomplete; validation says whether one is
+	// ready for review.
+	ValidateCard(ctx context.Context, in *ValidateCardRequest, opts ...grpc.CallOption) (*ValidateCardResponse, error)
 	// Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
 	SaveDeckDraft(ctx context.Context, in *SaveDeckDraftRequest, opts ...grpc.CallOption) (*SaveDeckDraftResponse, error)
 	GetDeck(ctx context.Context, in *GetDeckRequest, opts ...grpc.CallOption) (*GetDeckResponse, error)
-	// CheckDeck reports problems before submitting: errors block submission,
-	// closure gaps are warnings.
-	CheckDeck(ctx context.Context, in *CheckDeckRequest, opts ...grpc.CallOption) (*CheckDeckResponse, error)
+	// ValidateDeck runs the same automated checks Submit runs, without
+	// submitting: errors block submission, closure gaps are warnings.
+	ValidateDeck(ctx context.Context, in *ValidateDeckRequest, opts ...grpc.CallOption) (*ValidateDeckResponse, error)
 	// Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
 	SaveTrackDraft(ctx context.Context, in *SaveTrackDraftRequest, opts ...grpc.CallOption) (*SaveTrackDraftResponse, error)
 	GetTrack(ctx context.Context, in *GetTrackRequest, opts ...grpc.CallOption) (*GetTrackResponse, error)
+	// ValidateTrack runs the same automated checks Submit runs, without
+	// submitting.
+	ValidateTrack(ctx context.Context, in *ValidateTrackRequest, opts ...grpc.CallOption) (*ValidateTrackResponse, error)
 	// Relations. Only draft relations can be removed.
 	AddRelation(ctx context.Context, in *AddRelationRequest, opts ...grpc.CallOption) (*AddRelationResponse, error)
 	RemoveRelation(ctx context.Context, in *RemoveRelationRequest, opts ...grpc.CallOption) (*RemoveRelationResponse, error)
@@ -84,10 +90,6 @@ type KnowledgeServiceClient interface {
 	GetPublishedDeck(ctx context.Context, in *GetPublishedDeckRequest, opts ...grpc.CallOption) (*GetPublishedDeckResponse, error)
 	GetPublishedTrack(ctx context.Context, in *GetPublishedTrackRequest, opts ...grpc.CallOption) (*GetPublishedTrackResponse, error)
 	ListPublishedDecks(ctx context.Context, in *ListPublishedDecksRequest, opts ...grpc.CallOption) (*ListPublishedDecksResponse, error)
-	// Traversal over published relations whose type orders reading. Results
-	// are in reading order.
-	GetPrerequisites(ctx context.Context, in *GetPrerequisitesRequest, opts ...grpc.CallOption) (*GetPrerequisitesResponse, error)
-	GetDependents(ctx context.Context, in *GetDependentsRequest, opts ...grpc.CallOption) (*GetDependentsResponse, error)
 }
 
 type knowledgeServiceClient struct {
@@ -128,16 +130,6 @@ func (c *knowledgeServiceClient) CreateAssetUpload(ctx context.Context, in *Crea
 	return out, nil
 }
 
-func (c *knowledgeServiceClient) RegisterAsset(ctx context.Context, in *RegisterAssetRequest, opts ...grpc.CallOption) (*RegisterAssetResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RegisterAssetResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_RegisterAsset_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *knowledgeServiceClient) SaveCardDraft(ctx context.Context, in *SaveCardDraftRequest, opts ...grpc.CallOption) (*SaveCardDraftResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveCardDraftResponse)
@@ -152,6 +144,16 @@ func (c *knowledgeServiceClient) GetCard(ctx context.Context, in *GetCardRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetCardResponse)
 	err := c.cc.Invoke(ctx, KnowledgeService_GetCard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *knowledgeServiceClient) ValidateCard(ctx context.Context, in *ValidateCardRequest, opts ...grpc.CallOption) (*ValidateCardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateCardResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_ValidateCard_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -178,10 +180,10 @@ func (c *knowledgeServiceClient) GetDeck(ctx context.Context, in *GetDeckRequest
 	return out, nil
 }
 
-func (c *knowledgeServiceClient) CheckDeck(ctx context.Context, in *CheckDeckRequest, opts ...grpc.CallOption) (*CheckDeckResponse, error) {
+func (c *knowledgeServiceClient) ValidateDeck(ctx context.Context, in *ValidateDeckRequest, opts ...grpc.CallOption) (*ValidateDeckResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CheckDeckResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_CheckDeck_FullMethodName, in, out, cOpts...)
+	out := new(ValidateDeckResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_ValidateDeck_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -202,6 +204,16 @@ func (c *knowledgeServiceClient) GetTrack(ctx context.Context, in *GetTrackReque
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetTrackResponse)
 	err := c.cc.Invoke(ctx, KnowledgeService_GetTrack_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *knowledgeServiceClient) ValidateTrack(ctx context.Context, in *ValidateTrackRequest, opts ...grpc.CallOption) (*ValidateTrackResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateTrackResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_ValidateTrack_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -278,26 +290,6 @@ func (c *knowledgeServiceClient) ListPublishedDecks(ctx context.Context, in *Lis
 	return out, nil
 }
 
-func (c *knowledgeServiceClient) GetPrerequisites(ctx context.Context, in *GetPrerequisitesRequest, opts ...grpc.CallOption) (*GetPrerequisitesResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetPrerequisitesResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_GetPrerequisites_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *knowledgeServiceClient) GetDependents(ctx context.Context, in *GetDependentsRequest, opts ...grpc.CallOption) (*GetDependentsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetDependentsResponse)
-	err := c.cc.Invoke(ctx, KnowledgeService_GetDependents_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // KnowledgeServiceServer is the server API for KnowledgeService service.
 // All implementations must embed UnimplementedKnowledgeServiceServer
 // for forward compatibility.
@@ -310,23 +302,30 @@ type KnowledgeServiceServer interface {
 	// Tags: the fixed, reviewed tag list.
 	ListTags(context.Context, *ListTagsRequest) (*ListTagsResponse, error)
 	CreateTag(context.Context, *CreateTagRequest) (*CreateTagResponse, error)
-	// Media: upload a file straight to storage, then record it as an asset.
+	// Media: records a new asset and returns a URL to upload its file straight
+	// to storage. The asset id can be referenced from cards right away.
 	CreateAssetUpload(context.Context, *CreateAssetUploadRequest) (*CreateAssetUploadResponse, error)
-	RegisterAsset(context.Context, *RegisterAssetRequest) (*RegisterAssetResponse, error)
 	// Cards. SaveCardDraft creates a card (no card_id), updates its draft
 	// version, or starts a new draft version after a published one. It is
 	// refused while the latest version is in review. Only the author may save.
 	SaveCardDraft(context.Context, *SaveCardDraftRequest) (*SaveCardDraftResponse, error)
 	GetCard(context.Context, *GetCardRequest) (*GetCardResponse, error)
+	// ValidateCard runs the same automated checks Submit runs, without
+	// submitting. Drafts may be incomplete; validation says whether one is
+	// ready for review.
+	ValidateCard(context.Context, *ValidateCardRequest) (*ValidateCardResponse, error)
 	// Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
 	SaveDeckDraft(context.Context, *SaveDeckDraftRequest) (*SaveDeckDraftResponse, error)
 	GetDeck(context.Context, *GetDeckRequest) (*GetDeckResponse, error)
-	// CheckDeck reports problems before submitting: errors block submission,
-	// closure gaps are warnings.
-	CheckDeck(context.Context, *CheckDeckRequest) (*CheckDeckResponse, error)
+	// ValidateDeck runs the same automated checks Submit runs, without
+	// submitting: errors block submission, closure gaps are warnings.
+	ValidateDeck(context.Context, *ValidateDeckRequest) (*ValidateDeckResponse, error)
 	// Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
 	SaveTrackDraft(context.Context, *SaveTrackDraftRequest) (*SaveTrackDraftResponse, error)
 	GetTrack(context.Context, *GetTrackRequest) (*GetTrackResponse, error)
+	// ValidateTrack runs the same automated checks Submit runs, without
+	// submitting.
+	ValidateTrack(context.Context, *ValidateTrackRequest) (*ValidateTrackResponse, error)
 	// Relations. Only draft relations can be removed.
 	AddRelation(context.Context, *AddRelationRequest) (*AddRelationResponse, error)
 	RemoveRelation(context.Context, *RemoveRelationRequest) (*RemoveRelationResponse, error)
@@ -341,10 +340,6 @@ type KnowledgeServiceServer interface {
 	GetPublishedDeck(context.Context, *GetPublishedDeckRequest) (*GetPublishedDeckResponse, error)
 	GetPublishedTrack(context.Context, *GetPublishedTrackRequest) (*GetPublishedTrackResponse, error)
 	ListPublishedDecks(context.Context, *ListPublishedDecksRequest) (*ListPublishedDecksResponse, error)
-	// Traversal over published relations whose type orders reading. Results
-	// are in reading order.
-	GetPrerequisites(context.Context, *GetPrerequisitesRequest) (*GetPrerequisitesResponse, error)
-	GetDependents(context.Context, *GetDependentsRequest) (*GetDependentsResponse, error)
 	mustEmbedUnimplementedKnowledgeServiceServer()
 }
 
@@ -364,14 +359,14 @@ func (UnimplementedKnowledgeServiceServer) CreateTag(context.Context, *CreateTag
 func (UnimplementedKnowledgeServiceServer) CreateAssetUpload(context.Context, *CreateAssetUploadRequest) (*CreateAssetUploadResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateAssetUpload not implemented")
 }
-func (UnimplementedKnowledgeServiceServer) RegisterAsset(context.Context, *RegisterAssetRequest) (*RegisterAssetResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RegisterAsset not implemented")
-}
 func (UnimplementedKnowledgeServiceServer) SaveCardDraft(context.Context, *SaveCardDraftRequest) (*SaveCardDraftResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveCardDraft not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) GetCard(context.Context, *GetCardRequest) (*GetCardResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCard not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) ValidateCard(context.Context, *ValidateCardRequest) (*ValidateCardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateCard not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) SaveDeckDraft(context.Context, *SaveDeckDraftRequest) (*SaveDeckDraftResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveDeckDraft not implemented")
@@ -379,14 +374,17 @@ func (UnimplementedKnowledgeServiceServer) SaveDeckDraft(context.Context, *SaveD
 func (UnimplementedKnowledgeServiceServer) GetDeck(context.Context, *GetDeckRequest) (*GetDeckResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDeck not implemented")
 }
-func (UnimplementedKnowledgeServiceServer) CheckDeck(context.Context, *CheckDeckRequest) (*CheckDeckResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CheckDeck not implemented")
+func (UnimplementedKnowledgeServiceServer) ValidateDeck(context.Context, *ValidateDeckRequest) (*ValidateDeckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateDeck not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) SaveTrackDraft(context.Context, *SaveTrackDraftRequest) (*SaveTrackDraftResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveTrackDraft not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) GetTrack(context.Context, *GetTrackRequest) (*GetTrackResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTrack not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) ValidateTrack(context.Context, *ValidateTrackRequest) (*ValidateTrackResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateTrack not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) AddRelation(context.Context, *AddRelationRequest) (*AddRelationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddRelation not implemented")
@@ -408,12 +406,6 @@ func (UnimplementedKnowledgeServiceServer) GetPublishedTrack(context.Context, *G
 }
 func (UnimplementedKnowledgeServiceServer) ListPublishedDecks(context.Context, *ListPublishedDecksRequest) (*ListPublishedDecksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPublishedDecks not implemented")
-}
-func (UnimplementedKnowledgeServiceServer) GetPrerequisites(context.Context, *GetPrerequisitesRequest) (*GetPrerequisitesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetPrerequisites not implemented")
-}
-func (UnimplementedKnowledgeServiceServer) GetDependents(context.Context, *GetDependentsRequest) (*GetDependentsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetDependents not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) mustEmbedUnimplementedKnowledgeServiceServer() {}
 func (UnimplementedKnowledgeServiceServer) testEmbeddedByValue()                          {}
@@ -490,24 +482,6 @@ func _KnowledgeService_CreateAssetUpload_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _KnowledgeService_RegisterAsset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RegisterAssetRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).RegisterAsset(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: KnowledgeService_RegisterAsset_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).RegisterAsset(ctx, req.(*RegisterAssetRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _KnowledgeService_SaveCardDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveCardDraftRequest)
 	if err := dec(in); err != nil {
@@ -540,6 +514,24 @@ func _KnowledgeService_GetCard_Handler(srv interface{}, ctx context.Context, dec
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(KnowledgeServiceServer).GetCard(ctx, req.(*GetCardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _KnowledgeService_ValidateCard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateCardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).ValidateCard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_ValidateCard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).ValidateCard(ctx, req.(*ValidateCardRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -580,20 +572,20 @@ func _KnowledgeService_GetDeck_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _KnowledgeService_CheckDeck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CheckDeckRequest)
+func _KnowledgeService_ValidateDeck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateDeckRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).CheckDeck(ctx, in)
+		return srv.(KnowledgeServiceServer).ValidateDeck(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: KnowledgeService_CheckDeck_FullMethodName,
+		FullMethod: KnowledgeService_ValidateDeck_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).CheckDeck(ctx, req.(*CheckDeckRequest))
+		return srv.(KnowledgeServiceServer).ValidateDeck(ctx, req.(*ValidateDeckRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -630,6 +622,24 @@ func _KnowledgeService_GetTrack_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(KnowledgeServiceServer).GetTrack(ctx, req.(*GetTrackRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _KnowledgeService_ValidateTrack_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateTrackRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).ValidateTrack(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_ValidateTrack_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).ValidateTrack(ctx, req.(*ValidateTrackRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -760,42 +770,6 @@ func _KnowledgeService_ListPublishedDecks_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
-func _KnowledgeService_GetPrerequisites_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetPrerequisitesRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).GetPrerequisites(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: KnowledgeService_GetPrerequisites_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).GetPrerequisites(ctx, req.(*GetPrerequisitesRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _KnowledgeService_GetDependents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetDependentsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(KnowledgeServiceServer).GetDependents(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: KnowledgeService_GetDependents_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(KnowledgeServiceServer).GetDependents(ctx, req.(*GetDependentsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // KnowledgeService_ServiceDesc is the grpc.ServiceDesc for KnowledgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -816,16 +790,16 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _KnowledgeService_CreateAssetUpload_Handler,
 		},
 		{
-			MethodName: "RegisterAsset",
-			Handler:    _KnowledgeService_RegisterAsset_Handler,
-		},
-		{
 			MethodName: "SaveCardDraft",
 			Handler:    _KnowledgeService_SaveCardDraft_Handler,
 		},
 		{
 			MethodName: "GetCard",
 			Handler:    _KnowledgeService_GetCard_Handler,
+		},
+		{
+			MethodName: "ValidateCard",
+			Handler:    _KnowledgeService_ValidateCard_Handler,
 		},
 		{
 			MethodName: "SaveDeckDraft",
@@ -836,8 +810,8 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _KnowledgeService_GetDeck_Handler,
 		},
 		{
-			MethodName: "CheckDeck",
-			Handler:    _KnowledgeService_CheckDeck_Handler,
+			MethodName: "ValidateDeck",
+			Handler:    _KnowledgeService_ValidateDeck_Handler,
 		},
 		{
 			MethodName: "SaveTrackDraft",
@@ -846,6 +820,10 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrack",
 			Handler:    _KnowledgeService_GetTrack_Handler,
+		},
+		{
+			MethodName: "ValidateTrack",
+			Handler:    _KnowledgeService_ValidateTrack_Handler,
 		},
 		{
 			MethodName: "AddRelation",
@@ -874,14 +852,6 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPublishedDecks",
 			Handler:    _KnowledgeService_ListPublishedDecks_Handler,
-		},
-		{
-			MethodName: "GetPrerequisites",
-			Handler:    _KnowledgeService_GetPrerequisites_Handler,
-		},
-		{
-			MethodName: "GetDependents",
-			Handler:    _KnowledgeService_GetDependents_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

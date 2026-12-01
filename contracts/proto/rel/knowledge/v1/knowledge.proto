@@ -13,26 +13,33 @@ service KnowledgeService {
   rpc ListTags(ListTagsRequest) returns (ListTagsResponse);
   rpc CreateTag(CreateTagRequest) returns (CreateTagResponse);
 
-  // Media: upload a file straight to storage, then record it as an asset.
+  // Media: records a new asset and returns a URL to upload its file straight
+  // to storage. The asset id can be referenced from cards right away.
   rpc CreateAssetUpload(CreateAssetUploadRequest) returns (CreateAssetUploadResponse);
-  rpc RegisterAsset(RegisterAssetRequest) returns (RegisterAssetResponse);
 
   // Cards. SaveCardDraft creates a card (no card_id), updates its draft
   // version, or starts a new draft version after a published one. It is
   // refused while the latest version is in review. Only the author may save.
   rpc SaveCardDraft(SaveCardDraftRequest) returns (SaveCardDraftResponse);
   rpc GetCard(GetCardRequest) returns (GetCardResponse);
+  // ValidateCard runs the same automated checks Submit runs, without
+  // submitting. Drafts may be incomplete; validation says whether one is
+  // ready for review.
+  rpc ValidateCard(ValidateCardRequest) returns (ValidateCardResponse);
 
   // Decks. SaveDeckDraft follows the same rules as SaveCardDraft.
   rpc SaveDeckDraft(SaveDeckDraftRequest) returns (SaveDeckDraftResponse);
   rpc GetDeck(GetDeckRequest) returns (GetDeckResponse);
-  // CheckDeck reports problems before submitting: errors block submission,
-  // closure gaps are warnings.
-  rpc CheckDeck(CheckDeckRequest) returns (CheckDeckResponse);
+  // ValidateDeck runs the same automated checks Submit runs, without
+  // submitting: errors block submission, closure gaps are warnings.
+  rpc ValidateDeck(ValidateDeckRequest) returns (ValidateDeckResponse);
 
   // Tracks. SaveTrackDraft follows the same rules as SaveCardDraft.
   rpc SaveTrackDraft(SaveTrackDraftRequest) returns (SaveTrackDraftResponse);
   rpc GetTrack(GetTrackRequest) returns (GetTrackResponse);
+  // ValidateTrack runs the same automated checks Submit runs, without
+  // submitting.
+  rpc ValidateTrack(ValidateTrackRequest) returns (ValidateTrackResponse);
 
   // Relations. Only draft relations can be removed.
   rpc AddRelation(AddRelationRequest) returns (AddRelationResponse);
@@ -50,11 +57,6 @@ service KnowledgeService {
   rpc GetPublishedDeck(GetPublishedDeckRequest) returns (GetPublishedDeckResponse);
   rpc GetPublishedTrack(GetPublishedTrackRequest) returns (GetPublishedTrackResponse);
   rpc ListPublishedDecks(ListPublishedDecksRequest) returns (ListPublishedDecksResponse);
-
-  // Traversal over published relations whose type orders reading. Results
-  // are in reading order.
-  rpc GetPrerequisites(GetPrerequisitesRequest) returns (GetPrerequisitesResponse);
-  rpc GetDependents(GetDependentsRequest) returns (GetDependentsResponse);
 }
 
 // ---------------------------------------------------------------------------
@@ -267,19 +269,12 @@ message CreateAssetUploadRequest {
 }
 
 message CreateAssetUploadResponse {
-  string asset_id = 1;
+  // The recorded asset.
+  MediaAsset asset = 1;
   // Upload the file with an HTTP PUT to upload_url, sending upload_headers.
   string upload_url = 2;
   map<string, string> upload_headers = 3;
   int64 expires_at = 4;
-}
-
-message RegisterAssetRequest {
-  string asset_id = 1;
-}
-
-message RegisterAssetResponse {
-  MediaAsset asset = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -306,6 +301,18 @@ message GetCardResponse {
   Card card = 1;
   // Oldest first.
   repeated CardVersion versions = 2;
+}
+
+message ValidateCardRequest {
+  string card_id = 1;
+  // 0 means the latest version.
+  int32 version = 2;
+}
+
+message ValidateCardResponse {
+  // Problems that block submission (invalid media items, missing text
+  // equivalents, unknown tags, assets not uploaded, requires cycles).
+  repeated string errors = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,13 +344,13 @@ message GetDeckResponse {
   repeated DeckVersion versions = 2;
 }
 
-message CheckDeckRequest {
+message ValidateDeckRequest {
   string deck_id = 1;
   // 0 means the latest version.
   int32 version = 2;
 }
 
-message CheckDeckResponse {
+message ValidateDeckResponse {
   // Problems that block submission (card order, cycles, tags, invalid fields).
   repeated string errors = 1;
   // Warnings that do not block submission.
@@ -374,6 +381,18 @@ message GetTrackResponse {
   Track track = 1;
   // Oldest first.
   repeated TrackVersion versions = 2;
+}
+
+message ValidateTrackRequest {
+  string track_id = 1;
+  // 0 means the latest version.
+  int32 version = 2;
+}
+
+message ValidateTrackResponse {
+  // Problems that block submission (invalid fields, unpublished decks,
+  // steps without a deck relation).
+  repeated string errors = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -457,28 +476,4 @@ message ListPublishedDecksRequest {
 
 message ListPublishedDecksResponse {
   repeated PublishedDeckSummary decks = 1;
-}
-
-// ---------------------------------------------------------------------------
-// Traversal
-// ---------------------------------------------------------------------------
-
-message GetPrerequisitesRequest {
-  NodeRef node = 1;
-  // False: direct prerequisites only. True: the whole chain.
-  bool transitive = 2;
-}
-
-message GetPrerequisitesResponse {
-  // In reading order: each node comes after the nodes it depends on.
-  repeated NodeRef nodes = 1;
-}
-
-message GetDependentsRequest {
-  NodeRef node = 1;
-  bool transitive = 2;
-}
-
-message GetDependentsResponse {
-  repeated NodeRef nodes = 1;
 }
