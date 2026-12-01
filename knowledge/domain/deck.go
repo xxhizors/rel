@@ -26,7 +26,9 @@ func (r CardRef) Validate() error {
 	return nil
 }
 
-// Check is one recall question offered at the end of a deck. Its answer format
+// Check is one optional question offered at the end of a deck. A card's checks
+// recall that card's idea and travel with it into every deck that reuses it; a
+// deck's own checks are for synthesis across its cards. Its answer format
 // (and how recall is graded) is not decided yet, so it holds only a prompt and
 // an answer.
 type Check struct {
@@ -143,18 +145,26 @@ func (v *DeckVersion) Validate() error {
 		}
 		seenCards[c.CardID] = true
 	}
-	seenChecks := make(map[string]bool, len(v.Checks))
-	for i, ch := range v.Checks {
+	if err := validateChecks(v.Checks); err != nil {
+		return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
+	}
+	return nil
+}
+
+// validateChecks checks each check is complete and ids are unique.
+func validateChecks(checks []*Check) error {
+	seen := make(map[string]bool, len(checks))
+	for i, ch := range checks {
 		if ch == nil {
-			return fmt.Errorf("deck %s v%d: check %d is missing", v.DeckID, v.Version, i)
+			return fmt.Errorf("check %d is missing", i)
 		}
 		if err := ch.Validate(); err != nil {
-			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
+			return err
 		}
-		if seenChecks[ch.ID] {
-			return fmt.Errorf("deck %s v%d: check %s appears more than once", v.DeckID, v.Version, ch.ID)
+		if seen[ch.ID] {
+			return fmt.Errorf("check %s appears more than once", ch.ID)
 		}
-		seenChecks[ch.ID] = true
+		seen[ch.ID] = true
 	}
 	return nil
 }

@@ -9,6 +9,7 @@ require (
 	rel/gateway v0.0.0
 	rel/knowledge v0.0.0
 	rel/pkg v0.0.0
+	rel/research v0.0.0
 )
 
 require (
@@ -95,4 +96,5 @@ replace (
 	rel/gateway => ../gateway
 	rel/knowledge => ../knowledge
 	rel/pkg => ../pkg
+	rel/research => ../research
 )

@@ -218,6 +218,9 @@ message CardVersion {
   // The creator's own estimate of the card's time in seconds; 0 means not
   // set and the time is estimated from the media items.
   int32 time_override_seconds = 11;
+  // Questions recalling this card's idea; offered at the end of every deck
+  // that includes the card.
+  repeated Check checks = 12;
 }
 
 // Provenance: citations (optional) and how the content was created.
@@ -253,6 +256,9 @@ message CardRef {
   int32 version = 2;
 }
 
+// Check is one optional question. On a card it recalls that card's idea and
+// travels with the card into every deck; on a deck it connects several cards.
+// Ids are unique within their card or deck.
 message Check {
   string id = 1;
   string prompt = 2;
@@ -404,6 +410,7 @@ message UpdateCardDraftRequest {
   Provenance provenance = 4;
   // 0 clears the override. At most 1800 seconds.
   int32 time_override_seconds = 5;
+  repeated Check checks = 6;
 }
 
 message UpdateCardDraftResponse {

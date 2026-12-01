@@ -5,3 +5,11 @@
 
 # Local environment
 .env
+
+# JavaScript (pnpm workspace). pnpm-lock.yaml IS committed.
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+/app/test-results/
+/app/playwright-report/

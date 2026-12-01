@@ -1,0 +1,10 @@
+{
+  "name": "rel",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "gen": "cd contracts && buf generate",
+    "dev": "corepack pnpm --filter @rel/app dev",
+    "test": "corepack pnpm -r test"
+  }
+}

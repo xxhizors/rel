@@ -98,3 +98,28 @@ func TestTimeOverrideIsContent(t *testing.T) {
 		t.Fatal("readers see the override, so it changes the content hash")
 	}
 }
+
+func TestCardChecks(t *testing.T) {
+	ready := func(checks ...*Check) *CardVersion {
+		return &CardVersion{CardID: "c1", Version: 1, Status: StatusDraft, Checks: checks,
+			MediaItems: []*MediaItem{{ID: "t", Type: MediaText, Text: &TextContent{Markdown: "x"}}}}
+	}
+	if err := ready(&Check{ID: "k1", Prompt: "Why?", Answer: "Because."}).Validate(); err != nil {
+		t.Fatalf("a complete check is fine: %v", err)
+	}
+	if ready(&Check{ID: "k1", Prompt: "Why?"}).Validate() == nil {
+		t.Fatal("a check needs an answer before review")
+	}
+	if ready(&Check{ID: "k1", Prompt: "Why?"}).ValidateDraft() != nil {
+		t.Fatal("drafts may hold incomplete checks")
+	}
+	if ready(&Check{ID: "k1", Prompt: "A?", Answer: "a"}, &Check{ID: "k1", Prompt: "B?", Answer: "b"}).Validate() == nil {
+		t.Fatal("check ids are unique within a card")
+	}
+
+	without, _ := CardContentHash(ready(), nil)
+	with, _ := CardContentHash(ready(&Check{ID: "k1", Prompt: "Why?", Answer: "Because."}), nil)
+	if without == with {
+		t.Fatal("readers see checks, so they change the content hash")
+	}
+}

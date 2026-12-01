@@ -1,0 +1,418 @@
+package domain
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// ItemStatus is the creator's decision on one proposal item.
+type ItemStatus string
+
+const (
+	ItemPending   ItemStatus = "pending"
+	ItemAccepted  ItemStatus = "accepted"
+	ItemEdited    ItemStatus = "edited" // accepted after the creator changed it
+	ItemDiscarded ItemStatus = "discarded"
+)
+
+func (s ItemStatus) IsValid() bool {
+	switch s {
+	case ItemPending, ItemAccepted, ItemEdited, ItemDiscarded:
+		return true
+	}
+	return false
+}
+
+// Applies reports whether the item should become a Knowledge draft.
+func (s ItemStatus) Applies() bool { return s == ItemAccepted || s == ItemEdited }
+
+// Proposal is a relify job's output: proposed tags, cards, relations, decks
+// and tracks, generated against a relify spec version by a model. Items refer
+// to each other by key; once applied, each records the Knowledge id it became.
+type Proposal struct {
+	ID          string `yaml:"id" json:"id" bson:"id"`
+	SpecVersion string `yaml:"spec_version" json:"specVersion" bson:"specVersion"`
+	Model       string `yaml:"model" json:"model" bson:"model"`
+
+	Sources   []*Source           `yaml:"sources" json:"sources" bson:"sources"`
+	Tags      []*ProposedTag      `yaml:"tags,omitempty" json:"tags,omitempty" bson:"tags,omitempty"`
+	Cards     []*ProposedCard     `yaml:"cards" json:"cards" bson:"cards"`
+	Relations []*ProposedRelation `yaml:"relations,omitempty" json:"relations,omitempty" bson:"relations,omitempty"`
+	Decks     []*ProposedDeck     `yaml:"decks,omitempty" json:"decks,omitempty" bson:"decks,omitempty"`
+	Tracks    []*ProposedTrack    `yaml:"tracks,omitempty" json:"tracks,omitempty" bson:"tracks,omitempty"`
+}
+
+// ProposedTag is a tag the proposal needs. Tags are a reviewed list; a tag
+// that already exists is simply used.
+type ProposedTag struct {
+	Slug   string     `yaml:"slug" json:"slug" bson:"slug"`
+	Name   string     `yaml:"name" json:"name" bson:"name"`
+	Status ItemStatus `yaml:"status" json:"status" bson:"status"`
+}
+
+// ProposedCard is a card to create: media items, tags and citations.
+type ProposedCard struct {
+	Key         string           `yaml:"key" json:"key" bson:"key"`
+	Status      ItemStatus       `yaml:"status" json:"status" bson:"status"`
+	KnowledgeID string           `yaml:"knowledge_id,omitempty" json:"knowledgeId,omitempty" bson:"knowledgeId,omitempty"`
+	Tags        []string         `yaml:"tags,omitempty" json:"tags,omitempty" bson:"tags,omitempty"`
+	Items       []*ProposedMedia `yaml:"items" json:"items" bson:"items"`
+	Citations   []*Citation      `yaml:"citations" json:"citations" bson:"citations"`
+	// Checks recall this card's idea; they travel with the card into every
+	// deck that reuses it.
+	Checks []*Check `yaml:"checks,omitempty" json:"checks,omitempty" bson:"checks,omitempty"`
+}
+
+// ProposedMedia is one media item. Exactly one field is set. Text and
+// diagrams first; other media need uploaded assets.
+type ProposedMedia struct {
+	Text    string           `yaml:"text,omitempty" json:"text,omitempty" bson:"text,omitempty"` // restricted Markdown
+	Diagram *ProposedDiagram `yaml:"diagram,omitempty" json:"diagram,omitempty" bson:"diagram,omitempty"`
+}
+
+type ProposedDiagram struct {
+	Syntax  string `yaml:"syntax" json:"syntax" bson:"syntax"` // "mermaid"
+	Source  string `yaml:"source" json:"source" bson:"source"`
+	Alt     string `yaml:"alt" json:"alt" bson:"alt"`
+	Caption string `yaml:"caption,omitempty" json:"caption,omitempty" bson:"caption,omitempty"`
+}
+
+// Citation links a card's content to a location in one of the proposal's
+// sources. URL, when set, points at the exact page (e.g. one docs page of a
+// docs site source).
+type Citation struct {
+	SourceID string `yaml:"source" json:"sourceId" bson:"sourceId"`
+	Locator  string `yaml:"locator" json:"locator" bson:"locator"`
+	URL      string `yaml:"url,omitempty" json:"url,omitempty" bson:"url,omitempty"`
+	Excerpt  string `yaml:"excerpt,omitempty" json:"excerpt,omitempty" bson:"excerpt,omitempty"`
+}
+
+// NodeKind is what a relation endpoint is.
+type NodeKind string
+
+const (
+	NodeCard NodeKind = "card"
+	NodeDeck NodeKind = "deck"
+)
+
+// NodeRef is a relation endpoint: a proposed item (Key) or something already
+// in Knowledge (ExistingID). Exactly one is set.
+type NodeRef struct {
+	Kind       NodeKind `yaml:"kind" json:"kind" bson:"kind"`
+	Key        string   `yaml:"key,omitempty" json:"key,omitempty" bson:"key,omitempty"`
+	ExistingID string   `yaml:"existing_id,omitempty" json:"existingId,omitempty" bson:"existingId,omitempty"`
+}
+
+func (n NodeRef) String() string {
+	if n.Key != "" {
+		return string(n.Kind) + ":" + n.Key
+	}
+	return string(n.Kind) + ":existing:" + n.ExistingID
+}
+
+// ProposedRelation reads "From <type> To", e.g. "props requires components".
+// Knowledge owns the relation types and checks them.
+type ProposedRelation struct {
+	Key         string     `yaml:"key" json:"key" bson:"key"`
+	Status      ItemStatus `yaml:"status" json:"status" bson:"status"`
+	KnowledgeID string     `yaml:"knowledge_id,omitempty" json:"knowledgeId,omitempty" bson:"knowledgeId,omitempty"`
+	Type        string     `yaml:"type" json:"type" bson:"type"`
+	From        NodeRef    `yaml:"from" json:"from" bson:"from"`
+	To          NodeRef    `yaml:"to" json:"to" bson:"to"`
+}
+
+// ProposedDeck is a deck to create from proposed cards (by key, in reading
+// order). A card key may appear in several decks: card reuse.
+type ProposedDeck struct {
+	Key         string     `yaml:"key" json:"key" bson:"key"`
+	Status      ItemStatus `yaml:"status" json:"status" bson:"status"`
+	KnowledgeID string     `yaml:"knowledge_id,omitempty" json:"knowledgeId,omitempty" bson:"knowledgeId,omitempty"`
+	Title       string     `yaml:"title" json:"title" bson:"title"`
+	Tags        []string   `yaml:"tags,omitempty" json:"tags,omitempty" bson:"tags,omitempty"`
+	Cards       []string   `yaml:"cards" json:"cards" bson:"cards"`
+	// Checks connect several of the deck's cards; questions about one card's
+	// idea belong on that card.
+	Checks []*Check `yaml:"checks,omitempty" json:"checks,omitempty" bson:"checks,omitempty"`
+}
+
+type Check struct {
+	ID     string `yaml:"id" json:"id" bson:"id"`
+	Prompt string `yaml:"prompt" json:"prompt" bson:"prompt"`
+	Answer string `yaml:"answer" json:"answer" bson:"answer"`
+}
+
+// ProposedTrack is a track over proposed decks (by key, in order).
+type ProposedTrack struct {
+	Key         string     `yaml:"key" json:"key" bson:"key"`
+	Status      ItemStatus `yaml:"status" json:"status" bson:"status"`
+	KnowledgeID string     `yaml:"knowledge_id,omitempty" json:"knowledgeId,omitempty" bson:"knowledgeId,omitempty"`
+	Title       string     `yaml:"title" json:"title" bson:"title"`
+	Decks       []string   `yaml:"decks" json:"decks" bson:"decks"`
+}
+
+// Validate checks the proposal is well-formed: identity, sources, unique keys,
+// every reference resolves, every card cites a proposal source, decks have
+// cards and track steps follow proposed deck requires relations. It does not
+// judge content (Knowledge validates drafts; people review them).
+func (p *Proposal) Validate() error {
+	var errs []error
+	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+
+	if strings.TrimSpace(p.ID) == "" || strings.TrimSpace(p.SpecVersion) == "" || strings.TrimSpace(p.Model) == "" {
+		add("proposal: id, spec_version and model are required")
+	}
+	sources := map[string]bool{}
+	for _, s := range p.Sources {
+		if err := s.Validate(); err != nil {
+			errs = append(errs, err)
+		}
+		if sources[s.ID] {
+			add("source %s appears more than once", s.ID)
+		}
+		sources[s.ID] = true
+	}
+	for _, t := range p.Tags {
+		if t.Slug == "" || t.Name == "" || !t.Status.IsValid() {
+			add("tag %q: slug, name and a valid status are required", t.Slug)
+		}
+	}
+
+	cards := map[string]bool{}
+	for _, c := range p.Cards {
+		if c.Key == "" || cards[c.Key] {
+			add("card %q: key is missing or repeated", c.Key)
+		}
+		cards[c.Key] = true
+		if !c.Status.IsValid() {
+			add("card %s: unknown status %q", c.Key, c.Status)
+		}
+		if len(c.Items) == 0 {
+			add("card %s: at least one media item is required", c.Key)
+		}
+		for i, m := range c.Items {
+			if err := m.validate(); err != nil {
+				add("card %s item %d: %v", c.Key, i+1, err)
+			}
+		}
+		if len(c.Citations) == 0 {
+			add("card %s: every proposed card cites at least one source", c.Key)
+		}
+		for _, ct := range c.Citations {
+			if !sources[ct.SourceID] {
+				add("card %s: cites unknown source %q", c.Key, ct.SourceID)
+			}
+			if strings.TrimSpace(ct.Locator) == "" {
+				add("card %s: citation of %s needs a locator", c.Key, ct.SourceID)
+			}
+		}
+		if err := validateChecks(c.Checks); err != nil {
+			add("card %s: %v", c.Key, err)
+		}
+	}
+
+	decks := map[string]bool{}
+	for _, d := range p.Decks {
+		if d.Key == "" || decks[d.Key] {
+			add("deck %q: key is missing or repeated", d.Key)
+		}
+		decks[d.Key] = true
+		if !d.Status.IsValid() {
+			add("deck %s: unknown status %q", d.Key, d.Status)
+		}
+		if strings.TrimSpace(d.Title) == "" || len(d.Cards) == 0 {
+			add("deck %s: a title and at least one card are required", d.Key)
+		}
+		for _, k := range d.Cards {
+			if !cards[k] {
+				add("deck %s: unknown card %q", d.Key, k)
+			}
+		}
+		if err := validateChecks(d.Checks); err != nil {
+			add("deck %s: %v", d.Key, err)
+		}
+	}
+
+	known := map[NodeKind]map[string]bool{NodeCard: cards, NodeDeck: decks}
+	relKeys := map[string]bool{}
+	deckRequires := map[[2]string]bool{}
+	for _, r := range p.Relations {
+		if r.Key == "" || relKeys[r.Key] {
+			add("relation %q: key is missing or repeated", r.Key)
+		}
+		relKeys[r.Key] = true
+		if !r.Status.IsValid() || r.Type == "" {
+			add("relation %s: a valid status and a type are required", r.Key)
+		}
+		for _, n := range []NodeRef{r.From, r.To} {
+			if err := n.validate(known); err != nil {
+				add("relation %s: %v", r.Key, err)
+			}
+		}
+		if r.Type == "requires" && r.From.Kind == NodeDeck && r.To.Kind == NodeDeck && r.From.Key != "" && r.To.Key != "" {
+			deckRequires[[2]string{r.From.Key, r.To.Key}] = true
+		}
+	}
+
+	trackKeys := map[string]bool{}
+	for _, t := range p.Tracks {
+		if t.Key == "" || trackKeys[t.Key] {
+			add("track %q: key is missing or repeated", t.Key)
+		}
+		trackKeys[t.Key] = true
+		if !t.Status.IsValid() || strings.TrimSpace(t.Title) == "" || len(t.Decks) == 0 {
+			add("track %s: a valid status, a title and decks are required", t.Key)
+		}
+		for i, k := range t.Decks {
+			if !decks[k] {
+				add("track %s: unknown deck %q", t.Key, k)
+			}
+			if i > 0 && !deckRequires[[2]string{k, t.Decks[i-1]}] {
+				add("track %s: step %s -> %s needs a proposed relation (%s requires %s)", t.Key, t.Decks[i-1], k, k, t.Decks[i-1])
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// ValidateApply checks that everything an applying item depends on also
+// applies or is already in Knowledge: a deck's cards, a relation's proposed
+// endpoints, a track's decks.
+func (p *Proposal) ValidateApply() error {
+	if err := p.Validate(); err != nil {
+		return err
+	}
+	ready := map[NodeKind]map[string]bool{NodeCard: {}, NodeDeck: {}}
+	for _, c := range p.Cards {
+		ready[NodeCard][c.Key] = c.Status.Applies() || c.KnowledgeID != ""
+	}
+	for _, d := range p.Decks {
+		ready[NodeDeck][d.Key] = d.Status.Applies() || d.KnowledgeID != ""
+	}
+	var errs []error
+	for _, d := range p.Decks {
+		if !d.Status.Applies() {
+			continue
+		}
+		for _, k := range d.Cards {
+			if !ready[NodeCard][k] {
+				errs = append(errs, fmt.Errorf("deck %s uses card %s, which is not accepted", d.Key, k))
+			}
+		}
+	}
+	for _, r := range p.Relations {
+		if !r.Status.Applies() {
+			continue
+		}
+		for _, n := range []NodeRef{r.From, r.To} {
+			if n.Key != "" && !ready[n.Kind][n.Key] {
+				errs = append(errs, fmt.Errorf("relation %s uses %s, which is not accepted", r.Key, n))
+			}
+		}
+	}
+	for _, t := range p.Tracks {
+		if !t.Status.Applies() {
+			continue
+		}
+		for _, k := range t.Decks {
+			if !ready[NodeDeck][k] {
+				errs = append(errs, fmt.Errorf("track %s uses deck %s, which is not accepted", t.Key, k))
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// AcceptAll returns a copy with every pending item accepted: the creator
+// accepting the whole proposal unchanged. Decisions already made stay.
+func (p *Proposal) AcceptAll() *Proposal {
+	c := p.Clone()
+	accept := func(s *ItemStatus) {
+		if *s == ItemPending {
+			*s = ItemAccepted
+		}
+	}
+	for _, t := range c.Tags {
+		accept(&t.Status)
+	}
+	for _, x := range c.Cards {
+		accept(&x.Status)
+	}
+	for _, x := range c.Relations {
+		accept(&x.Status)
+	}
+	for _, x := range c.Decks {
+		accept(&x.Status)
+	}
+	for _, x := range c.Tracks {
+		accept(&x.Status)
+	}
+	return c
+}
+
+// Clone copies the proposal and its items, so callers can change item
+// decisions and Knowledge ids without touching the original. Item content
+// (media, citations, checks) is shared: it is never modified.
+func (p *Proposal) Clone() *Proposal {
+	c := *p
+	c.Tags = cloneAll(p.Tags)
+	c.Cards = cloneAll(p.Cards)
+	c.Relations = cloneAll(p.Relations)
+	c.Decks = cloneAll(p.Decks)
+	c.Tracks = cloneAll(p.Tracks)
+	return &c
+}
+
+func cloneAll[T any](in []*T) []*T {
+	if in == nil {
+		return nil
+	}
+	out := make([]*T, len(in))
+	for i, x := range in {
+		c := *x
+		out[i] = &c
+	}
+	return out
+}
+
+func validateChecks(checks []*Check) error {
+	seen := map[string]bool{}
+	for _, ch := range checks {
+		if ch == nil || ch.ID == "" || seen[ch.ID] || strings.TrimSpace(ch.Prompt) == "" || strings.TrimSpace(ch.Answer) == "" {
+			id := ""
+			if ch != nil {
+				id = ch.ID
+			}
+			return fmt.Errorf("check %q needs a unique id, a prompt and an answer", id)
+		}
+		seen[ch.ID] = true
+	}
+	return nil
+}
+
+func (m *ProposedMedia) validate() error {
+	switch {
+	case m == nil:
+		return errors.New("missing")
+	case m.Text != "" && m.Diagram != nil:
+		return errors.New("set either text or diagram, not both")
+	case m.Text == "" && m.Diagram == nil:
+		return errors.New("text or diagram is required")
+	case m.Diagram != nil && (m.Diagram.Syntax == "" || m.Diagram.Source == "" || m.Diagram.Alt == ""):
+		return errors.New("a diagram needs syntax, source and alt text")
+	}
+	return nil
+}
+
+func (n NodeRef) validate(known map[NodeKind]map[string]bool) error {
+	keys, ok := known[n.Kind]
+	switch {
+	case !ok:
+		return fmt.Errorf("unknown node kind %q", n.Kind)
+	case (n.Key == "") == (n.ExistingID == ""):
+		return fmt.Errorf("%s: set either key or existing_id", n.Kind)
+	case n.Key != "" && !keys[n.Key]:
+		return fmt.Errorf("unknown %s %q", n.Kind, n.Key)
+	}
+	return nil
+}

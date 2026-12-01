@@ -1,0 +1,102 @@
+package domain
+
+import (
+	"strings"
+	"testing"
+)
+
+func validProposal() *Proposal {
+	return &Proposal{
+		ID: "p1", SpecVersion: "0.1", Model: "m",
+		Sources: []*Source{{ID: "docs", Kind: SourceURL, Title: "Docs", URI: "https://example.com"}},
+		Tags:    []*ProposedTag{{Slug: "react", Name: "React", Status: ItemPending}},
+		Cards: []*ProposedCard{
+			{Key: "a", Status: ItemPending, Items: []*ProposedMedia{{Text: "## A"}}, Citations: []*Citation{{SourceID: "docs", Locator: "§1"}}},
+			{Key: "b", Status: ItemPending, Items: []*ProposedMedia{{Diagram: &ProposedDiagram{Syntax: "mermaid", Source: "graph LR; A-->B", Alt: "A to B"}}}, Citations: []*Citation{{SourceID: "docs", Locator: "§2"}}},
+		},
+		Decks: []*ProposedDeck{
+			{Key: "d1", Status: ItemPending, Title: "One", Cards: []string{"a"}},
+			{Key: "d2", Status: ItemPending, Title: "Two", Cards: []string{"a", "b"}, Checks: []*Check{{ID: "k1", Prompt: "Q?", Answer: "A."}}},
+		},
+		Relations: []*ProposedRelation{
+			{Key: "r1", Status: ItemPending, Type: "requires", From: NodeRef{Kind: NodeCard, Key: "b"}, To: NodeRef{Kind: NodeCard, Key: "a"}},
+			{Key: "r2", Status: ItemPending, Type: "requires", From: NodeRef{Kind: NodeDeck, Key: "d2"}, To: NodeRef{Kind: NodeDeck, Key: "d1"}},
+			{Key: "r3", Status: ItemPending, Type: "requires", From: NodeRef{Kind: NodeCard, Key: "a"}, To: NodeRef{Kind: NodeCard, ExistingID: "c-in-knowledge"}},
+		},
+		Tracks: []*ProposedTrack{{Key: "t1", Status: ItemPending, Title: "Path", Decks: []string{"d1", "d2"}}},
+	}
+}
+
+func TestProposalValidate(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(p *Proposal)
+		want   string // substring of the error; "" means valid
+	}{
+		{"valid", func(*Proposal) {}, ""},
+		{"missing model", func(p *Proposal) { p.Model = "" }, "spec_version and model"},
+		{"url source without http uri", func(p *Proposal) { p.Sources[0].URI = "example.com" }, "http(s) uri"},
+		{"repeated card key", func(p *Proposal) { p.Cards[1].Key = "a" }, "key is missing or repeated"},
+		{"card without citations", func(p *Proposal) { p.Cards[0].Citations = nil }, "cites at least one source"},
+		{"citation of unknown source", func(p *Proposal) { p.Cards[0].Citations[0].SourceID = "blog" }, "unknown source"},
+		{"citation without locator", func(p *Proposal) { p.Cards[0].Citations[0].Locator = "" }, "needs a locator"},
+		{"media item with both text and diagram", func(p *Proposal) { p.Cards[1].Items[0].Text = "x" }, "not both"},
+		{"diagram without alt", func(p *Proposal) { p.Cards[1].Items[0].Diagram.Alt = "" }, "alt text"},
+		{"deck with unknown card", func(p *Proposal) { p.Decks[0].Cards = []string{"zzz"} }, "unknown card"},
+		{"check without answer", func(p *Proposal) { p.Decks[1].Checks[0].Answer = "" }, "a prompt and an answer"},
+		{"card checks with a repeated id", func(p *Proposal) {
+			p.Cards[0].Checks = []*Check{{ID: "k", Prompt: "A?", Answer: "a"}, {ID: "k", Prompt: "B?", Answer: "b"}}
+		}, "card a: check \"k\""},
+		{"relation to unknown key", func(p *Proposal) { p.Relations[0].To.Key = "zzz" }, "unknown card"},
+		{"relation endpoint with key and existing id", func(p *Proposal) { p.Relations[0].To.ExistingID = "x" }, "either key or existing_id"},
+		{"track step without deck relation", func(p *Proposal) { p.Relations = p.Relations[:1] }, "needs a proposed relation (d2 requires d1)"},
+		{"unknown status", func(p *Proposal) { p.Cards[0].Status = "maybe" }, "unknown status"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := validProposal()
+			tt.change(p)
+			err := p.Validate()
+			if tt.want == "" {
+				if err != nil {
+					t.Fatalf("want valid, got %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("err = %v, want it to mention %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestAcceptAllKeepsDecisionsAndOriginal(t *testing.T) {
+	p := validProposal()
+	p.Cards[1].Status = ItemDiscarded
+	got := p.AcceptAll()
+	if got.Cards[0].Status != ItemAccepted || got.Decks[0].Status != ItemAccepted || got.Tracks[0].Status != ItemAccepted {
+		t.Fatal("pending items become accepted")
+	}
+	if got.Cards[1].Status != ItemDiscarded {
+		t.Fatal("decisions already made stay")
+	}
+	if p.Cards[0].Status != ItemPending {
+		t.Fatal("AcceptAll must not modify the original")
+	}
+}
+
+func TestValidateApplyNeedsDependenciesAccepted(t *testing.T) {
+	p := validProposal().AcceptAll()
+	if err := p.ValidateApply(); err != nil {
+		t.Fatalf("all accepted: %v", err)
+	}
+	p.Cards[1].Status = ItemDiscarded
+	err := p.ValidateApply()
+	if err == nil || !strings.Contains(err.Error(), "deck d2 uses card b") || !strings.Contains(err.Error(), "relation r1 uses card:b") {
+		t.Fatalf("discarding a used card must fail: %v", err)
+	}
+	p.Cards[1].KnowledgeID = "c-123" // already applied earlier
+	if err := p.ValidateApply(); err != nil {
+		t.Fatalf("an item already in Knowledge counts as ready: %v", err)
+	}
+}

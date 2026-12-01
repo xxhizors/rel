@@ -1,0 +1,22 @@
+import type { DeckThumbnail as Thumbnail } from "@rel/contracts/gateway/v1/screens_pb";
+import { ActionLink } from "../screen/ActionLink";
+import { GeneratedCover } from "./GeneratedCover";
+
+export function DeckThumbnail({ deck }: { deck: Thumbnail }) {
+  return (
+    <ActionLink
+      action={deck.action}
+      label={[deck.title, ...deck.facts].join(", ")}
+      className="group block w-[9.5rem] shrink-0 rounded-xl sm:w-[11rem]"
+    >
+      <div className="pr-[7px] pb-[7px] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
+        <GeneratedCover cover={deck.cover} title={deck.title} />
+      </div>
+      <ul className="mt-2.5 flex flex-wrap gap-x-3 text-[0.9rem] text-muted" aria-hidden="true">
+        {deck.facts.map((f) => (
+          <li key={f}>{f}</li>
+        ))}
+      </ul>
+    </ActionLink>
+  );
+}

@@ -31,7 +31,8 @@ Every service and app is its own folder at the repo root. Every Go service folde
 /pkg/         go.mod (rel/pkg)        shared Go libraries (copied from go-commons)
 /dashboard/                   Next.js: creator and internal (review) dashboards
 /app/                         Next.js viewer app: mobile-first PWA (see frontend.md)
-/packages/                    shared TypeScript: generated contracts, portable data layer
+/packages/contracts-ts/       TypeScript generated from contracts/proto (buf, protoc-gen-es)
+/packages/core/               portable app code: gateway client, screen helpers (no DOM, no React)
 ```
 
 **One Go module per folder from day 1.** A service can only import another service's exported packages through its module, and the boundary is visible in each `go.mod`. Only `cmd/` depends on every service.
@@ -104,7 +105,7 @@ Owns all content, **drafts included**: it is the only place content is stored.
 Aggregates:
 
 - **Card** — identity + list of **card versions**. A card version holds ordered media items and tags.
-- **Deck** — identity + list of **deck versions**. A deck version holds an ordered list of pinned card versions, tags and its checks.
+- **Deck** — identity + list of **deck versions**. A deck version holds an ordered list of pinned card versions, tags and its own checks (synthesis across its cards). A card version holds the checks that recall its idea; they travel with the card into every deck. The finish screen shows the cards' checks in reading order, then the deck's.
 - **Track** — identity + list of **track versions**. A track version holds a title and an ordered list of deck ids (not pinned: each deck version is itself reviewed).
 - **Relation** — a directed link between two nodes (card or deck), read as "From  To", with optional data (`map[string]string`). Carries a status; reviewed with the submission that adds it.
 - **Relation type** — a closed enum with one table of rules per type: allowed endpoints, whether it orders reading, whether it must stay acyclic, allowed data keys. Graph checks read these rules instead of hard-coding types. First cut: `requires` (card→card, deck→deck; orders reading; acyclic), `follows`, `updates` (needs `reason`), `contradicts` (needs `reason`, optional `source`).
@@ -169,7 +170,9 @@ Invariants:
 
 ### Research
 
-Turns raw sources into proposed knowledge (relifying). Design draft; built after the Knowledge handlers and gateway, since it writes through Knowledge's API.
+Turns raw sources into proposed knowledge (relifying). Writes through Knowledge's API.
+
+**Built so far** (module `research`, `rel/research`): the domain (`Source`, `Proposal` with proposed tags, cards, relations, decks and tracks, item decisions and the Knowledge id each became), `ApplyService` (accepted items → Knowledge drafts, in dependency order, never submitting), proposals as YAML files (`research/proposals/`, checked by a test), the relify spec (`research/spec/relify-0.1.md`) and `cmd/relify`, which applies a proposal; its `-accept-all` and `-publish` flags stand in for the creator and Review until the dashboard and Review exist. Not built yet: relify jobs, the AI client, proposal storage, evaluation, semantic search.
 
 ```
 Source(s) ──▶ extract text ──▶ relify (AI, against the relify spec) ──▶ Proposal

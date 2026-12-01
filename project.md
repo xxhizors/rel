@@ -60,7 +60,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 | **Card completion** | A learner completes a card in a deck by acting to move forward from it (going to the next card). | Per learner, per deck. On the last card, the forward action is **Finish deck**. Jumping ahead does not complete skipped cards. Going back never undoes completion. |
 | **Deck progress** | For one learner and one deck: which cards in that deck they have completed. | A card completed in deck A is shown again, not yet complete, in deck B; the learner may come to B much later. |
 | **Track progress** | For one learner and one track: their progress on the track's decks, added up. | |
-| **Check** | One recall question about the material in a deck, answer hidden until the learner tries. | Offered at **Finish deck** and again days later as a spaced check. Always optional. Not part of any card. |
+| **Check** | One optional question with a hidden answer. A **card check** recalls that card's idea; a **deck check** connects several of the deck's cards. | Card checks travel with the card into every deck that reuses it. All of a deck's checks (its cards' checks in reading order, then its own) are offered at **Finish deck**, and again days later as spaced checks. |
 | **Recall** | A learner answering a check correctly, usually days after reading the material. | Drives outcome metrics, creator ranking and creator pay. |
 | **Time on card** | How long a learner spent on a card before completing it. | Recorded quietly as a quality signal. Never blocks the learner. |
 
@@ -72,7 +72,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 - **Everything is reviewed before publishing.** Cards, decks and tracks are versioned and reviewed. Relations are reviewed as part of the submission that adds them.
 - **Progress is per deck, per learner.** Card reuse does not carry progress between decks.
 - **Completion ≠ recall.** Moving forward completes a card (drives progress bars); only a passed check counts as recall (drives outcomes and pay). Keeps progress free of quizzes while outcomes stay measurable.
-- **Checks live at the end of a deck.** Cards contain no checks; checks are offered at Finish deck and again days later, always optional.
+- **Checks are offered at the end of a deck**, always optional, and again days later. A card owns the checks that recall its idea (so they are written once and reused with the card); a deck owns only checks that connect its cards.
 - **Single-card decks are allowed.** Deck size (10–15 minutes) is a target, not a minimum.
 - **No core medium.** Text is not required; each card uses whatever media best convey its idea.
 - **Sizes are targets, not limits.** Card (1–2 min) and deck (10–15 min) sizes are starting points, tuned for everyone using learner data such as time on card and where learners drop off.

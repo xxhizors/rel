@@ -88,6 +88,7 @@ func (h *KnowledgeHandler) UpdateCardDraft(ctx context.Context, req *pb.UpdateCa
 	res, cerr := h.s.Cards.UpdateCardDraft(requestContext(ctx), req.GetCardId(), &service.CardDraftContent{
 		MediaItems: mediaItemsFromPB(req.GetMediaItems()), Tags: req.GetTags(), Provenance: provenanceFromPB(req.GetProvenance()),
 		TimeOverrideSeconds: int(req.GetTimeOverrideSeconds()),
+		Checks:              checksFromPB(req.GetChecks()),
 	})
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
