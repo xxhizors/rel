@@ -198,3 +198,49 @@ func TestEveryRelationTypeIsUsable(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateDraft(t *testing.T) {
+	tests := []struct {
+		name    string
+		check   func() error
+		wantErr bool
+	}{
+		// Cards: empty and incomplete drafts are fine.
+		{"empty card draft", CardVersion{CardID: "c1", Version: 1, Status: StatusDraft}.ValidateDraft, false},
+		{"card draft with image missing asset and alt text", CardVersion{CardID: "c1", Version: 1, Status: StatusDraft,
+			MediaItems: []MediaItem{{Type: MediaImage}}}.ValidateDraft, false},
+		{"empty card draft is not ready", CardVersion{CardID: "c1", Version: 1, Status: StatusDraft}.Validate, true},
+		{"card draft with unknown media type", CardVersion{CardID: "c1", Version: 1, Status: StatusDraft,
+			MediaItems: []MediaItem{{Type: "gif"}}}.ValidateDraft, true},
+		{"card draft without id", CardVersion{Version: 1, Status: StatusDraft}.ValidateDraft, true},
+		{"card draft version zero", CardVersion{CardID: "c1", Status: StatusDraft}.ValidateDraft, true},
+		{"card draft unknown status", CardVersion{CardID: "c1", Version: 1, Status: "x"}.ValidateDraft, true},
+		{"published card without hash", CardVersion{CardID: "c1", Version: 1, Status: StatusPublished}.ValidateDraft, true},
+
+		// Decks.
+		{"empty deck draft", DeckVersion{DeckID: "d1", Version: 1, Status: StatusDraft}.ValidateDraft, false},
+		{"deck draft with repeated card and blank check", DeckVersion{DeckID: "d1", Version: 1, Status: StatusDraft,
+			Cards:  []CardRef{{CardID: "c1", Version: 1}, {CardID: "c1", Version: 1}},
+			Checks: []Check{{ID: "k1"}}}.ValidateDraft, false},
+		{"empty deck draft is not ready", DeckVersion{DeckID: "d1", Version: 1, Status: StatusDraft}.Validate, true},
+		{"deck draft with unpinned card", DeckVersion{DeckID: "d1", Version: 1, Status: StatusDraft,
+			Cards: []CardRef{{CardID: "c1"}}}.ValidateDraft, true},
+		{"deck draft with card ref missing id", DeckVersion{DeckID: "d1", Version: 1, Status: StatusDraft,
+			Cards: []CardRef{{Version: 1}}}.ValidateDraft, true},
+
+		// Tracks.
+		{"empty track draft", TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft}.ValidateDraft, false},
+		{"track draft with repeated deck", TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft,
+			DeckIDs: []string{"d1", "d1"}}.ValidateDraft, false},
+		{"empty track draft is not ready", TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft}.Validate, true},
+		{"track draft with empty deck id", TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft,
+			DeckIDs: []string{""}}.ValidateDraft, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.check(); (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

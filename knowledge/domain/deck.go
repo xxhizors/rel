@@ -92,10 +92,10 @@ func (v DeckVersion) CardIDs() []string {
 	return ids
 }
 
-// Validate checks the version's own invariants. Card order against requires
-// relations is checked separately with ValidateDeckOrder; tags with
-// ValidateTags.
-func (v DeckVersion) Validate() error {
+// ValidateDraft checks what every saved draft must satisfy: identity, a
+// version >= 1, a known status, and well-formed card references. The title,
+// cards and checks may be missing or incomplete.
+func (v DeckVersion) ValidateDraft() error {
 	if v.DeckID == "" {
 		return errors.New("deck version: deck id is required")
 	}
@@ -108,6 +108,22 @@ func (v DeckVersion) Validate() error {
 	if v.Status != StatusDraft && v.ContentHash == "" {
 		return fmt.Errorf("deck %s v%d: a %s version needs a content hash", v.DeckID, v.Version, v.Status)
 	}
+	for _, c := range v.Cards {
+		if err := c.Validate(); err != nil {
+			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
+		}
+	}
+	return nil
+}
+
+// Validate checks that the version is ready for review: everything
+// ValidateDraft checks, plus a title, enough cards, no repeated cards and
+// valid checks. Card order against requires relations is checked separately
+// with ValidateDeckOrder; tags with ValidateTags.
+func (v DeckVersion) Validate() error {
+	if err := v.ValidateDraft(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(v.Title) == "" {
 		return fmt.Errorf("deck %s v%d: title is required", v.DeckID, v.Version)
 	}
@@ -116,9 +132,6 @@ func (v DeckVersion) Validate() error {
 	}
 	seenCards := make(map[string]bool, len(v.Cards))
 	for _, c := range v.Cards {
-		if err := c.Validate(); err != nil {
-			return fmt.Errorf("deck %s v%d: %w", v.DeckID, v.Version, err)
-		}
 		if seenCards[c.CardID] {
 			return fmt.Errorf("deck %s v%d: card %s appears more than once", v.DeckID, v.Version, c.CardID)
 		}
