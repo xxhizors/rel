@@ -160,6 +160,7 @@ func cardVersionToPB(v *domain.CardVersion) *pb.CardVersion {
 		CardId: v.CardID, Version: int32(v.Version), Status: statusToPB[v.Status], ContentHash: v.ContentHash,
 		MediaItems: mediaItemsToPB(v.MediaItems), Tags: v.Tags, Provenance: provenanceToPB(v.Provenance),
 		TimeOverrideSeconds: int32(v.TimeOverrideSeconds),
+		Checks:              checksToPB(v.Checks),
 		CreatedBy:           v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
 	}
 }

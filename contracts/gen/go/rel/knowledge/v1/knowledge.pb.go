@@ -1141,8 +1141,11 @@ type CardVersion struct {
 	// The creator's own estimate of the card's time in seconds; 0 means not
 	// set and the time is estimated from the media items.
 	TimeOverrideSeconds int32 `protobuf:"varint,11,opt,name=time_override_seconds,json=timeOverrideSeconds,proto3" json:"time_override_seconds,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Questions recalling this card's idea; offered at the end of every deck
+	// that includes the card.
+	Checks        []*Check `protobuf:"bytes,12,rep,name=checks,proto3" json:"checks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CardVersion) Reset() {
@@ -1250,6 +1253,13 @@ func (x *CardVersion) GetTimeOverrideSeconds() int32 {
 		return x.TimeOverrideSeconds
 	}
 	return 0
+}
+
+func (x *CardVersion) GetChecks() []*Check {
+	if x != nil {
+		return x.Checks
+	}
+	return nil
 }
 
 // Provenance: citations (optional) and how the content was created.
@@ -1494,6 +1504,9 @@ func (x *CardRef) GetVersion() int32 {
 	return 0
 }
 
+// Check is one optional question. On a card it recalls that card's idea and
+// travels with the card into every deck; on a deck it connects several cards.
+// Ids are unique within their card or deck.
 type Check struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -2715,7 +2728,8 @@ type UpdateCardDraftRequest struct {
 	Tags       []string               `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty"`
 	Provenance *Provenance            `protobuf:"bytes,4,opt,name=provenance,proto3" json:"provenance,omitempty"`
 	// 0 clears the override. At most 1800 seconds.
-	TimeOverrideSeconds int32 `protobuf:"varint,5,opt,name=time_override_seconds,json=timeOverrideSeconds,proto3" json:"time_override_seconds,omitempty"`
+	TimeOverrideSeconds int32    `protobuf:"varint,5,opt,name=time_override_seconds,json=timeOverrideSeconds,proto3" json:"time_override_seconds,omitempty"`
+	Checks              []*Check `protobuf:"bytes,6,rep,name=checks,proto3" json:"checks,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -2783,6 +2797,13 @@ func (x *UpdateCardDraftRequest) GetTimeOverrideSeconds() int32 {
 		return x.TimeOverrideSeconds
 	}
 	return 0
+}
+
+func (x *UpdateCardDraftRequest) GetChecks() []*Check {
+	if x != nil {
+		return x.Checks
+	}
+	return nil
 }
 
 type UpdateCardDraftResponse struct {
@@ -4632,7 +4653,7 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x03 \x01(\x03R\tcreatedAt\"\xc1\x03\n" +
+	"created_at\x18\x03 \x01(\x03R\tcreatedAt\"\xf2\x03\n" +
 	"\vCardVersion\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x127\n" +
@@ -4650,7 +4671,8 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"provenance\x18\n" +
 	" \x01(\v2\x1c.rel.knowledge.v1.ProvenanceR\n" +
 	"provenance\x122\n" +
-	"\x15time_override_seconds\x18\v \x01(\x05R\x13timeOverrideSeconds\"\x84\x01\n" +
+	"\x15time_override_seconds\x18\v \x01(\x05R\x13timeOverrideSeconds\x12/\n" +
+	"\x06checks\x18\f \x03(\v2\x17.rel.knowledge.v1.CheckR\x06checks\"\x84\x01\n" +
 	"\n" +
 	"Provenance\x128\n" +
 	"\tcitations\x18\x01 \x03(\v2\x1a.rel.knowledge.v1.CitationR\tcitations\x12<\n" +
@@ -4781,7 +4803,7 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x16CreateCardDraftRequest\"~\n" +
 	"\x17CreateCardDraftResponse\x12*\n" +
 	"\x04card\x18\x01 \x01(\v2\x16.rel.knowledge.v1.CardR\x04card\x127\n" +
-	"\aversion\x18\x02 \x01(\v2\x1d.rel.knowledge.v1.CardVersionR\aversion\"\xf5\x01\n" +
+	"\aversion\x18\x02 \x01(\v2\x1d.rel.knowledge.v1.CardVersionR\aversion\"\xa6\x02\n" +
 	"\x16UpdateCardDraftRequest\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12<\n" +
 	"\vmedia_items\x18\x02 \x03(\v2\x1b.rel.knowledge.v1.MediaItemR\n" +
@@ -4790,7 +4812,8 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\n" +
 	"provenance\x18\x04 \x01(\v2\x1c.rel.knowledge.v1.ProvenanceR\n" +
 	"provenance\x122\n" +
-	"\x15time_override_seconds\x18\x05 \x01(\x05R\x13timeOverrideSeconds\"~\n" +
+	"\x15time_override_seconds\x18\x05 \x01(\x05R\x13timeOverrideSeconds\x12/\n" +
+	"\x06checks\x18\x06 \x03(\v2\x17.rel.knowledge.v1.CheckR\x06checks\"~\n" +
 	"\x17UpdateCardDraftResponse\x12*\n" +
 	"\x04card\x18\x01 \x01(\v2\x16.rel.knowledge.v1.CardR\x04card\x127\n" +
 	"\aversion\x18\x02 \x01(\v2\x1d.rel.knowledge.v1.CardVersionR\aversion\")\n" +
@@ -5065,117 +5088,119 @@ var file_rel_knowledge_v1_knowledge_proto_depIdxs = []int32{
 	0,  // 9: rel.knowledge.v1.CardVersion.status:type_name -> rel.knowledge.v1.VersionStatus
 	8,  // 10: rel.knowledge.v1.CardVersion.media_items:type_name -> rel.knowledge.v1.MediaItem
 	18, // 11: rel.knowledge.v1.CardVersion.provenance:type_name -> rel.knowledge.v1.Provenance
-	19, // 12: rel.knowledge.v1.Provenance.citations:type_name -> rel.knowledge.v1.Citation
-	20, // 13: rel.knowledge.v1.Provenance.generation:type_name -> rel.knowledge.v1.Generation
-	77, // 14: rel.knowledge.v1.Generation.metadata:type_name -> rel.knowledge.v1.Generation.MetadataEntry
-	0,  // 15: rel.knowledge.v1.DeckVersion.status:type_name -> rel.knowledge.v1.VersionStatus
-	21, // 16: rel.knowledge.v1.DeckVersion.cards:type_name -> rel.knowledge.v1.CardRef
-	22, // 17: rel.knowledge.v1.DeckVersion.checks:type_name -> rel.knowledge.v1.Check
-	20, // 18: rel.knowledge.v1.DeckVersion.generation:type_name -> rel.knowledge.v1.Generation
-	0,  // 19: rel.knowledge.v1.TrackVersion.status:type_name -> rel.knowledge.v1.VersionStatus
-	3,  // 20: rel.knowledge.v1.NodeRef.kind:type_name -> rel.knowledge.v1.NodeKind
-	27, // 21: rel.knowledge.v1.Relation.from:type_name -> rel.knowledge.v1.NodeRef
-	27, // 22: rel.knowledge.v1.Relation.to:type_name -> rel.knowledge.v1.NodeRef
-	4,  // 23: rel.knowledge.v1.Relation.type:type_name -> rel.knowledge.v1.RelationType
-	78, // 24: rel.knowledge.v1.Relation.data:type_name -> rel.knowledge.v1.Relation.DataEntry
-	0,  // 25: rel.knowledge.v1.Relation.status:type_name -> rel.knowledge.v1.VersionStatus
-	5,  // 26: rel.knowledge.v1.VersionRef.kind:type_name -> rel.knowledge.v1.SubjectKind
-	32, // 27: rel.knowledge.v1.PublishedDeckSummary.stats:type_name -> rel.knowledge.v1.DeckStats
-	7,  // 28: rel.knowledge.v1.ListTagsResponse.tags:type_name -> rel.knowledge.v1.Tag
-	7,  // 29: rel.knowledge.v1.CreateTagRequest.tag:type_name -> rel.knowledge.v1.Tag
-	7,  // 30: rel.knowledge.v1.CreateTagResponse.tag:type_name -> rel.knowledge.v1.Tag
-	1,  // 31: rel.knowledge.v1.CreateAssetUploadRequest.type:type_name -> rel.knowledge.v1.MediaType
-	15, // 32: rel.knowledge.v1.CreateAssetUploadResponse.asset:type_name -> rel.knowledge.v1.MediaAsset
-	79, // 33: rel.knowledge.v1.CreateAssetUploadResponse.upload_headers:type_name -> rel.knowledge.v1.CreateAssetUploadResponse.UploadHeadersEntry
-	16, // 34: rel.knowledge.v1.CreateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
-	17, // 35: rel.knowledge.v1.CreateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
-	8,  // 36: rel.knowledge.v1.UpdateCardDraftRequest.media_items:type_name -> rel.knowledge.v1.MediaItem
-	18, // 37: rel.knowledge.v1.UpdateCardDraftRequest.provenance:type_name -> rel.knowledge.v1.Provenance
-	16, // 38: rel.knowledge.v1.UpdateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
-	17, // 39: rel.knowledge.v1.UpdateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
-	16, // 40: rel.knowledge.v1.GetCardResponse.card:type_name -> rel.knowledge.v1.Card
-	17, // 41: rel.knowledge.v1.GetCardResponse.versions:type_name -> rel.knowledge.v1.CardVersion
-	23, // 42: rel.knowledge.v1.CreateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
-	24, // 43: rel.knowledge.v1.CreateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
-	21, // 44: rel.knowledge.v1.UpdateDeckDraftRequest.cards:type_name -> rel.knowledge.v1.CardRef
-	22, // 45: rel.knowledge.v1.UpdateDeckDraftRequest.checks:type_name -> rel.knowledge.v1.Check
-	20, // 46: rel.knowledge.v1.UpdateDeckDraftRequest.generation:type_name -> rel.knowledge.v1.Generation
-	23, // 47: rel.knowledge.v1.UpdateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
-	24, // 48: rel.knowledge.v1.UpdateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
-	23, // 49: rel.knowledge.v1.GetDeckResponse.deck:type_name -> rel.knowledge.v1.Deck
-	24, // 50: rel.knowledge.v1.GetDeckResponse.versions:type_name -> rel.knowledge.v1.DeckVersion
-	30, // 51: rel.knowledge.v1.ValidateDeckResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
-	25, // 52: rel.knowledge.v1.CreateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
-	26, // 53: rel.knowledge.v1.CreateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
-	25, // 54: rel.knowledge.v1.UpdateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
-	26, // 55: rel.knowledge.v1.UpdateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
-	25, // 56: rel.knowledge.v1.GetTrackResponse.track:type_name -> rel.knowledge.v1.Track
-	26, // 57: rel.knowledge.v1.GetTrackResponse.versions:type_name -> rel.knowledge.v1.TrackVersion
-	27, // 58: rel.knowledge.v1.AddRelationRequest.from:type_name -> rel.knowledge.v1.NodeRef
-	27, // 59: rel.knowledge.v1.AddRelationRequest.to:type_name -> rel.knowledge.v1.NodeRef
-	4,  // 60: rel.knowledge.v1.AddRelationRequest.type:type_name -> rel.knowledge.v1.RelationType
-	80, // 61: rel.knowledge.v1.AddRelationRequest.data:type_name -> rel.knowledge.v1.AddRelationRequest.DataEntry
-	28, // 62: rel.knowledge.v1.AddRelationResponse.relation:type_name -> rel.knowledge.v1.Relation
-	5,  // 63: rel.knowledge.v1.SubmitRequest.kind:type_name -> rel.knowledge.v1.SubjectKind
-	29, // 64: rel.knowledge.v1.SubmitResponse.versions:type_name -> rel.knowledge.v1.VersionRef
-	30, // 65: rel.knowledge.v1.SubmitResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
-	6,  // 66: rel.knowledge.v1.ApplyDecisionRequest.outcome:type_name -> rel.knowledge.v1.DecisionOutcome
-	29, // 67: rel.knowledge.v1.ApplyDecisionRequest.versions:type_name -> rel.knowledge.v1.VersionRef
-	24, // 68: rel.knowledge.v1.GetPublishedDeckResponse.deck:type_name -> rel.knowledge.v1.DeckVersion
-	17, // 69: rel.knowledge.v1.GetPublishedDeckResponse.cards:type_name -> rel.knowledge.v1.CardVersion
-	32, // 70: rel.knowledge.v1.GetPublishedDeckResponse.stats:type_name -> rel.knowledge.v1.DeckStats
-	26, // 71: rel.knowledge.v1.GetPublishedTrackResponse.track:type_name -> rel.knowledge.v1.TrackVersion
-	31, // 72: rel.knowledge.v1.GetPublishedTrackResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
-	31, // 73: rel.knowledge.v1.ListPublishedDecksResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
-	33, // 74: rel.knowledge.v1.KnowledgeService.ListTags:input_type -> rel.knowledge.v1.ListTagsRequest
-	35, // 75: rel.knowledge.v1.KnowledgeService.CreateTag:input_type -> rel.knowledge.v1.CreateTagRequest
-	37, // 76: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:input_type -> rel.knowledge.v1.CreateAssetUploadRequest
-	39, // 77: rel.knowledge.v1.KnowledgeService.CreateCardDraft:input_type -> rel.knowledge.v1.CreateCardDraftRequest
-	41, // 78: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:input_type -> rel.knowledge.v1.UpdateCardDraftRequest
-	43, // 79: rel.knowledge.v1.KnowledgeService.GetCard:input_type -> rel.knowledge.v1.GetCardRequest
-	45, // 80: rel.knowledge.v1.KnowledgeService.ValidateCard:input_type -> rel.knowledge.v1.ValidateCardRequest
-	47, // 81: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:input_type -> rel.knowledge.v1.CreateDeckDraftRequest
-	49, // 82: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:input_type -> rel.knowledge.v1.UpdateDeckDraftRequest
-	51, // 83: rel.knowledge.v1.KnowledgeService.GetDeck:input_type -> rel.knowledge.v1.GetDeckRequest
-	53, // 84: rel.knowledge.v1.KnowledgeService.ValidateDeck:input_type -> rel.knowledge.v1.ValidateDeckRequest
-	55, // 85: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:input_type -> rel.knowledge.v1.CreateTrackDraftRequest
-	57, // 86: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:input_type -> rel.knowledge.v1.UpdateTrackDraftRequest
-	59, // 87: rel.knowledge.v1.KnowledgeService.GetTrack:input_type -> rel.knowledge.v1.GetTrackRequest
-	61, // 88: rel.knowledge.v1.KnowledgeService.ValidateTrack:input_type -> rel.knowledge.v1.ValidateTrackRequest
-	63, // 89: rel.knowledge.v1.KnowledgeService.AddRelation:input_type -> rel.knowledge.v1.AddRelationRequest
-	65, // 90: rel.knowledge.v1.KnowledgeService.RemoveRelation:input_type -> rel.knowledge.v1.RemoveRelationRequest
-	67, // 91: rel.knowledge.v1.KnowledgeService.Submit:input_type -> rel.knowledge.v1.SubmitRequest
-	69, // 92: rel.knowledge.v1.KnowledgeService.ApplyDecision:input_type -> rel.knowledge.v1.ApplyDecisionRequest
-	71, // 93: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:input_type -> rel.knowledge.v1.GetPublishedDeckRequest
-	73, // 94: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:input_type -> rel.knowledge.v1.GetPublishedTrackRequest
-	75, // 95: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:input_type -> rel.knowledge.v1.ListPublishedDecksRequest
-	34, // 96: rel.knowledge.v1.KnowledgeService.ListTags:output_type -> rel.knowledge.v1.ListTagsResponse
-	36, // 97: rel.knowledge.v1.KnowledgeService.CreateTag:output_type -> rel.knowledge.v1.CreateTagResponse
-	38, // 98: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:output_type -> rel.knowledge.v1.CreateAssetUploadResponse
-	40, // 99: rel.knowledge.v1.KnowledgeService.CreateCardDraft:output_type -> rel.knowledge.v1.CreateCardDraftResponse
-	42, // 100: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:output_type -> rel.knowledge.v1.UpdateCardDraftResponse
-	44, // 101: rel.knowledge.v1.KnowledgeService.GetCard:output_type -> rel.knowledge.v1.GetCardResponse
-	46, // 102: rel.knowledge.v1.KnowledgeService.ValidateCard:output_type -> rel.knowledge.v1.ValidateCardResponse
-	48, // 103: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:output_type -> rel.knowledge.v1.CreateDeckDraftResponse
-	50, // 104: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:output_type -> rel.knowledge.v1.UpdateDeckDraftResponse
-	52, // 105: rel.knowledge.v1.KnowledgeService.GetDeck:output_type -> rel.knowledge.v1.GetDeckResponse
-	54, // 106: rel.knowledge.v1.KnowledgeService.ValidateDeck:output_type -> rel.knowledge.v1.ValidateDeckResponse
-	56, // 107: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:output_type -> rel.knowledge.v1.CreateTrackDraftResponse
-	58, // 108: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:output_type -> rel.knowledge.v1.UpdateTrackDraftResponse
-	60, // 109: rel.knowledge.v1.KnowledgeService.GetTrack:output_type -> rel.knowledge.v1.GetTrackResponse
-	62, // 110: rel.knowledge.v1.KnowledgeService.ValidateTrack:output_type -> rel.knowledge.v1.ValidateTrackResponse
-	64, // 111: rel.knowledge.v1.KnowledgeService.AddRelation:output_type -> rel.knowledge.v1.AddRelationResponse
-	66, // 112: rel.knowledge.v1.KnowledgeService.RemoveRelation:output_type -> rel.knowledge.v1.RemoveRelationResponse
-	68, // 113: rel.knowledge.v1.KnowledgeService.Submit:output_type -> rel.knowledge.v1.SubmitResponse
-	70, // 114: rel.knowledge.v1.KnowledgeService.ApplyDecision:output_type -> rel.knowledge.v1.ApplyDecisionResponse
-	72, // 115: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:output_type -> rel.knowledge.v1.GetPublishedDeckResponse
-	74, // 116: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:output_type -> rel.knowledge.v1.GetPublishedTrackResponse
-	76, // 117: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:output_type -> rel.knowledge.v1.ListPublishedDecksResponse
-	96, // [96:118] is the sub-list for method output_type
-	74, // [74:96] is the sub-list for method input_type
-	74, // [74:74] is the sub-list for extension type_name
-	74, // [74:74] is the sub-list for extension extendee
-	0,  // [0:74] is the sub-list for field type_name
+	22, // 12: rel.knowledge.v1.CardVersion.checks:type_name -> rel.knowledge.v1.Check
+	19, // 13: rel.knowledge.v1.Provenance.citations:type_name -> rel.knowledge.v1.Citation
+	20, // 14: rel.knowledge.v1.Provenance.generation:type_name -> rel.knowledge.v1.Generation
+	77, // 15: rel.knowledge.v1.Generation.metadata:type_name -> rel.knowledge.v1.Generation.MetadataEntry
+	0,  // 16: rel.knowledge.v1.DeckVersion.status:type_name -> rel.knowledge.v1.VersionStatus
+	21, // 17: rel.knowledge.v1.DeckVersion.cards:type_name -> rel.knowledge.v1.CardRef
+	22, // 18: rel.knowledge.v1.DeckVersion.checks:type_name -> rel.knowledge.v1.Check
+	20, // 19: rel.knowledge.v1.DeckVersion.generation:type_name -> rel.knowledge.v1.Generation
+	0,  // 20: rel.knowledge.v1.TrackVersion.status:type_name -> rel.knowledge.v1.VersionStatus
+	3,  // 21: rel.knowledge.v1.NodeRef.kind:type_name -> rel.knowledge.v1.NodeKind
+	27, // 22: rel.knowledge.v1.Relation.from:type_name -> rel.knowledge.v1.NodeRef
+	27, // 23: rel.knowledge.v1.Relation.to:type_name -> rel.knowledge.v1.NodeRef
+	4,  // 24: rel.knowledge.v1.Relation.type:type_name -> rel.knowledge.v1.RelationType
+	78, // 25: rel.knowledge.v1.Relation.data:type_name -> rel.knowledge.v1.Relation.DataEntry
+	0,  // 26: rel.knowledge.v1.Relation.status:type_name -> rel.knowledge.v1.VersionStatus
+	5,  // 27: rel.knowledge.v1.VersionRef.kind:type_name -> rel.knowledge.v1.SubjectKind
+	32, // 28: rel.knowledge.v1.PublishedDeckSummary.stats:type_name -> rel.knowledge.v1.DeckStats
+	7,  // 29: rel.knowledge.v1.ListTagsResponse.tags:type_name -> rel.knowledge.v1.Tag
+	7,  // 30: rel.knowledge.v1.CreateTagRequest.tag:type_name -> rel.knowledge.v1.Tag
+	7,  // 31: rel.knowledge.v1.CreateTagResponse.tag:type_name -> rel.knowledge.v1.Tag
+	1,  // 32: rel.knowledge.v1.CreateAssetUploadRequest.type:type_name -> rel.knowledge.v1.MediaType
+	15, // 33: rel.knowledge.v1.CreateAssetUploadResponse.asset:type_name -> rel.knowledge.v1.MediaAsset
+	79, // 34: rel.knowledge.v1.CreateAssetUploadResponse.upload_headers:type_name -> rel.knowledge.v1.CreateAssetUploadResponse.UploadHeadersEntry
+	16, // 35: rel.knowledge.v1.CreateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
+	17, // 36: rel.knowledge.v1.CreateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
+	8,  // 37: rel.knowledge.v1.UpdateCardDraftRequest.media_items:type_name -> rel.knowledge.v1.MediaItem
+	18, // 38: rel.knowledge.v1.UpdateCardDraftRequest.provenance:type_name -> rel.knowledge.v1.Provenance
+	22, // 39: rel.knowledge.v1.UpdateCardDraftRequest.checks:type_name -> rel.knowledge.v1.Check
+	16, // 40: rel.knowledge.v1.UpdateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
+	17, // 41: rel.knowledge.v1.UpdateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
+	16, // 42: rel.knowledge.v1.GetCardResponse.card:type_name -> rel.knowledge.v1.Card
+	17, // 43: rel.knowledge.v1.GetCardResponse.versions:type_name -> rel.knowledge.v1.CardVersion
+	23, // 44: rel.knowledge.v1.CreateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
+	24, // 45: rel.knowledge.v1.CreateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
+	21, // 46: rel.knowledge.v1.UpdateDeckDraftRequest.cards:type_name -> rel.knowledge.v1.CardRef
+	22, // 47: rel.knowledge.v1.UpdateDeckDraftRequest.checks:type_name -> rel.knowledge.v1.Check
+	20, // 48: rel.knowledge.v1.UpdateDeckDraftRequest.generation:type_name -> rel.knowledge.v1.Generation
+	23, // 49: rel.knowledge.v1.UpdateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
+	24, // 50: rel.knowledge.v1.UpdateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
+	23, // 51: rel.knowledge.v1.GetDeckResponse.deck:type_name -> rel.knowledge.v1.Deck
+	24, // 52: rel.knowledge.v1.GetDeckResponse.versions:type_name -> rel.knowledge.v1.DeckVersion
+	30, // 53: rel.knowledge.v1.ValidateDeckResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
+	25, // 54: rel.knowledge.v1.CreateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
+	26, // 55: rel.knowledge.v1.CreateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
+	25, // 56: rel.knowledge.v1.UpdateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
+	26, // 57: rel.knowledge.v1.UpdateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
+	25, // 58: rel.knowledge.v1.GetTrackResponse.track:type_name -> rel.knowledge.v1.Track
+	26, // 59: rel.knowledge.v1.GetTrackResponse.versions:type_name -> rel.knowledge.v1.TrackVersion
+	27, // 60: rel.knowledge.v1.AddRelationRequest.from:type_name -> rel.knowledge.v1.NodeRef
+	27, // 61: rel.knowledge.v1.AddRelationRequest.to:type_name -> rel.knowledge.v1.NodeRef
+	4,  // 62: rel.knowledge.v1.AddRelationRequest.type:type_name -> rel.knowledge.v1.RelationType
+	80, // 63: rel.knowledge.v1.AddRelationRequest.data:type_name -> rel.knowledge.v1.AddRelationRequest.DataEntry
+	28, // 64: rel.knowledge.v1.AddRelationResponse.relation:type_name -> rel.knowledge.v1.Relation
+	5,  // 65: rel.knowledge.v1.SubmitRequest.kind:type_name -> rel.knowledge.v1.SubjectKind
+	29, // 66: rel.knowledge.v1.SubmitResponse.versions:type_name -> rel.knowledge.v1.VersionRef
+	30, // 67: rel.knowledge.v1.SubmitResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
+	6,  // 68: rel.knowledge.v1.ApplyDecisionRequest.outcome:type_name -> rel.knowledge.v1.DecisionOutcome
+	29, // 69: rel.knowledge.v1.ApplyDecisionRequest.versions:type_name -> rel.knowledge.v1.VersionRef
+	24, // 70: rel.knowledge.v1.GetPublishedDeckResponse.deck:type_name -> rel.knowledge.v1.DeckVersion
+	17, // 71: rel.knowledge.v1.GetPublishedDeckResponse.cards:type_name -> rel.knowledge.v1.CardVersion
+	32, // 72: rel.knowledge.v1.GetPublishedDeckResponse.stats:type_name -> rel.knowledge.v1.DeckStats
+	26, // 73: rel.knowledge.v1.GetPublishedTrackResponse.track:type_name -> rel.knowledge.v1.TrackVersion
+	31, // 74: rel.knowledge.v1.GetPublishedTrackResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
+	31, // 75: rel.knowledge.v1.ListPublishedDecksResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
+	33, // 76: rel.knowledge.v1.KnowledgeService.ListTags:input_type -> rel.knowledge.v1.ListTagsRequest
+	35, // 77: rel.knowledge.v1.KnowledgeService.CreateTag:input_type -> rel.knowledge.v1.CreateTagRequest
+	37, // 78: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:input_type -> rel.knowledge.v1.CreateAssetUploadRequest
+	39, // 79: rel.knowledge.v1.KnowledgeService.CreateCardDraft:input_type -> rel.knowledge.v1.CreateCardDraftRequest
+	41, // 80: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:input_type -> rel.knowledge.v1.UpdateCardDraftRequest
+	43, // 81: rel.knowledge.v1.KnowledgeService.GetCard:input_type -> rel.knowledge.v1.GetCardRequest
+	45, // 82: rel.knowledge.v1.KnowledgeService.ValidateCard:input_type -> rel.knowledge.v1.ValidateCardRequest
+	47, // 83: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:input_type -> rel.knowledge.v1.CreateDeckDraftRequest
+	49, // 84: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:input_type -> rel.knowledge.v1.UpdateDeckDraftRequest
+	51, // 85: rel.knowledge.v1.KnowledgeService.GetDeck:input_type -> rel.knowledge.v1.GetDeckRequest
+	53, // 86: rel.knowledge.v1.KnowledgeService.ValidateDeck:input_type -> rel.knowledge.v1.ValidateDeckRequest
+	55, // 87: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:input_type -> rel.knowledge.v1.CreateTrackDraftRequest
+	57, // 88: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:input_type -> rel.knowledge.v1.UpdateTrackDraftRequest
+	59, // 89: rel.knowledge.v1.KnowledgeService.GetTrack:input_type -> rel.knowledge.v1.GetTrackRequest
+	61, // 90: rel.knowledge.v1.KnowledgeService.ValidateTrack:input_type -> rel.knowledge.v1.ValidateTrackRequest
+	63, // 91: rel.knowledge.v1.KnowledgeService.AddRelation:input_type -> rel.knowledge.v1.AddRelationRequest
+	65, // 92: rel.knowledge.v1.KnowledgeService.RemoveRelation:input_type -> rel.knowledge.v1.RemoveRelationRequest
+	67, // 93: rel.knowledge.v1.KnowledgeService.Submit:input_type -> rel.knowledge.v1.SubmitRequest
+	69, // 94: rel.knowledge.v1.KnowledgeService.ApplyDecision:input_type -> rel.knowledge.v1.ApplyDecisionRequest
+	71, // 95: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:input_type -> rel.knowledge.v1.GetPublishedDeckRequest
+	73, // 96: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:input_type -> rel.knowledge.v1.GetPublishedTrackRequest
+	75, // 97: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:input_type -> rel.knowledge.v1.ListPublishedDecksRequest
+	34, // 98: rel.knowledge.v1.KnowledgeService.ListTags:output_type -> rel.knowledge.v1.ListTagsResponse
+	36, // 99: rel.knowledge.v1.KnowledgeService.CreateTag:output_type -> rel.knowledge.v1.CreateTagResponse
+	38, // 100: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:output_type -> rel.knowledge.v1.CreateAssetUploadResponse
+	40, // 101: rel.knowledge.v1.KnowledgeService.CreateCardDraft:output_type -> rel.knowledge.v1.CreateCardDraftResponse
+	42, // 102: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:output_type -> rel.knowledge.v1.UpdateCardDraftResponse
+	44, // 103: rel.knowledge.v1.KnowledgeService.GetCard:output_type -> rel.knowledge.v1.GetCardResponse
+	46, // 104: rel.knowledge.v1.KnowledgeService.ValidateCard:output_type -> rel.knowledge.v1.ValidateCardResponse
+	48, // 105: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:output_type -> rel.knowledge.v1.CreateDeckDraftResponse
+	50, // 106: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:output_type -> rel.knowledge.v1.UpdateDeckDraftResponse
+	52, // 107: rel.knowledge.v1.KnowledgeService.GetDeck:output_type -> rel.knowledge.v1.GetDeckResponse
+	54, // 108: rel.knowledge.v1.KnowledgeService.ValidateDeck:output_type -> rel.knowledge.v1.ValidateDeckResponse
+	56, // 109: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:output_type -> rel.knowledge.v1.CreateTrackDraftResponse
+	58, // 110: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:output_type -> rel.knowledge.v1.UpdateTrackDraftResponse
+	60, // 111: rel.knowledge.v1.KnowledgeService.GetTrack:output_type -> rel.knowledge.v1.GetTrackResponse
+	62, // 112: rel.knowledge.v1.KnowledgeService.ValidateTrack:output_type -> rel.knowledge.v1.ValidateTrackResponse
+	64, // 113: rel.knowledge.v1.KnowledgeService.AddRelation:output_type -> rel.knowledge.v1.AddRelationResponse
+	66, // 114: rel.knowledge.v1.KnowledgeService.RemoveRelation:output_type -> rel.knowledge.v1.RemoveRelationResponse
+	68, // 115: rel.knowledge.v1.KnowledgeService.Submit:output_type -> rel.knowledge.v1.SubmitResponse
+	70, // 116: rel.knowledge.v1.KnowledgeService.ApplyDecision:output_type -> rel.knowledge.v1.ApplyDecisionResponse
+	72, // 117: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:output_type -> rel.knowledge.v1.GetPublishedDeckResponse
+	74, // 118: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:output_type -> rel.knowledge.v1.GetPublishedTrackResponse
+	76, // 119: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:output_type -> rel.knowledge.v1.ListPublishedDecksResponse
+	98, // [98:120] is the sub-list for method output_type
+	76, // [76:98] is the sub-list for method input_type
+	76, // [76:76] is the sub-list for extension type_name
+	76, // [76:76] is the sub-list for extension extendee
+	0,  // [0:76] is the sub-list for field type_name
 }
 
 func init() { file_rel_knowledge_v1_knowledge_proto_init() }

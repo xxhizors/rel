@@ -51,7 +51,8 @@ func sampleKnowledge() *fakeKnowledge {
 			"d1": {
 				Deck: &kpb.DeckVersion{DeckId: "d1", Version: 3, Title: "Replication basics", Checks: []*kpb.Check{{Id: "k1", Prompt: "Why replicate?", Answer: "Availability"}}},
 				Cards: []*kpb.CardVersion{
-					{CardId: "c1", Version: 1, MediaItems: []*kpb.MediaItem{{Id: "t1", Type: kpb.MediaType_MEDIA_TYPE_TEXT}}},
+					{CardId: "c1", Version: 1, MediaItems: []*kpb.MediaItem{{Id: "t1", Type: kpb.MediaType_MEDIA_TYPE_TEXT}},
+						Checks: []*kpb.Check{{Id: "k1", Prompt: "What is a replica?", Answer: "A copy"}}},
 					{CardId: "c2", Version: 2, Provenance: &kpb.Provenance{Citations: []*kpb.Citation{{SourceId: "s1"}}}},
 				},
 				Stats: &kpb.DeckStats{CardCount: 2, EstimatedMinutes: 4},
@@ -108,6 +109,9 @@ func TestDeckThumbnail(t *testing.T) {
 	if again.GetCover().GetTone() != d1.GetCover().GetTone() || d1.GetCover().GetTone() >= CoverTones {
 		t.Fatal("a deck's cover tone is stable and within the palette")
 	}
+	if d1.GetCover().GetTone() != coverTone(&kpb.PublishedDeckSummary{DeckId: "other", Tags: []string{"consensus"}}) {
+		t.Fatal("decks sharing a first tag share a cover tone")
+	}
 }
 
 func TestHomeWithoutDecksShowsEmptyState(t *testing.T) {
@@ -138,9 +142,16 @@ func TestDeckScreen(t *testing.T) {
 
 func TestDeckFinishScreen(t *testing.T) {
 	screen := get(t, sampleKnowledge(), ScreenDeckFinish, map[string]string{ParamDeckID: "d1"})
-	finish := screen.GetWidgets()[1].GetFinish()
-	if finish.GetMessage() != "2 cards · 4 min" || len(finish.GetChecks()) != 1 || finish.GetChecks()[0].GetAnswer() != "Availability" {
+	if len(screen.GetWidgets()) != 1 {
+		t.Fatalf("only the finish widget (it carries the title), got %v", screen.GetWidgets())
+	}
+	finish := screen.GetWidgets()[0].GetFinish()
+	if finish.GetMessage() != "2 cards · 4 min" {
 		t.Fatalf("finish = %+v", finish)
+	}
+	checks := finish.GetChecks()
+	if len(checks) != 2 || checks[0].GetId() != "c1:k1" || checks[1].GetId() != "deck:k1" || checks[1].GetAnswer() != "Availability" {
+		t.Fatalf("card checks in reading order, then deck checks, with ids unique across both: %+v", checks)
 	}
 	if len(finish.GetActions()) != 2 || finish.GetActions()[0].GetAction().GetOpenScreen().GetName() != ScreenHome {
 		t.Fatalf("actions = %+v", finish.GetActions())

@@ -58,14 +58,15 @@ func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error)
 			citations = append(citations, citationHashInput{SourceID: c.SourceID, SourceURL: c.SourceURL, Locator: c.Locator, Excerpt: c.Excerpt})
 		}
 	}
-	// The time override is shown to readers, so it is content. omitempty
-	// keeps the hash of cards without one unchanged.
+	// The time override and checks are shown to readers, so they are content.
+	// omitempty keeps the hash of cards without them unchanged.
 	return hashJSON(struct {
 		Media        []any               `json:"media"`
 		Tags         []string            `json:"tags"`
 		Citations    []citationHashInput `json:"citations"`
 		TimeOverride int                 `json:"timeOverrideSeconds,omitempty"`
-	}{media, sortedCopy(v.Tags), citations, v.TimeOverrideSeconds})
+		Checks       []*Check            `json:"checks,omitempty"`
+	}{media, sortedCopy(v.Tags), citations, v.TimeOverrideSeconds, v.Checks})
 }
 
 type cardHashInput struct {

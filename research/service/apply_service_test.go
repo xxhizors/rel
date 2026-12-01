@@ -1,0 +1,204 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	kpb "rel/contracts/gen/go/rel/knowledge/v1"
+	"rel/research/domain"
+)
+
+// fakeKnowledge records calls and hands out sequential ids.
+type fakeKnowledge struct {
+	calls     []string
+	n         int
+	cards     map[string]*kpb.UpdateCardDraftRequest
+	decks     map[string]*kpb.UpdateDeckDraftRequest
+	relations []*kpb.AddRelationRequest
+	tracks    map[string]*kpb.UpdateTrackDraftRequest
+	failOn    string
+}
+
+func newFake() *fakeKnowledge {
+	return &fakeKnowledge{cards: map[string]*kpb.UpdateCardDraftRequest{}, decks: map[string]*kpb.UpdateDeckDraftRequest{}, tracks: map[string]*kpb.UpdateTrackDraftRequest{}}
+}
+
+func (f *fakeKnowledge) id(prefix string) string { f.n++; return fmt.Sprintf("%s%d", prefix, f.n) }
+
+func (f *fakeKnowledge) call(name string) error {
+	f.calls = append(f.calls, name)
+	if name == f.failOn {
+		return status.Error(codes.Unavailable, "down")
+	}
+	return nil
+}
+
+func (f *fakeKnowledge) CreateTag(_ context.Context, in *kpb.CreateTagRequest, _ ...grpc.CallOption) (*kpb.CreateTagResponse, error) {
+	f.calls = append(f.calls, "CreateTag")
+	return nil, status.Error(codes.AlreadyExists, "tag exists") // existing tags are fine
+}
+func (f *fakeKnowledge) CreateCardDraft(context.Context, *kpb.CreateCardDraftRequest, ...grpc.CallOption) (*kpb.CreateCardDraftResponse, error) {
+	if err := f.call("CreateCardDraft"); err != nil {
+		return nil, err
+	}
+	return &kpb.CreateCardDraftResponse{Card: &kpb.Card{Id: f.id("c")}, Version: &kpb.CardVersion{Version: 1}}, nil
+}
+func (f *fakeKnowledge) UpdateCardDraft(_ context.Context, in *kpb.UpdateCardDraftRequest, _ ...grpc.CallOption) (*kpb.UpdateCardDraftResponse, error) {
+	f.cards[in.GetCardId()] = in
+	return &kpb.UpdateCardDraftResponse{}, f.call("UpdateCardDraft")
+}
+func (f *fakeKnowledge) GetCard(_ context.Context, in *kpb.GetCardRequest, _ ...grpc.CallOption) (*kpb.GetCardResponse, error) {
+	return &kpb.GetCardResponse{Versions: []*kpb.CardVersion{{Version: 1}, {Version: 3}}}, f.call("GetCard")
+}
+func (f *fakeKnowledge) CreateDeckDraft(context.Context, *kpb.CreateDeckDraftRequest, ...grpc.CallOption) (*kpb.CreateDeckDraftResponse, error) {
+	if err := f.call("CreateDeckDraft"); err != nil {
+		return nil, err
+	}
+	return &kpb.CreateDeckDraftResponse{Deck: &kpb.Deck{Id: f.id("d")}}, nil
+}
+func (f *fakeKnowledge) UpdateDeckDraft(_ context.Context, in *kpb.UpdateDeckDraftRequest, _ ...grpc.CallOption) (*kpb.UpdateDeckDraftResponse, error) {
+	f.decks[in.GetDeckId()] = in
+	return &kpb.UpdateDeckDraftResponse{}, f.call("UpdateDeckDraft")
+}
+func (f *fakeKnowledge) AddRelation(_ context.Context, in *kpb.AddRelationRequest, _ ...grpc.CallOption) (*kpb.AddRelationResponse, error) {
+	if err := f.call("AddRelation"); err != nil {
+		return nil, err
+	}
+	f.relations = append(f.relations, in)
+	return &kpb.AddRelationResponse{Relation: &kpb.Relation{Id: f.id("r")}}, nil
+}
+func (f *fakeKnowledge) CreateTrackDraft(context.Context, *kpb.CreateTrackDraftRequest, ...grpc.CallOption) (*kpb.CreateTrackDraftResponse, error) {
+	return &kpb.CreateTrackDraftResponse{Track: &kpb.Track{Id: f.id("t")}}, f.call("CreateTrackDraft")
+}
+func (f *fakeKnowledge) UpdateTrackDraft(_ context.Context, in *kpb.UpdateTrackDraftRequest, _ ...grpc.CallOption) (*kpb.UpdateTrackDraftResponse, error) {
+	f.tracks[in.GetTrackId()] = in
+	return &kpb.UpdateTrackDraftResponse{}, f.call("UpdateTrackDraft")
+}
+
+func proposal() *domain.Proposal {
+	p := &domain.Proposal{
+		ID: "p1", SpecVersion: "0.1", Model: "model-x",
+		Sources: []*domain.Source{{ID: "docs", Kind: domain.SourceURL, Title: "React docs", URI: "https://react.dev/learn"}},
+		Tags:    []*domain.ProposedTag{{Slug: "react", Name: "React", Status: domain.ItemPending}},
+		Cards: []*domain.ProposedCard{
+			{Key: "a", Tags: []string{"react"}, Items: []*domain.ProposedMedia{{Text: "## A"}}, Citations: []*domain.Citation{{SourceID: "docs", Locator: "Props", URL: "https://react.dev/learn/passing-props-to-a-component"}},
+				Checks: []*domain.Check{{ID: "k1", Prompt: "What are props?", Answer: "Inputs."}}},
+			{Key: "b", Items: []*domain.ProposedMedia{{Text: "## B"}, {Diagram: &domain.ProposedDiagram{Syntax: "mermaid", Source: "graph LR; A-->B", Alt: "A to B"}}}, Citations: []*domain.Citation{{SourceID: "docs", Locator: "State"}}},
+		},
+		Decks: []*domain.ProposedDeck{
+			{Key: "d1", Title: "One", Cards: []string{"a"}},
+			{Key: "d2", Title: "Two", Cards: []string{"a", "b"}, Checks: []*domain.Check{{ID: "k1", Prompt: "Q?", Answer: "A."}}},
+		},
+		Relations: []*domain.ProposedRelation{
+			{Key: "r1", Type: "requires", From: domain.NodeRef{Kind: domain.NodeCard, Key: "b"}, To: domain.NodeRef{Kind: domain.NodeCard, Key: "a"}},
+			{Key: "r2", Type: "requires", From: domain.NodeRef{Kind: domain.NodeDeck, Key: "d2"}, To: domain.NodeRef{Kind: domain.NodeDeck, Key: "d1"}},
+		},
+		Tracks: []*domain.ProposedTrack{{Key: "t1", Title: "Path", Decks: []string{"d1", "d2"}}},
+	}
+	for _, c := range p.Cards {
+		c.Status = domain.ItemAccepted
+	}
+	for _, d := range p.Decks {
+		d.Status = domain.ItemAccepted
+	}
+	for _, r := range p.Relations {
+		r.Status = domain.ItemAccepted
+	}
+	p.Tracks[0].Status = domain.ItemAccepted
+	p.Tags[0].Status = domain.ItemAccepted
+	return p
+}
+
+func TestApplyCreatesDraftsInDependencyOrder(t *testing.T) {
+	f := newFake()
+	in := proposal()
+	got, err := NewApplyService(f).Apply(context.Background(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(f.calls, ",") != "CreateTag,CreateCardDraft,UpdateCardDraft,CreateCardDraft,UpdateCardDraft,"+
+		"CreateDeckDraft,UpdateDeckDraft,CreateDeckDraft,UpdateDeckDraft,AddRelation,AddRelation,CreateTrackDraft,UpdateTrackDraft" {
+		t.Fatalf("calls = %v", f.calls)
+	}
+	if got.Cards[0].KnowledgeID != "c1" || got.Decks[1].KnowledgeID != "d4" || got.Relations[1].KnowledgeID != "r6" || got.Tracks[0].KnowledgeID != "t7" {
+		t.Fatalf("knowledge ids not recorded: %+v %+v %+v %+v", got.Cards[0], got.Decks[1], got.Relations[1], got.Tracks[0])
+	}
+	if in.Cards[0].KnowledgeID != "" {
+		t.Fatal("Apply must not modify its input")
+	}
+
+	card := f.cards["c1"]
+	cit := card.GetProvenance().GetCitations()[0]
+	if cit.GetSourceTitle() != "React docs" || cit.GetSourceUrl() != "https://react.dev/learn/passing-props-to-a-component" || cit.GetLocator() != "Props" {
+		t.Fatalf("citation = %v", cit)
+	}
+	if card.GetChecks()[0].GetPrompt() != "What are props?" {
+		t.Fatalf("card checks = %v", card.GetChecks())
+	}
+	if gen := card.GetProvenance().GetGeneration(); !gen.GetAuto() || gen.GetMetadata()["model"] != "model-x" || gen.GetMetadata()["proposal"] != "p1" {
+		t.Fatalf("generation = %v", gen)
+	}
+	if f.cards["c2"].GetMediaItems()[1].GetDiagram().GetSyntax() != kpb.DiagramSyntax_DIAGRAM_SYNTAX_MERMAID {
+		t.Fatal("diagram mapped")
+	}
+	if url := f.cards["c2"].GetProvenance().GetCitations()[0].GetSourceUrl(); url != "https://react.dev/learn" {
+		t.Fatalf("a citation without its own url uses the source's: %q", url)
+	}
+
+	deck := f.decks["d4"]
+	if len(deck.GetCards()) != 2 || deck.GetCards()[0].GetCardId() != "c1" || deck.GetCards()[1].GetCardId() != "c2" {
+		t.Fatalf("deck reuses card a and pins b: %v", deck.GetCards())
+	}
+	if deck.GetChecks()[0].GetAnswer() != "A." || !deck.GetGeneration().GetAuto() {
+		t.Fatalf("deck = %v", deck)
+	}
+	if r := f.relations[1]; r.GetFrom().GetId() != "d4" || r.GetTo().GetId() != "d3" || r.GetFrom().GetKind() != kpb.NodeKind_NODE_KIND_DECK {
+		t.Fatalf("deck relation = %v", r)
+	}
+	if ids := f.tracks["t7"].GetDeckIds(); len(ids) != 2 || ids[0] != "d3" || ids[1] != "d4" {
+		t.Fatalf("track decks = %v", ids)
+	}
+}
+
+func TestApplySkipsWhatIsDiscardedOrAlreadyApplied(t *testing.T) {
+	f := newFake()
+	p := proposal()
+	p.Cards[0].KnowledgeID = "existing-a" // applied by an earlier run
+	p.Tracks[0].Status = domain.ItemDiscarded
+	got, err := NewApplyService(f).Apply(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(strings.Join(f.calls, ","), "CreateCardDraft") != 1 || strings.Contains(strings.Join(f.calls, ","), "Track") {
+		t.Fatalf("calls = %v", f.calls)
+	}
+	if ref := f.decks[got.Decks[0].KnowledgeID].GetCards()[0]; ref.GetCardId() != "existing-a" || ref.GetVersion() != 3 {
+		t.Fatalf("an applied card is pinned at its latest version: %v", ref)
+	}
+}
+
+func TestApplyStopsOnErrorAndKeepsProgress(t *testing.T) {
+	f := newFake()
+	f.failOn = "CreateDeckDraft"
+	got, err := NewApplyService(f).Apply(context.Background(), proposal())
+	if err == nil || !strings.Contains(err.Error(), "deck d1") {
+		t.Fatalf("err = %v", err)
+	}
+	if got.Cards[0].KnowledgeID == "" || got.Cards[1].KnowledgeID == "" || got.Decks[0].KnowledgeID != "" {
+		t.Fatal("cards applied before the failure are recorded, so a retry continues")
+	}
+}
+
+func TestApplyRefusesProposalsNotReady(t *testing.T) {
+	p := proposal()
+	p.Cards[1].Status = domain.ItemDiscarded // deck d2 still uses it
+	if _, err := NewApplyService(newFake()).Apply(context.Background(), p); err == nil {
+		t.Fatal("want refusal")
+	}
+}

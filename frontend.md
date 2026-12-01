@@ -188,7 +188,24 @@ The seeded deck uses only text and a diagram, so media URLs can follow right aft
 /dashboard/       Next.js dashboard (later)
 ```
 
-A pnpm workspace ties `/packages`, `/app` and `/dashboard` together. Styling: Tailwind CSS, mobile-first, with design tokens in one place.
+A pnpm workspace ties `/packages`, `/app` and `/dashboard` together. Styling: Tailwind CSS, mobile-first, with design tokens in one place (`app/app/globals.css`).
+
+### Running the viewer
+
+```
+docker compose up -d && go run ./cmd/rel     # backend: gRPC :9090, gateway :8080
+go run ./cmd/seed                            # once: sample deck
+corepack pnpm install                        # pnpm via corepack, nothing global
+corepack pnpm dev                            # viewer on http://localhost:3000
+```
+
+- `corepack pnpm gen` regenerates Go and TypeScript from `contracts/proto` (needs `pnpm install` first: the TypeScript plugin lives in `packages/contracts-ts`).
+- Tests: `corepack pnpm test` (core + components, Vitest); `cd app && npx playwright test` (end to end, needs the backend and seed).
+- The Next.js server calls the gateway at `REL_GATEWAY_URL` (default `http://localhost:8080`).
+
+### Look
+
+Study cards on a desk: cool grey-green paper, pine ink, one signal blue for progress and actions. Literata (a serif made for screen reading) for card text and titles; Atkinson Hyperlegible Next for the interface. Deck thumbnails are drawn as a small **stack of cards**; the reader's progress bar has **one segment per card**. Light and dark follow the system.
 
 ---
 
@@ -257,7 +274,7 @@ Inside `DeckReaderWidget`, one component per template, chosen by `MediaItemView`
 | Template | Renders as | Accessibility |
 |---|---|---|
 | text | Markdown via `react-markdown`, configured with **the same allowlist as the backend**: `##`/`###`, emphasis, code, fenced code, lists, blockquotes, http(s) links. Raw HTML disabled. Links open in a new tab. | Semantic headings and lists |
-| image | `next/image` from the asset URL, lazy-loaded, caption below | `alt` from `Alt` |
+| image | `<img loading="lazy">` from the asset URL (presigned and of unknown size, so not `next/image` optimisation), caption below | `alt` from `Alt` |
 | video | `<video controls preload="metadata">`, poster if present, caption below | Transcript in an expandable section |
 | audio | `<audio controls>` | Transcript in an expandable section |
 | interactive | Sandboxed `<iframe sandbox="allow-scripts">` | `Description` shown above it |

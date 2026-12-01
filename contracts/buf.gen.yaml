@@ -9,3 +9,8 @@ plugins:
   - local: protoc-gen-connect-go
     out: gen/go
     opt: paths=source_relative
+  # TypeScript for the apps (messages and service descriptors for Connect).
+  # Run `pnpm install` at the repo root first so the plugin exists.
+  - local: ../packages/contracts-ts/node_modules/.bin/protoc-gen-es
+    out: ../packages/contracts-ts/src/gen
+    opt: target=ts

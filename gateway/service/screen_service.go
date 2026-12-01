@@ -151,20 +151,27 @@ func (s *ScreenService) deck(ctx context.Context, deckID string) (*pb.Screen, er
 	}}, nil
 }
 
-// deck_finish: what the reader sees after the last card.
+// deck_finish: what the reader sees after the last card. The finish widget
+// carries the title; a header would repeat it.
 func (s *ScreenService) deckFinish(ctx context.Context, deckID string) (*pb.Screen, error) {
 	res, screen, err := s.publishedDeck(ctx, ScreenDeckFinish, deckID)
 	if res == nil {
 		return screen, err
 	}
 	d := res.GetDeck()
-	checks := make([]*pb.FinishCheck, len(d.GetChecks()))
-	for i, c := range d.GetChecks() {
-		checks[i] = &pb.FinishCheck{Id: c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()}
+	// Each card's recall checks in reading order, then the deck's own
+	// synthesis checks. Ids are unique only within their card or deck.
+	var checks []*pb.FinishCheck
+	for _, card := range res.GetCards() {
+		for _, c := range card.GetChecks() {
+			checks = append(checks, &pb.FinishCheck{Id: card.GetCardId() + ":" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
+		}
+	}
+	for _, c := range d.GetChecks() {
+		checks = append(checks, &pb.FinishCheck{Id: "deck:" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
 	}
 	again := openScreen(ScreenDeck, map[string]string{ParamDeckID: d.GetDeckId()})
 	return &pb.Screen{Name: ScreenDeckFinish, Title: d.GetTitle(), Widgets: []*pb.Widget{
-		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{Title: d.GetTitle(), Back: again}}},
 		{Id: "finish", Kind: &pb.Widget_Finish{Finish: &pb.FinishWidget{
 			DeckId:  d.GetDeckId(),
 			Title:   "You finished " + d.GetTitle(),
@@ -204,7 +211,7 @@ func thumbnail(d *kpb.PublishedDeckSummary) *pb.DeckThumbnail {
 	return &pb.DeckThumbnail{
 		DeckId: d.GetDeckId(),
 		Title:  d.GetTitle(),
-		Cover:  &pb.Cover{Tone: coverTone(d.GetDeckId())},
+		Cover:  &pb.Cover{Tone: coverTone(d)},
 		Facts:  []string{plural(int(d.GetStats().GetCardCount()), "card"), minutes(d.GetStats().GetEstimatedMinutes())},
 		Tags:   d.GetTags(),
 		Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: d.GetDeckId()}),
@@ -219,11 +226,16 @@ func openScreen(name string, params map[string]string) *pb.Action {
 	return &pb.Action{Kind: &pb.Action_OpenScreen{OpenScreen: &pb.OpenScreen{Name: name, Params: params}}}
 }
 
-// coverTone picks a stable tone per deck, so a deck's cover never changes
-// colour between visits.
-func coverTone(deckID string) int32 {
+// coverTone colours a generated cover by the deck's first tag (decks on one
+// subject look related), or by the deck id when it has no tags. Stable, so a
+// cover never changes colour between visits.
+func coverTone(d *kpb.PublishedDeckSummary) int32 {
+	key := d.GetDeckId()
+	if len(d.GetTags()) > 0 {
+		key = d.GetTags()[0]
+	}
 	h := fnv.New32a()
-	h.Write([]byte(deckID))
+	h.Write([]byte(key))
 	return int32(h.Sum32() % CoverTones)
 }
 

@@ -36,10 +36,13 @@ type CardVersion struct {
 	Provenance *Provenance `json:"provenance,omitempty" bson:"provenance,omitempty"`
 	// TimeOverrideSeconds is the creator's own estimate of the card's time; 0
 	// means not set, and the time is estimated from the media items.
-	TimeOverrideSeconds int    `json:"timeOverrideSeconds,omitempty" bson:"timeOverrideSeconds,omitempty"`
-	CreatedBy           string `json:"createdBy" bson:"createdBy"`
-	CreatedAt           int64  `json:"createdAt" bson:"createdAt"`
-	PublishedAt         int64  `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+	TimeOverrideSeconds int `json:"timeOverrideSeconds,omitempty" bson:"timeOverrideSeconds,omitempty"`
+	// Checks recall this card's idea. They travel with the card into every
+	// deck that reuses it and are offered at that deck's end.
+	Checks      []*Check `json:"checks,omitempty" bson:"checks,omitempty"`
+	CreatedBy   string   `json:"createdBy" bson:"createdBy"`
+	CreatedAt   int64    `json:"createdAt" bson:"createdAt"`
+	PublishedAt int64    `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
 }
 
 // Ref returns the pinned reference to this version.
@@ -101,6 +104,9 @@ func (v *CardVersion) Validate() error {
 		}
 	}
 	if err := v.Provenance.validate(); err != nil {
+		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
+	}
+	if err := validateChecks(v.Checks); err != nil {
 		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 	}
 	return nil

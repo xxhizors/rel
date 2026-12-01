@@ -1,0 +1,29 @@
+// Server-side access to the gateway. Pages call fetchScreen; the browser
+// never needs the gateway address for server-rendered screens.
+import { Code, ConnectError } from "@connectrpc/connect";
+import { createReaderClient, getScreen } from "@rel/core";
+import type { Screen } from "@rel/contracts/gateway/v1/screens_pb";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+
+const APP = "web@0.1.0";
+
+const client = createReaderClient({
+  baseUrl: process.env.REL_GATEWAY_URL ?? "http://localhost:8080",
+  app: APP,
+});
+
+/**
+ * Fetches a screen at request time (screens are personal and fresh later, so
+ * they are never prerendered). Unknown screens become the 404 page; other
+ * failures reach the route's error boundary.
+ */
+export async function fetchScreen(name: string, params: Record<string, string> = {}): Promise<Screen> {
+  await connection();
+  try {
+    return await getScreen(client, name, params);
+  } catch (err) {
+    if (ConnectError.from(err).code === Code.NotFound) notFound();
+    throw err;
+  }
+}

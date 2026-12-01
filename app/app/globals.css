@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. The server says what is on a screen; how it looks lives
+ * here. Concept: study cards on a desk — cool paper, pine ink, one signal blue.
+ */
+@theme {
+  --color-paper: #f1f3f0;
+  --color-sheet: #fbfcfa;
+  --color-ink: #1e2a26;
+  --color-muted: #5b6a64;
+  --color-line: #d3dad6;
+  --color-signal: #2b4fc7;
+  --color-on-signal: #ffffff;
+
+  /* Generated deck covers: deep, muted tones that carry white text (AA). */
+  --color-tone-0: #2f5d50;
+  --color-tone-1: #3a4c8c;
+  --color-tone-2: #6b3f69;
+  --color-tone-3: #855c17;
+  --color-tone-4: #45596b;
+  --color-tone-5: #8e4a35;
+  --color-tone-6: #1f6670;
+  --color-tone-7: #5a6629;
+
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-literata), ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #121917;
+    --color-sheet: #1a2320;
+    --color-ink: #e3eae6;
+    --color-muted: #98a7a0;
+    --color-line: #2b3833;
+    --color-signal: #8ea6ff;
+    --color-on-signal: #0d1530;
+  }
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Card content: restricted Markdown rendered as reading text. */
+.prose-card {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.7;
+  font-optical-sizing: auto;
+}
+.prose-card > * + * {
+  margin-top: 0.9em;
+}
+.prose-card h2 {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.prose-card h3 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  font-weight: 600;
+  margin-top: 1.4em;
+}
+.prose-card h2 + *,
+.prose-card h3 + * {
+  margin-top: 0.5em;
+}
+.prose-card strong {
+  font-weight: 650;
+}
+.prose-card a {
+  color: var(--color-signal);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.prose-card ul,
+.prose-card ol {
+  padding-left: 1.3em;
+}
+.prose-card ul {
+  list-style: disc;
+}
+.prose-card ol {
+  list-style: decimal;
+}
+.prose-card li + li {
+  margin-top: 0.3em;
+}
+.prose-card li > ul,
+.prose-card li > ol {
+  margin-top: 0.3em;
+}
+.prose-card blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 1em;
+  color: var(--color-muted);
+  font-style: italic;
+}
+.prose-card code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: color-mix(in oklab, var(--color-line) 55%, transparent);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+.prose-card pre {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  background: color-mix(in oklab, var(--color-line) 45%, transparent);
+  padding: 0.9em 1em;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.prose-card pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Horizontal shelves: scroll sideways, snap to decks, no visible bar. */
+.shelf-track {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.shelf-track::-webkit-scrollbar {
+  display: none;
+}
+.shelf-track > * {
+  scroll-snap-align: start;
+}
+
+/* A new card slides in slightly: the motion answers the reader's tap. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -305,6 +305,20 @@ func TestUpdateCardDraftTimeOverride(t *testing.T) {
 	}
 }
 
+func TestUpdateCardDraftSavesChecks(t *testing.T) {
+	e := newEnv(t)
+	e.stubCard("c1", "u1", textCard("c1", 1, domain.StatusDraft, "u1"))
+	checks := []*domain.Check{{ID: "k1", Prompt: "Why?", Answer: "Because."}}
+	got, cerr := NewCardService(e.deps).UpdateCardDraft(e.ctx, "c1", &CardDraftContent{
+		MediaItems: []*domain.MediaItem{{ID: "t1", Type: domain.MediaText, Text: &domain.TextContent{Markdown: "x"}}},
+		Checks:     checks,
+	})
+	requireOK(t, cerr)
+	if len(got.Version.Checks) != 1 || got.Version.Checks[0].Answer != "Because." {
+		t.Fatalf("checks = %+v", got.Version.Checks)
+	}
+}
+
 func TestUpdateCardDraftRefusesDisallowedMarkdown(t *testing.T) {
 	tests := []struct {
 		name     string
