@@ -23,7 +23,10 @@ func validProposal() *Proposal {
 			{Key: "r2", Status: ItemPending, Type: "requires", From: NodeRef{Kind: NodeDeck, Key: "d2"}, To: NodeRef{Kind: NodeDeck, Key: "d1"}},
 			{Key: "r3", Status: ItemPending, Type: "requires", From: NodeRef{Kind: NodeCard, Key: "a"}, To: NodeRef{Kind: NodeCard, ExistingID: "c-in-knowledge"}},
 		},
-		Tracks: []*ProposedTrack{{Key: "t1", Status: ItemPending, Title: "Path", Decks: []string{"d1", "d2"}}},
+		Tracks: []*ProposedTrack{
+			{Key: "t1", Status: ItemPending, Title: "Path", Steps: []*ProposedStep{{Deck: "d1"}, {Track: "series"}}},
+			{Key: "series", Status: ItemPending, Title: "Series", Steps: []*ProposedStep{{Deck: "d2"}}},
+		},
 	}
 }
 
@@ -49,7 +52,16 @@ func TestProposalValidate(t *testing.T) {
 		}, "card a: check \"k\""},
 		{"relation to unknown key", func(p *Proposal) { p.Relations[0].To.Key = "zzz" }, "unknown card"},
 		{"relation endpoint with key and existing id", func(p *Proposal) { p.Relations[0].To.ExistingID = "x" }, "either key or existing_id"},
-		{"track step without deck relation", func(p *Proposal) { p.Relations = p.Relations[:1] }, "needs a proposed relation (d2 requires d1)"},
+		{"steps need no relation to the step before", func(p *Proposal) { p.Relations = p.Relations[:1] }, ""},
+		{"order against a deck requires relation", func(p *Proposal) {
+			p.Tracks[0].Steps = []*ProposedStep{{Track: "series"}, {Deck: "d1"}}
+		}, "d1 must come first"},
+		{"track that contains itself", func(p *Proposal) { p.Tracks[1].Steps = []*ProposedStep{{Track: "t1"}} }, "contains itself"},
+		{"deck reached twice through nesting", func(p *Proposal) {
+			p.Tracks[0].Steps = []*ProposedStep{{Deck: "d2"}, {Track: "series"}}
+		}, "deck d2 appears more than once"},
+		{"step with deck and track", func(p *Proposal) { p.Tracks[0].Steps[0].Track = "series" }, "set either deck or track"},
+		{"unknown nested track", func(p *Proposal) { p.Tracks[0].Steps[1].Track = "zzz" }, "unknown track"},
 		{"unknown status", func(p *Proposal) { p.Cards[0].Status = "maybe" }, "unknown status"},
 	}
 	for _, tt := range tests {
@@ -98,5 +110,21 @@ func TestValidateApplyNeedsDependenciesAccepted(t *testing.T) {
 	p.Cards[1].KnowledgeID = "c-123" // already applied earlier
 	if err := p.ValidateApply(); err != nil {
 		t.Fatalf("an item already in Knowledge counts as ready: %v", err)
+	}
+}
+
+func TestTracksInDependencyOrder(t *testing.T) {
+	p := validProposal()
+	got := p.TracksInDependencyOrder()
+	if len(got) != 2 || got[0].Key != "series" || got[1].Key != "t1" {
+		t.Fatalf("nested tracks come first: %v %v", got[0].Key, got[1].Key)
+	}
+}
+
+func TestValidateApplyNeedsNestedTracksAccepted(t *testing.T) {
+	p := validProposal().AcceptAll()
+	p.Tracks[1].Status = ItemDiscarded
+	if err := p.ValidateApply(); err == nil || !strings.Contains(err.Error(), "track t1 uses track series") {
+		t.Fatalf("err = %v", err)
 	}
 }

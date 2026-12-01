@@ -99,16 +99,16 @@ func DeckContentHash(v *DeckVersion, cardHashes map[CardRef]string) (string, err
 	}{v.Title, sortedCopy(v.Tags), checks, cards})
 }
 
-// TrackContentHash fingerprints a track version's title and decks in order.
+// TrackContentHash fingerprints a track version's title and steps in order.
 func TrackContentHash(v *TrackVersion) (string, error) {
-	decks := v.DeckIDs
-	if decks == nil {
-		decks = []string{}
+	steps := v.Steps
+	if steps == nil {
+		steps = []TrackStep{}
 	}
 	return hashJSON(struct {
-		Title   string   `json:"title"`
-		DeckIDs []string `json:"deckIds"`
-	}{v.Title, decks})
+		Title string      `json:"title"`
+		Steps []TrackStep `json:"steps"`
+	}{v.Title, steps})
 }
 
 func sortedCopy(s []string) []string {

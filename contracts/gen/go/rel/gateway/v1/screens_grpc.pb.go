@@ -35,7 +35,8 @@ const (
 // newer than it are replaced by a fallback or left out.
 type ReaderServiceClient interface {
 	// GetScreen returns a screen's layout and content.
-	// name: "home", "deck" (params: deck_id), "deck_finish" (params: deck_id).
+	// name: "home", "track" (params: track_id), "deck" and "deck_finish"
+	// (params: deck_id, and track_id when the deck is read as part of a track).
 	GetScreen(ctx context.Context, in *GetScreenRequest, opts ...grpc.CallOption) (*GetScreenResponse, error)
 }
 
@@ -70,7 +71,8 @@ func (c *readerServiceClient) GetScreen(ctx context.Context, in *GetScreenReques
 // newer than it are replaced by a fallback or left out.
 type ReaderServiceServer interface {
 	// GetScreen returns a screen's layout and content.
-	// name: "home", "deck" (params: deck_id), "deck_finish" (params: deck_id).
+	// name: "home", "track" (params: track_id), "deck" and "deck_finish"
+	// (params: deck_id, and track_id when the deck is read as part of a track).
 	GetScreen(context.Context, *GetScreenRequest) (*GetScreenResponse, error)
 	mustEmbedUnimplementedReaderServiceServer()
 }

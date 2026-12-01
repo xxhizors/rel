@@ -297,37 +297,34 @@ func (v validator) cardsOfRequiredDecks(ctx lib.CustomContext, deckID string, pe
 	return cards, lib.EmptyCustomError()
 }
 
-// track checks a track version is ready for review: every deck is published,
-// each step follows a relation, and pending relations form no cycle.
+// track checks a track version is ready for review: its steps are well
+// formed, nested tracks are published and never contain this track, no deck
+// is reached twice, every deck is published, the reading order respects deck
+// requires relations, and pending relations form no cycle.
 func (v validator) track(ctx lib.CustomContext, tv *domain.TrackVersion, pending []*domain.Relation) (*ValidationResult, lib.CustomError) {
 	res := &ValidationResult{}
 	if err := tv.Validate(); err != nil {
 		res.Errors = append(res.Errors, err.Error())
 	}
-	if len(tv.DeckIDs) > 0 {
-		decks, cerr := v.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: tv.DeckIDs})
+	if len(tv.Steps) > 0 {
+		published, cerr := v.d.Tracks.ListLatestPublishedTrackVersions(ctx)
 		if cerr.IsNotEmpty() {
 			return res, cerr
 		}
-		published := make(map[string]bool, len(decks))
-		for _, d := range decks {
-			published[d.DeckID] = true
-		}
-		for _, id := range tv.DeckIDs {
-			if !published[id] {
-				res.Errors = append(res.Errors, fmt.Sprintf("deck %s has no published version", id))
+		stepsByTrack := make(map[string][]domain.TrackStep, len(published))
+		for _, t := range published {
+			if t.TrackID != tv.TrackID { // this track is checked as the draft
+				stepsByTrack[t.TrackID] = t.Steps
 			}
 		}
-		nodes := make([]domain.NodeRef, len(tv.DeckIDs))
-		for i, id := range tv.DeckIDs {
-			nodes[i] = domain.DeckNode(id)
-		}
-		rels, cerr := v.relationsFrom(ctx, nodes, pending)
-		if cerr.IsNotEmpty() {
-			return res, cerr
-		}
-		if err := domain.ValidateTrackSteps(tv.DeckIDs, rels); err != nil {
+		decks, err := domain.ExpandTrack(tv.TrackID, tv.Steps, func(id string) ([]domain.TrackStep, bool) {
+			steps, ok := stepsByTrack[id]
+			return steps, ok
+		})
+		if err != nil {
 			res.Errors = append(res.Errors, err.Error())
+		} else if cerr := v.trackDecks(ctx, decks, pending, res); cerr.IsNotEmpty() {
+			return res, cerr
 		}
 	}
 	cycleErrs, cerr := v.cycleErrors(ctx, pending)
@@ -336,4 +333,34 @@ func (v validator) track(ctx lib.CustomContext, tv *domain.TrackVersion, pending
 	}
 	res.Errors = append(res.Errors, cycleErrs...)
 	return res, lib.EmptyCustomError()
+}
+
+// trackDecks checks every deck of a flattened track is published and the
+// order respects requires relations (published plus pending).
+func (v validator) trackDecks(ctx lib.CustomContext, decks []string, pending []*domain.Relation, res *ValidationResult) lib.CustomError {
+	published, cerr := v.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: decks})
+	if cerr.IsNotEmpty() {
+		return cerr
+	}
+	ok := make(map[string]bool, len(published))
+	for _, d := range published {
+		ok[d.DeckID] = true
+	}
+	for _, id := range decks {
+		if !ok[id] {
+			res.Errors = append(res.Errors, fmt.Sprintf("deck %s has no published version", id))
+		}
+	}
+	nodes := make([]domain.NodeRef, len(decks))
+	for i, id := range decks {
+		nodes[i] = domain.DeckNode(id)
+	}
+	rels, cerr := v.relationsFrom(ctx, nodes, pending)
+	if cerr.IsNotEmpty() {
+		return cerr
+	}
+	if err := domain.ValidateTrackOrder(decks, rels); err != nil {
+		res.Errors = append(res.Errors, err.Error())
+	}
+	return lib.EmptyCustomError()
 }

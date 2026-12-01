@@ -144,12 +144,16 @@ func TestGraphDeckVersionPinsAndPinningLookup(t *testing.T) {
 
 func TestGraphTrackVersionDecks(t *testing.T) {
 	g := newGraphTest(t)
-	track, d1, d2 := g.id("t1"), g.id("d1"), g.id("d2")
+	track, d1, d2, nested := g.id("t1"), g.id("d1"), g.id("d2"), g.id("t2")
 	requireOK(t, g.repo.UpsertTrack(g.ctx, &domain.Track{ID: track, AuthorID: "u1"}))
-	requireOK(t, g.repo.UpsertTrackVersion(g.ctx, &domain.TrackVersion{TrackID: track, Version: 1, Status: domain.StatusPublished, Title: "DS", DeckIDs: []string{d2, d1}}))
-	got := g.strings(`MATCH (:TrackVersion {trackId: $t, version: 1})-[r:INCLUDES]->(d:Deck) RETURN d.id AS id ORDER BY r.position`, "id", map[string]any{"t": track})
-	if !slices.Equal(got, []string{d2, d1}) {
-		t.Fatalf("track decks = %v", got)
+	requireOK(t, g.repo.UpsertTrackVersion(g.ctx, &domain.TrackVersion{TrackID: track, Version: 1, Status: domain.StatusPublished, Title: "DS",
+		Steps: []domain.TrackStep{domain.DeckStep(d2), domain.TrackStepOf(nested), domain.DeckStep(d1)}}))
+	got := g.strings(`MATCH (:TrackVersion {trackId: $t, version: 1})-[r:INCLUDES]->(n) RETURN n.id AS id ORDER BY r.position`, "id", map[string]any{"t": track})
+	if !slices.Equal(got, []string{d2, nested, d1}) {
+		t.Fatalf("track steps = %v", got)
+	}
+	if kinds := g.strings(`MATCH (:TrackVersion {trackId: $t, version: 1})-[:INCLUDES]->(n:Track) RETURN n.id AS id`, "id", map[string]any{"t": track}); !slices.Equal(kinds, []string{nested}) {
+		t.Fatalf("nested track is a Track node: %v", kinds)
 	}
 }
 

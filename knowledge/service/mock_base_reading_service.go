@@ -82,6 +82,25 @@ func (mock *MockBaseReadingService) ListPublishedDecks(ctx lib.CustomContext, ta
 	return _ret0, _ret1
 }
 
+func (mock *MockBaseReadingService) ListPublishedTracks(ctx lib.CustomContext) ([]*PublishedTrackSummary, lib.CustomError) {
+	if mock == nil {
+		panic("mock must not be nil. Use myMock := NewMockBaseReadingService().")
+	}
+	_params := []pegomock.Param{ctx}
+	_result := pegomock.GetGenericMockFrom(mock).Invoke("ListPublishedTracks", _params, []reflect.Type{reflect.TypeOf((*[]*PublishedTrackSummary)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
+	var _ret0 []*PublishedTrackSummary
+	var _ret1 lib.CustomError
+	if len(_result) != 0 {
+		if _result[0] != nil {
+			_ret0 = _result[0].([]*PublishedTrackSummary)
+		}
+		if _result[1] != nil {
+			_ret1 = _result[1].(lib.CustomError)
+		}
+	}
+	return _ret0, _ret1
+}
+
 func (mock *MockBaseReadingService) VerifyWasCalledOnce() *VerifierMockBaseReadingService {
 	return &VerifierMockBaseReadingService{
 		mock:                   mock,
@@ -218,6 +237,35 @@ func (c *MockBaseReadingService_ListPublishedDecks_OngoingVerification) GetAllCa
 			_param1 = make([]string, len(c.methodInvocations))
 			for u, param := range _params[1] {
 				_param1[u] = param.(string)
+			}
+		}
+	}
+	return
+}
+
+func (verifier *VerifierMockBaseReadingService) ListPublishedTracks(ctx lib.CustomContext) *MockBaseReadingService_ListPublishedTracks_OngoingVerification {
+	_params := []pegomock.Param{ctx}
+	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "ListPublishedTracks", _params, verifier.timeout)
+	return &MockBaseReadingService_ListPublishedTracks_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
+}
+
+type MockBaseReadingService_ListPublishedTracks_OngoingVerification struct {
+	mock              *MockBaseReadingService
+	methodInvocations []pegomock.MethodInvocation
+}
+
+func (c *MockBaseReadingService_ListPublishedTracks_OngoingVerification) GetCapturedArguments() lib.CustomContext {
+	ctx := c.GetAllCapturedArguments()
+	return ctx[len(ctx)-1]
+}
+
+func (c *MockBaseReadingService_ListPublishedTracks_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext) {
+	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
+	if len(_params) > 0 {
+		if len(_params) > 0 {
+			_param0 = make([]lib.CustomContext, len(c.methodInvocations))
+			for u, param := range _params[0] {
+				_param0[u] = param.(lib.CustomContext)
 			}
 		}
 	}

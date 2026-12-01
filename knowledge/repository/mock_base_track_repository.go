@@ -79,6 +79,25 @@ func (mock *MockBaseTrackRepository) GetTrackVersion(ctx lib.CustomContext, trac
 	return _ret0, _ret1
 }
 
+func (mock *MockBaseTrackRepository) ListLatestPublishedTrackVersions(ctx lib.CustomContext) ([]*domain.TrackVersion, lib.CustomError) {
+	if mock == nil {
+		panic("mock must not be nil. Use myMock := NewMockBaseTrackRepository().")
+	}
+	_params := []pegomock.Param{ctx}
+	_result := pegomock.GetGenericMockFrom(mock).Invoke("ListLatestPublishedTrackVersions", _params, []reflect.Type{reflect.TypeOf((*[]*domain.TrackVersion)(nil)).Elem(), reflect.TypeOf((*lib.CustomError)(nil)).Elem()})
+	var _ret0 []*domain.TrackVersion
+	var _ret1 lib.CustomError
+	if len(_result) != 0 {
+		if _result[0] != nil {
+			_ret0 = _result[0].([]*domain.TrackVersion)
+		}
+		if _result[1] != nil {
+			_ret1 = _result[1].(lib.CustomError)
+		}
+	}
+	return _ret0, _ret1
+}
+
 func (mock *MockBaseTrackRepository) ListTrackVersions(ctx lib.CustomContext, trackID string) ([]*domain.TrackVersion, lib.CustomError) {
 	if mock == nil {
 		panic("mock must not be nil. Use myMock := NewMockBaseTrackRepository().")
@@ -255,6 +274,35 @@ func (c *MockBaseTrackRepository_GetTrackVersion_OngoingVerification) GetAllCapt
 			_param2 = make([]int, len(c.methodInvocations))
 			for u, param := range _params[2] {
 				_param2[u] = param.(int)
+			}
+		}
+	}
+	return
+}
+
+func (verifier *VerifierMockBaseTrackRepository) ListLatestPublishedTrackVersions(ctx lib.CustomContext) *MockBaseTrackRepository_ListLatestPublishedTrackVersions_OngoingVerification {
+	_params := []pegomock.Param{ctx}
+	methodInvocations := pegomock.GetGenericMockFrom(verifier.mock).Verify(verifier.inOrderContext, verifier.invocationCountMatcher, "ListLatestPublishedTrackVersions", _params, verifier.timeout)
+	return &MockBaseTrackRepository_ListLatestPublishedTrackVersions_OngoingVerification{mock: verifier.mock, methodInvocations: methodInvocations}
+}
+
+type MockBaseTrackRepository_ListLatestPublishedTrackVersions_OngoingVerification struct {
+	mock              *MockBaseTrackRepository
+	methodInvocations []pegomock.MethodInvocation
+}
+
+func (c *MockBaseTrackRepository_ListLatestPublishedTrackVersions_OngoingVerification) GetCapturedArguments() lib.CustomContext {
+	ctx := c.GetAllCapturedArguments()
+	return ctx[len(ctx)-1]
+}
+
+func (c *MockBaseTrackRepository_ListLatestPublishedTrackVersions_OngoingVerification) GetAllCapturedArguments() (_param0 []lib.CustomContext) {
+	_params := pegomock.GetGenericMockFrom(c.mock).GetInvocationParams(c.methodInvocations)
+	if len(_params) > 0 {
+		if len(_params) > 0 {
+			_param0 = make([]lib.CustomContext, len(c.methodInvocations))
+			for u, param := range _params[0] {
+				_param0[u] = param.(lib.CustomContext)
 			}
 		}
 	}

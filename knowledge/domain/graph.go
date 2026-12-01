@@ -153,20 +153,3 @@ func findCycle(relations []*Relation) []NodeRef {
 	}
 	return nil
 }
-
-// ValidateTrackSteps checks that each step in a track follows a relation: for
-// consecutive decks A then B, there must be a deck-to-deck relation whose type
-// orders reading, from B to A (e.g. "B requires A").
-func ValidateTrackSteps(deckIDs []string, relations []*Relation) error {
-	ordered := make(map[[2]string]bool)
-	for _, e := range readingOrderEdges(relations, NodeDeck) {
-		ordered[e] = true
-	}
-	for i := 1; i < len(deckIDs); i++ {
-		prev, next := deckIDs[i-1], deckIDs[i]
-		if !ordered[[2]string{next, prev}] {
-			return fmt.Errorf("track step %s -> %s has no relation (%s requires %s)", prev, next, next, prev)
-		}
-	}
-	return nil
-}

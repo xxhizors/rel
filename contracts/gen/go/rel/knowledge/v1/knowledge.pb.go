@@ -180,6 +180,55 @@ func (DiagramSyntax) EnumDescriptor() ([]byte, []int) {
 	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{2}
 }
 
+type TrackStepKind int32
+
+const (
+	TrackStepKind_TRACK_STEP_KIND_UNSPECIFIED TrackStepKind = 0
+	TrackStepKind_TRACK_STEP_KIND_DECK        TrackStepKind = 1
+	TrackStepKind_TRACK_STEP_KIND_TRACK       TrackStepKind = 2
+)
+
+// Enum value maps for TrackStepKind.
+var (
+	TrackStepKind_name = map[int32]string{
+		0: "TRACK_STEP_KIND_UNSPECIFIED",
+		1: "TRACK_STEP_KIND_DECK",
+		2: "TRACK_STEP_KIND_TRACK",
+	}
+	TrackStepKind_value = map[string]int32{
+		"TRACK_STEP_KIND_UNSPECIFIED": 0,
+		"TRACK_STEP_KIND_DECK":        1,
+		"TRACK_STEP_KIND_TRACK":       2,
+	}
+)
+
+func (x TrackStepKind) Enum() *TrackStepKind {
+	p := new(TrackStepKind)
+	*p = x
+	return p
+}
+
+func (x TrackStepKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TrackStepKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_rel_knowledge_v1_knowledge_proto_enumTypes[3].Descriptor()
+}
+
+func (TrackStepKind) Type() protoreflect.EnumType {
+	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[3]
+}
+
+func (x TrackStepKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TrackStepKind.Descriptor instead.
+func (TrackStepKind) EnumDescriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{3}
+}
+
 type NodeKind int32
 
 const (
@@ -213,11 +262,11 @@ func (x NodeKind) String() string {
 }
 
 func (NodeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_rel_knowledge_v1_knowledge_proto_enumTypes[3].Descriptor()
+	return file_rel_knowledge_v1_knowledge_proto_enumTypes[4].Descriptor()
 }
 
 func (NodeKind) Type() protoreflect.EnumType {
-	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[3]
+	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[4]
 }
 
 func (x NodeKind) Number() protoreflect.EnumNumber {
@@ -226,7 +275,7 @@ func (x NodeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NodeKind.Descriptor instead.
 func (NodeKind) EnumDescriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{3}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{4}
 }
 
 // RelationType mirrors the domain's closed list of relation types. Every
@@ -270,11 +319,11 @@ func (x RelationType) String() string {
 }
 
 func (RelationType) Descriptor() protoreflect.EnumDescriptor {
-	return file_rel_knowledge_v1_knowledge_proto_enumTypes[4].Descriptor()
+	return file_rel_knowledge_v1_knowledge_proto_enumTypes[5].Descriptor()
 }
 
 func (RelationType) Type() protoreflect.EnumType {
-	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[4]
+	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[5]
 }
 
 func (x RelationType) Number() protoreflect.EnumNumber {
@@ -283,7 +332,7 @@ func (x RelationType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RelationType.Descriptor instead.
 func (RelationType) EnumDescriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{4}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{5}
 }
 
 type SubjectKind int32
@@ -322,11 +371,11 @@ func (x SubjectKind) String() string {
 }
 
 func (SubjectKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_rel_knowledge_v1_knowledge_proto_enumTypes[5].Descriptor()
+	return file_rel_knowledge_v1_knowledge_proto_enumTypes[6].Descriptor()
 }
 
 func (SubjectKind) Type() protoreflect.EnumType {
-	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[5]
+	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[6]
 }
 
 func (x SubjectKind) Number() protoreflect.EnumNumber {
@@ -335,7 +384,7 @@ func (x SubjectKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SubjectKind.Descriptor instead.
 func (SubjectKind) EnumDescriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{5}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{6}
 }
 
 type DecisionOutcome int32
@@ -371,11 +420,11 @@ func (x DecisionOutcome) String() string {
 }
 
 func (DecisionOutcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_rel_knowledge_v1_knowledge_proto_enumTypes[6].Descriptor()
+	return file_rel_knowledge_v1_knowledge_proto_enumTypes[7].Descriptor()
 }
 
 func (DecisionOutcome) Type() protoreflect.EnumType {
-	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[6]
+	return &file_rel_knowledge_v1_knowledge_proto_enumTypes[7]
 }
 
 func (x DecisionOutcome) Number() protoreflect.EnumNumber {
@@ -384,7 +433,7 @@ func (x DecisionOutcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DecisionOutcome.Descriptor instead.
 func (DecisionOutcome) EnumDescriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{6}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{7}
 }
 
 type Tag struct {
@@ -1821,16 +1870,17 @@ func (x *Track) GetCreatedAt() int64 {
 }
 
 type TrackVersion struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TrackId       string                 `protobuf:"bytes,1,opt,name=track_id,json=trackId,proto3" json:"track_id,omitempty"`
-	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	Status        VersionStatus          `protobuf:"varint,3,opt,name=status,proto3,enum=rel.knowledge.v1.VersionStatus" json:"status,omitempty"`
-	ContentHash   string                 `protobuf:"bytes,4,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
-	Title         string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
-	DeckIds       []string               `protobuf:"bytes,6,rep,name=deck_ids,json=deckIds,proto3" json:"deck_ids,omitempty"`
-	CreatedBy     string                 `protobuf:"bytes,7,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	PublishedAt   int64                  `protobuf:"varint,9,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	TrackId     string                 `protobuf:"bytes,1,opt,name=track_id,json=trackId,proto3" json:"track_id,omitempty"`
+	Version     int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Status      VersionStatus          `protobuf:"varint,3,opt,name=status,proto3,enum=rel.knowledge.v1.VersionStatus" json:"status,omitempty"`
+	ContentHash string                 `protobuf:"bytes,4,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
+	Title       string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	CreatedBy   string                 `protobuf:"bytes,7,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAt   int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	PublishedAt int64                  `protobuf:"varint,9,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
+	// In reading order; each step is a deck or a nested track.
+	Steps         []*TrackStep `protobuf:"bytes,10,rep,name=steps,proto3" json:"steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1900,13 +1950,6 @@ func (x *TrackVersion) GetTitle() string {
 	return ""
 }
 
-func (x *TrackVersion) GetDeckIds() []string {
-	if x != nil {
-		return x.DeckIds
-	}
-	return nil
-}
-
 func (x *TrackVersion) GetCreatedBy() string {
 	if x != nil {
 		return x.CreatedBy
@@ -1928,6 +1971,67 @@ func (x *TrackVersion) GetPublishedAt() int64 {
 	return 0
 }
 
+func (x *TrackVersion) GetSteps() []*TrackStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+// TrackStep points at a deck or a track by id; readers get its latest
+// published version.
+type TrackStep struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          TrackStepKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=rel.knowledge.v1.TrackStepKind" json:"kind,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrackStep) Reset() {
+	*x = TrackStep{}
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackStep) ProtoMessage() {}
+
+func (x *TrackStep) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackStep.ProtoReflect.Descriptor instead.
+func (*TrackStep) Descriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *TrackStep) GetKind() TrackStepKind {
+	if x != nil {
+		return x.Kind
+	}
+	return TrackStepKind_TRACK_STEP_KIND_UNSPECIFIED
+}
+
+func (x *TrackStep) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 type NodeRef struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Kind          NodeKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=rel.knowledge.v1.NodeKind" json:"kind,omitempty"`
@@ -1938,7 +2042,7 @@ type NodeRef struct {
 
 func (x *NodeRef) Reset() {
 	*x = NodeRef{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[20]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1950,7 +2054,7 @@ func (x *NodeRef) String() string {
 func (*NodeRef) ProtoMessage() {}
 
 func (x *NodeRef) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[20]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1963,7 +2067,7 @@ func (x *NodeRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeRef.ProtoReflect.Descriptor instead.
 func (*NodeRef) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{20}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *NodeRef) GetKind() NodeKind {
@@ -1997,7 +2101,7 @@ type Relation struct {
 
 func (x *Relation) Reset() {
 	*x = Relation{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[21]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2009,7 +2113,7 @@ func (x *Relation) String() string {
 func (*Relation) ProtoMessage() {}
 
 func (x *Relation) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[21]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2022,7 +2126,7 @@ func (x *Relation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Relation.ProtoReflect.Descriptor instead.
 func (*Relation) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{21}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Relation) GetId() string {
@@ -2092,7 +2196,7 @@ type VersionRef struct {
 
 func (x *VersionRef) Reset() {
 	*x = VersionRef{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[22]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2104,7 +2208,7 @@ func (x *VersionRef) String() string {
 func (*VersionRef) ProtoMessage() {}
 
 func (x *VersionRef) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[22]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2117,7 +2221,7 @@ func (x *VersionRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionRef.ProtoReflect.Descriptor instead.
 func (*VersionRef) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{22}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *VersionRef) GetKind() SubjectKind {
@@ -2153,7 +2257,7 @@ type ClosureGap struct {
 
 func (x *ClosureGap) Reset() {
 	*x = ClosureGap{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[23]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2165,7 +2269,7 @@ func (x *ClosureGap) String() string {
 func (*ClosureGap) ProtoMessage() {}
 
 func (x *ClosureGap) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[23]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2178,7 +2282,7 @@ func (x *ClosureGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClosureGap.ProtoReflect.Descriptor instead.
 func (*ClosureGap) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{23}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ClosureGap) GetCardId() string {
@@ -2208,7 +2312,7 @@ type PublishedDeckSummary struct {
 
 func (x *PublishedDeckSummary) Reset() {
 	*x = PublishedDeckSummary{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[24]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2220,7 +2324,7 @@ func (x *PublishedDeckSummary) String() string {
 func (*PublishedDeckSummary) ProtoMessage() {}
 
 func (x *PublishedDeckSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[24]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2233,7 +2337,7 @@ func (x *PublishedDeckSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishedDeckSummary.ProtoReflect.Descriptor instead.
 func (*PublishedDeckSummary) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{24}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PublishedDeckSummary) GetDeckId() string {
@@ -2284,7 +2388,7 @@ type DeckStats struct {
 
 func (x *DeckStats) Reset() {
 	*x = DeckStats{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[25]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2296,7 +2400,7 @@ func (x *DeckStats) String() string {
 func (*DeckStats) ProtoMessage() {}
 
 func (x *DeckStats) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[25]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2309,7 +2413,7 @@ func (x *DeckStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeckStats.ProtoReflect.Descriptor instead.
 func (*DeckStats) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{25}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DeckStats) GetCardCount() int32 {
@@ -2334,7 +2438,7 @@ type ListTagsRequest struct {
 
 func (x *ListTagsRequest) Reset() {
 	*x = ListTagsRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[26]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2346,7 +2450,7 @@ func (x *ListTagsRequest) String() string {
 func (*ListTagsRequest) ProtoMessage() {}
 
 func (x *ListTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[26]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2359,7 +2463,7 @@ func (x *ListTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTagsRequest.ProtoReflect.Descriptor instead.
 func (*ListTagsRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{26}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{27}
 }
 
 type ListTagsResponse struct {
@@ -2371,7 +2475,7 @@ type ListTagsResponse struct {
 
 func (x *ListTagsResponse) Reset() {
 	*x = ListTagsResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[27]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2383,7 +2487,7 @@ func (x *ListTagsResponse) String() string {
 func (*ListTagsResponse) ProtoMessage() {}
 
 func (x *ListTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[27]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2396,7 +2500,7 @@ func (x *ListTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTagsResponse.ProtoReflect.Descriptor instead.
 func (*ListTagsResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{27}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListTagsResponse) GetTags() []*Tag {
@@ -2415,7 +2519,7 @@ type CreateTagRequest struct {
 
 func (x *CreateTagRequest) Reset() {
 	*x = CreateTagRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[28]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2427,7 +2531,7 @@ func (x *CreateTagRequest) String() string {
 func (*CreateTagRequest) ProtoMessage() {}
 
 func (x *CreateTagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[28]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2440,7 +2544,7 @@ func (x *CreateTagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTagRequest.ProtoReflect.Descriptor instead.
 func (*CreateTagRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{28}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateTagRequest) GetTag() *Tag {
@@ -2459,7 +2563,7 @@ type CreateTagResponse struct {
 
 func (x *CreateTagResponse) Reset() {
 	*x = CreateTagResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[29]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2471,7 +2575,7 @@ func (x *CreateTagResponse) String() string {
 func (*CreateTagResponse) ProtoMessage() {}
 
 func (x *CreateTagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[29]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2484,7 +2588,7 @@ func (x *CreateTagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTagResponse.ProtoReflect.Descriptor instead.
 func (*CreateTagResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{29}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateTagResponse) GetTag() *Tag {
@@ -2507,7 +2611,7 @@ type CreateAssetUploadRequest struct {
 
 func (x *CreateAssetUploadRequest) Reset() {
 	*x = CreateAssetUploadRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[30]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2519,7 +2623,7 @@ func (x *CreateAssetUploadRequest) String() string {
 func (*CreateAssetUploadRequest) ProtoMessage() {}
 
 func (x *CreateAssetUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[30]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2532,7 +2636,7 @@ func (x *CreateAssetUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAssetUploadRequest.ProtoReflect.Descriptor instead.
 func (*CreateAssetUploadRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{30}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *CreateAssetUploadRequest) GetType() MediaType {
@@ -2577,7 +2681,7 @@ type CreateAssetUploadResponse struct {
 
 func (x *CreateAssetUploadResponse) Reset() {
 	*x = CreateAssetUploadResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[31]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2589,7 +2693,7 @@ func (x *CreateAssetUploadResponse) String() string {
 func (*CreateAssetUploadResponse) ProtoMessage() {}
 
 func (x *CreateAssetUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[31]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2602,7 +2706,7 @@ func (x *CreateAssetUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAssetUploadResponse.ProtoReflect.Descriptor instead.
 func (*CreateAssetUploadResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{31}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CreateAssetUploadResponse) GetAsset() *MediaAsset {
@@ -2641,7 +2745,7 @@ type CreateCardDraftRequest struct {
 
 func (x *CreateCardDraftRequest) Reset() {
 	*x = CreateCardDraftRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[32]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2653,7 +2757,7 @@ func (x *CreateCardDraftRequest) String() string {
 func (*CreateCardDraftRequest) ProtoMessage() {}
 
 func (x *CreateCardDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[32]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2666,7 +2770,7 @@ func (x *CreateCardDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCardDraftRequest.ProtoReflect.Descriptor instead.
 func (*CreateCardDraftRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{32}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{33}
 }
 
 type CreateCardDraftResponse struct {
@@ -2679,7 +2783,7 @@ type CreateCardDraftResponse struct {
 
 func (x *CreateCardDraftResponse) Reset() {
 	*x = CreateCardDraftResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[33]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2691,7 +2795,7 @@ func (x *CreateCardDraftResponse) String() string {
 func (*CreateCardDraftResponse) ProtoMessage() {}
 
 func (x *CreateCardDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[33]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2704,7 +2808,7 @@ func (x *CreateCardDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCardDraftResponse.ProtoReflect.Descriptor instead.
 func (*CreateCardDraftResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{33}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CreateCardDraftResponse) GetCard() *Card {
@@ -2736,7 +2840,7 @@ type UpdateCardDraftRequest struct {
 
 func (x *UpdateCardDraftRequest) Reset() {
 	*x = UpdateCardDraftRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[34]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2748,7 +2852,7 @@ func (x *UpdateCardDraftRequest) String() string {
 func (*UpdateCardDraftRequest) ProtoMessage() {}
 
 func (x *UpdateCardDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[34]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2761,7 +2865,7 @@ func (x *UpdateCardDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCardDraftRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCardDraftRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{34}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *UpdateCardDraftRequest) GetCardId() string {
@@ -2816,7 +2920,7 @@ type UpdateCardDraftResponse struct {
 
 func (x *UpdateCardDraftResponse) Reset() {
 	*x = UpdateCardDraftResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[35]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2828,7 +2932,7 @@ func (x *UpdateCardDraftResponse) String() string {
 func (*UpdateCardDraftResponse) ProtoMessage() {}
 
 func (x *UpdateCardDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[35]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2841,7 +2945,7 @@ func (x *UpdateCardDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCardDraftResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCardDraftResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{35}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *UpdateCardDraftResponse) GetCard() *Card {
@@ -2867,7 +2971,7 @@ type GetCardRequest struct {
 
 func (x *GetCardRequest) Reset() {
 	*x = GetCardRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[36]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2879,7 +2983,7 @@ func (x *GetCardRequest) String() string {
 func (*GetCardRequest) ProtoMessage() {}
 
 func (x *GetCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[36]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2892,7 +2996,7 @@ func (x *GetCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCardRequest.ProtoReflect.Descriptor instead.
 func (*GetCardRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{36}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetCardRequest) GetCardId() string {
@@ -2913,7 +3017,7 @@ type GetCardResponse struct {
 
 func (x *GetCardResponse) Reset() {
 	*x = GetCardResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[37]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2925,7 +3029,7 @@ func (x *GetCardResponse) String() string {
 func (*GetCardResponse) ProtoMessage() {}
 
 func (x *GetCardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[37]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2938,7 +3042,7 @@ func (x *GetCardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCardResponse.ProtoReflect.Descriptor instead.
 func (*GetCardResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{37}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetCardResponse) GetCard() *Card {
@@ -2966,7 +3070,7 @@ type ValidateCardRequest struct {
 
 func (x *ValidateCardRequest) Reset() {
 	*x = ValidateCardRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[38]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2978,7 +3082,7 @@ func (x *ValidateCardRequest) String() string {
 func (*ValidateCardRequest) ProtoMessage() {}
 
 func (x *ValidateCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[38]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2991,7 +3095,7 @@ func (x *ValidateCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateCardRequest.ProtoReflect.Descriptor instead.
 func (*ValidateCardRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{38}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ValidateCardRequest) GetCardId() string {
@@ -3019,7 +3123,7 @@ type ValidateCardResponse struct {
 
 func (x *ValidateCardResponse) Reset() {
 	*x = ValidateCardResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[39]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3031,7 +3135,7 @@ func (x *ValidateCardResponse) String() string {
 func (*ValidateCardResponse) ProtoMessage() {}
 
 func (x *ValidateCardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[39]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3044,7 +3148,7 @@ func (x *ValidateCardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateCardResponse.ProtoReflect.Descriptor instead.
 func (*ValidateCardResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{39}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ValidateCardResponse) GetErrors() []string {
@@ -3062,7 +3166,7 @@ type CreateDeckDraftRequest struct {
 
 func (x *CreateDeckDraftRequest) Reset() {
 	*x = CreateDeckDraftRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[40]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3074,7 +3178,7 @@ func (x *CreateDeckDraftRequest) String() string {
 func (*CreateDeckDraftRequest) ProtoMessage() {}
 
 func (x *CreateDeckDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[40]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3087,7 +3191,7 @@ func (x *CreateDeckDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeckDraftRequest.ProtoReflect.Descriptor instead.
 func (*CreateDeckDraftRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{40}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{41}
 }
 
 type CreateDeckDraftResponse struct {
@@ -3100,7 +3204,7 @@ type CreateDeckDraftResponse struct {
 
 func (x *CreateDeckDraftResponse) Reset() {
 	*x = CreateDeckDraftResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[41]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3112,7 +3216,7 @@ func (x *CreateDeckDraftResponse) String() string {
 func (*CreateDeckDraftResponse) ProtoMessage() {}
 
 func (x *CreateDeckDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[41]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3125,7 +3229,7 @@ func (x *CreateDeckDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeckDraftResponse.ProtoReflect.Descriptor instead.
 func (*CreateDeckDraftResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{41}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *CreateDeckDraftResponse) GetDeck() *Deck {
@@ -3157,7 +3261,7 @@ type UpdateDeckDraftRequest struct {
 
 func (x *UpdateDeckDraftRequest) Reset() {
 	*x = UpdateDeckDraftRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[42]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3169,7 +3273,7 @@ func (x *UpdateDeckDraftRequest) String() string {
 func (*UpdateDeckDraftRequest) ProtoMessage() {}
 
 func (x *UpdateDeckDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[42]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3182,7 +3286,7 @@ func (x *UpdateDeckDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeckDraftRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDeckDraftRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{42}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *UpdateDeckDraftRequest) GetDeckId() string {
@@ -3237,7 +3341,7 @@ type UpdateDeckDraftResponse struct {
 
 func (x *UpdateDeckDraftResponse) Reset() {
 	*x = UpdateDeckDraftResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[43]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3249,7 +3353,7 @@ func (x *UpdateDeckDraftResponse) String() string {
 func (*UpdateDeckDraftResponse) ProtoMessage() {}
 
 func (x *UpdateDeckDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[43]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3262,7 +3366,7 @@ func (x *UpdateDeckDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeckDraftResponse.ProtoReflect.Descriptor instead.
 func (*UpdateDeckDraftResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{43}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *UpdateDeckDraftResponse) GetDeck() *Deck {
@@ -3288,7 +3392,7 @@ type GetDeckRequest struct {
 
 func (x *GetDeckRequest) Reset() {
 	*x = GetDeckRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[44]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3300,7 +3404,7 @@ func (x *GetDeckRequest) String() string {
 func (*GetDeckRequest) ProtoMessage() {}
 
 func (x *GetDeckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[44]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3313,7 +3417,7 @@ func (x *GetDeckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeckRequest.ProtoReflect.Descriptor instead.
 func (*GetDeckRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{44}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetDeckRequest) GetDeckId() string {
@@ -3334,7 +3438,7 @@ type GetDeckResponse struct {
 
 func (x *GetDeckResponse) Reset() {
 	*x = GetDeckResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[45]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3346,7 +3450,7 @@ func (x *GetDeckResponse) String() string {
 func (*GetDeckResponse) ProtoMessage() {}
 
 func (x *GetDeckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[45]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3359,7 +3463,7 @@ func (x *GetDeckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeckResponse.ProtoReflect.Descriptor instead.
 func (*GetDeckResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{45}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetDeckResponse) GetDeck() *Deck {
@@ -3387,7 +3491,7 @@ type ValidateDeckRequest struct {
 
 func (x *ValidateDeckRequest) Reset() {
 	*x = ValidateDeckRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[46]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3399,7 +3503,7 @@ func (x *ValidateDeckRequest) String() string {
 func (*ValidateDeckRequest) ProtoMessage() {}
 
 func (x *ValidateDeckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[46]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3412,7 +3516,7 @@ func (x *ValidateDeckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateDeckRequest.ProtoReflect.Descriptor instead.
 func (*ValidateDeckRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{46}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ValidateDeckRequest) GetDeckId() string {
@@ -3441,7 +3545,7 @@ type ValidateDeckResponse struct {
 
 func (x *ValidateDeckResponse) Reset() {
 	*x = ValidateDeckResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[47]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3453,7 +3557,7 @@ func (x *ValidateDeckResponse) String() string {
 func (*ValidateDeckResponse) ProtoMessage() {}
 
 func (x *ValidateDeckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[47]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3466,7 +3570,7 @@ func (x *ValidateDeckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateDeckResponse.ProtoReflect.Descriptor instead.
 func (*ValidateDeckResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{47}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ValidateDeckResponse) GetErrors() []string {
@@ -3491,7 +3595,7 @@ type CreateTrackDraftRequest struct {
 
 func (x *CreateTrackDraftRequest) Reset() {
 	*x = CreateTrackDraftRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[48]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3503,7 +3607,7 @@ func (x *CreateTrackDraftRequest) String() string {
 func (*CreateTrackDraftRequest) ProtoMessage() {}
 
 func (x *CreateTrackDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[48]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3516,7 +3620,7 @@ func (x *CreateTrackDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTrackDraftRequest.ProtoReflect.Descriptor instead.
 func (*CreateTrackDraftRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{48}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{49}
 }
 
 type CreateTrackDraftResponse struct {
@@ -3529,7 +3633,7 @@ type CreateTrackDraftResponse struct {
 
 func (x *CreateTrackDraftResponse) Reset() {
 	*x = CreateTrackDraftResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[49]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3541,7 +3645,7 @@ func (x *CreateTrackDraftResponse) String() string {
 func (*CreateTrackDraftResponse) ProtoMessage() {}
 
 func (x *CreateTrackDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[49]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3554,7 +3658,7 @@ func (x *CreateTrackDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTrackDraftResponse.ProtoReflect.Descriptor instead.
 func (*CreateTrackDraftResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{49}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CreateTrackDraftResponse) GetTrack() *Track {
@@ -3575,14 +3679,14 @@ type UpdateTrackDraftRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TrackId       string                 `protobuf:"bytes,1,opt,name=track_id,json=trackId,proto3" json:"track_id,omitempty"`
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	DeckIds       []string               `protobuf:"bytes,3,rep,name=deck_ids,json=deckIds,proto3" json:"deck_ids,omitempty"`
+	Steps         []*TrackStep           `protobuf:"bytes,4,rep,name=steps,proto3" json:"steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateTrackDraftRequest) Reset() {
 	*x = UpdateTrackDraftRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[50]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3594,7 +3698,7 @@ func (x *UpdateTrackDraftRequest) String() string {
 func (*UpdateTrackDraftRequest) ProtoMessage() {}
 
 func (x *UpdateTrackDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[50]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3607,7 +3711,7 @@ func (x *UpdateTrackDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTrackDraftRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTrackDraftRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{50}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *UpdateTrackDraftRequest) GetTrackId() string {
@@ -3624,9 +3728,9 @@ func (x *UpdateTrackDraftRequest) GetTitle() string {
 	return ""
 }
 
-func (x *UpdateTrackDraftRequest) GetDeckIds() []string {
+func (x *UpdateTrackDraftRequest) GetSteps() []*TrackStep {
 	if x != nil {
-		return x.DeckIds
+		return x.Steps
 	}
 	return nil
 }
@@ -3641,7 +3745,7 @@ type UpdateTrackDraftResponse struct {
 
 func (x *UpdateTrackDraftResponse) Reset() {
 	*x = UpdateTrackDraftResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[51]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3653,7 +3757,7 @@ func (x *UpdateTrackDraftResponse) String() string {
 func (*UpdateTrackDraftResponse) ProtoMessage() {}
 
 func (x *UpdateTrackDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[51]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3666,7 +3770,7 @@ func (x *UpdateTrackDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTrackDraftResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTrackDraftResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{51}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *UpdateTrackDraftResponse) GetTrack() *Track {
@@ -3692,7 +3796,7 @@ type GetTrackRequest struct {
 
 func (x *GetTrackRequest) Reset() {
 	*x = GetTrackRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[52]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3704,7 +3808,7 @@ func (x *GetTrackRequest) String() string {
 func (*GetTrackRequest) ProtoMessage() {}
 
 func (x *GetTrackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[52]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3717,7 +3821,7 @@ func (x *GetTrackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackRequest.ProtoReflect.Descriptor instead.
 func (*GetTrackRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{52}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GetTrackRequest) GetTrackId() string {
@@ -3738,7 +3842,7 @@ type GetTrackResponse struct {
 
 func (x *GetTrackResponse) Reset() {
 	*x = GetTrackResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[53]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3750,7 +3854,7 @@ func (x *GetTrackResponse) String() string {
 func (*GetTrackResponse) ProtoMessage() {}
 
 func (x *GetTrackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[53]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3763,7 +3867,7 @@ func (x *GetTrackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackResponse.ProtoReflect.Descriptor instead.
 func (*GetTrackResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{53}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetTrackResponse) GetTrack() *Track {
@@ -3791,7 +3895,7 @@ type ValidateTrackRequest struct {
 
 func (x *ValidateTrackRequest) Reset() {
 	*x = ValidateTrackRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[54]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3803,7 +3907,7 @@ func (x *ValidateTrackRequest) String() string {
 func (*ValidateTrackRequest) ProtoMessage() {}
 
 func (x *ValidateTrackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[54]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3816,7 +3920,7 @@ func (x *ValidateTrackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateTrackRequest.ProtoReflect.Descriptor instead.
 func (*ValidateTrackRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{54}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ValidateTrackRequest) GetTrackId() string {
@@ -3844,7 +3948,7 @@ type ValidateTrackResponse struct {
 
 func (x *ValidateTrackResponse) Reset() {
 	*x = ValidateTrackResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[55]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3856,7 +3960,7 @@ func (x *ValidateTrackResponse) String() string {
 func (*ValidateTrackResponse) ProtoMessage() {}
 
 func (x *ValidateTrackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[55]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3869,7 +3973,7 @@ func (x *ValidateTrackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateTrackResponse.ProtoReflect.Descriptor instead.
 func (*ValidateTrackResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{55}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ValidateTrackResponse) GetErrors() []string {
@@ -3891,7 +3995,7 @@ type AddRelationRequest struct {
 
 func (x *AddRelationRequest) Reset() {
 	*x = AddRelationRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[56]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3903,7 +4007,7 @@ func (x *AddRelationRequest) String() string {
 func (*AddRelationRequest) ProtoMessage() {}
 
 func (x *AddRelationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[56]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3916,7 +4020,7 @@ func (x *AddRelationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddRelationRequest.ProtoReflect.Descriptor instead.
 func (*AddRelationRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{56}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *AddRelationRequest) GetFrom() *NodeRef {
@@ -3956,7 +4060,7 @@ type AddRelationResponse struct {
 
 func (x *AddRelationResponse) Reset() {
 	*x = AddRelationResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[57]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3968,7 +4072,7 @@ func (x *AddRelationResponse) String() string {
 func (*AddRelationResponse) ProtoMessage() {}
 
 func (x *AddRelationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[57]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3981,7 +4085,7 @@ func (x *AddRelationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddRelationResponse.ProtoReflect.Descriptor instead.
 func (*AddRelationResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{57}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *AddRelationResponse) GetRelation() *Relation {
@@ -4000,7 +4104,7 @@ type RemoveRelationRequest struct {
 
 func (x *RemoveRelationRequest) Reset() {
 	*x = RemoveRelationRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[58]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4012,7 +4116,7 @@ func (x *RemoveRelationRequest) String() string {
 func (*RemoveRelationRequest) ProtoMessage() {}
 
 func (x *RemoveRelationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[58]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4025,7 +4129,7 @@ func (x *RemoveRelationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRelationRequest.ProtoReflect.Descriptor instead.
 func (*RemoveRelationRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{58}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *RemoveRelationRequest) GetRelationId() string {
@@ -4043,7 +4147,7 @@ type RemoveRelationResponse struct {
 
 func (x *RemoveRelationResponse) Reset() {
 	*x = RemoveRelationResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[59]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4055,7 +4159,7 @@ func (x *RemoveRelationResponse) String() string {
 func (*RemoveRelationResponse) ProtoMessage() {}
 
 func (x *RemoveRelationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[59]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4068,7 +4172,7 @@ func (x *RemoveRelationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRelationResponse.ProtoReflect.Descriptor instead.
 func (*RemoveRelationResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{59}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{60}
 }
 
 type SubmitRequest struct {
@@ -4084,7 +4188,7 @@ type SubmitRequest struct {
 
 func (x *SubmitRequest) Reset() {
 	*x = SubmitRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[60]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4096,7 +4200,7 @@ func (x *SubmitRequest) String() string {
 func (*SubmitRequest) ProtoMessage() {}
 
 func (x *SubmitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[60]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4109,7 +4213,7 @@ func (x *SubmitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitRequest.ProtoReflect.Descriptor instead.
 func (*SubmitRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{60}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *SubmitRequest) GetKind() SubjectKind {
@@ -4146,7 +4250,7 @@ type SubmitResponse struct {
 
 func (x *SubmitResponse) Reset() {
 	*x = SubmitResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[61]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4158,7 +4262,7 @@ func (x *SubmitResponse) String() string {
 func (*SubmitResponse) ProtoMessage() {}
 
 func (x *SubmitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[61]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4171,7 +4275,7 @@ func (x *SubmitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitResponse.ProtoReflect.Descriptor instead.
 func (*SubmitResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{61}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *SubmitResponse) GetVersions() []*VersionRef {
@@ -4207,7 +4311,7 @@ type ApplyDecisionRequest struct {
 
 func (x *ApplyDecisionRequest) Reset() {
 	*x = ApplyDecisionRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[62]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4219,7 +4323,7 @@ func (x *ApplyDecisionRequest) String() string {
 func (*ApplyDecisionRequest) ProtoMessage() {}
 
 func (x *ApplyDecisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[62]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4232,7 +4336,7 @@ func (x *ApplyDecisionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDecisionRequest.ProtoReflect.Descriptor instead.
 func (*ApplyDecisionRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{62}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ApplyDecisionRequest) GetOutcome() DecisionOutcome {
@@ -4271,7 +4375,7 @@ type ApplyDecisionResponse struct {
 
 func (x *ApplyDecisionResponse) Reset() {
 	*x = ApplyDecisionResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[63]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4283,7 +4387,7 @@ func (x *ApplyDecisionResponse) String() string {
 func (*ApplyDecisionResponse) ProtoMessage() {}
 
 func (x *ApplyDecisionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[63]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4296,7 +4400,7 @@ func (x *ApplyDecisionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDecisionResponse.ProtoReflect.Descriptor instead.
 func (*ApplyDecisionResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{63}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{64}
 }
 
 type GetPublishedDeckRequest struct {
@@ -4308,7 +4412,7 @@ type GetPublishedDeckRequest struct {
 
 func (x *GetPublishedDeckRequest) Reset() {
 	*x = GetPublishedDeckRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[64]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4320,7 +4424,7 @@ func (x *GetPublishedDeckRequest) String() string {
 func (*GetPublishedDeckRequest) ProtoMessage() {}
 
 func (x *GetPublishedDeckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[64]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4333,7 +4437,7 @@ func (x *GetPublishedDeckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublishedDeckRequest.ProtoReflect.Descriptor instead.
 func (*GetPublishedDeckRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{64}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetPublishedDeckRequest) GetDeckId() string {
@@ -4355,7 +4459,7 @@ type GetPublishedDeckResponse struct {
 
 func (x *GetPublishedDeckResponse) Reset() {
 	*x = GetPublishedDeckResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[65]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4367,7 +4471,7 @@ func (x *GetPublishedDeckResponse) String() string {
 func (*GetPublishedDeckResponse) ProtoMessage() {}
 
 func (x *GetPublishedDeckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[65]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4380,7 +4484,7 @@ func (x *GetPublishedDeckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublishedDeckResponse.ProtoReflect.Descriptor instead.
 func (*GetPublishedDeckResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{65}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetPublishedDeckResponse) GetDeck() *DeckVersion {
@@ -4413,7 +4517,7 @@ type GetPublishedTrackRequest struct {
 
 func (x *GetPublishedTrackRequest) Reset() {
 	*x = GetPublishedTrackRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[66]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4425,7 +4529,7 @@ func (x *GetPublishedTrackRequest) String() string {
 func (*GetPublishedTrackRequest) ProtoMessage() {}
 
 func (x *GetPublishedTrackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[66]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4438,7 +4542,7 @@ func (x *GetPublishedTrackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublishedTrackRequest.ProtoReflect.Descriptor instead.
 func (*GetPublishedTrackRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{66}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetPublishedTrackRequest) GetTrackId() string {
@@ -4451,15 +4555,16 @@ func (x *GetPublishedTrackRequest) GetTrackId() string {
 type GetPublishedTrackResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Track *TrackVersion          `protobuf:"bytes,1,opt,name=track,proto3" json:"track,omitempty"`
-	// Latest published version of each deck, in track order.
-	Decks         []*PublishedDeckSummary `protobuf:"bytes,2,rep,name=decks,proto3" json:"decks,omitempty"`
+	// Each step resolved to a summary, in reading order.
+	Steps         []*PublishedTrackStep `protobuf:"bytes,3,rep,name=steps,proto3" json:"steps,omitempty"`
+	Stats         *TrackStats           `protobuf:"bytes,4,opt,name=stats,proto3" json:"stats,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetPublishedTrackResponse) Reset() {
 	*x = GetPublishedTrackResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[67]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4471,7 +4576,7 @@ func (x *GetPublishedTrackResponse) String() string {
 func (*GetPublishedTrackResponse) ProtoMessage() {}
 
 func (x *GetPublishedTrackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[67]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4484,7 +4589,7 @@ func (x *GetPublishedTrackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublishedTrackResponse.ProtoReflect.Descriptor instead.
 func (*GetPublishedTrackResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{67}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetPublishedTrackResponse) GetTrack() *TrackVersion {
@@ -4494,9 +4599,285 @@ func (x *GetPublishedTrackResponse) GetTrack() *TrackVersion {
 	return nil
 }
 
-func (x *GetPublishedTrackResponse) GetDecks() []*PublishedDeckSummary {
+func (x *GetPublishedTrackResponse) GetSteps() []*PublishedTrackStep {
 	if x != nil {
-		return x.Decks
+		return x.Steps
+	}
+	return nil
+}
+
+func (x *GetPublishedTrackResponse) GetStats() *TrackStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+type PublishedTrackStep struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Item:
+	//
+	//	*PublishedTrackStep_Deck
+	//	*PublishedTrackStep_Track
+	Item          isPublishedTrackStep_Item `protobuf_oneof:"item"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishedTrackStep) Reset() {
+	*x = PublishedTrackStep{}
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishedTrackStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishedTrackStep) ProtoMessage() {}
+
+func (x *PublishedTrackStep) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishedTrackStep.ProtoReflect.Descriptor instead.
+func (*PublishedTrackStep) Descriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *PublishedTrackStep) GetItem() isPublishedTrackStep_Item {
+	if x != nil {
+		return x.Item
+	}
+	return nil
+}
+
+func (x *PublishedTrackStep) GetDeck() *PublishedDeckSummary {
+	if x != nil {
+		if x, ok := x.Item.(*PublishedTrackStep_Deck); ok {
+			return x.Deck
+		}
+	}
+	return nil
+}
+
+func (x *PublishedTrackStep) GetTrack() *PublishedTrackSummary {
+	if x != nil {
+		if x, ok := x.Item.(*PublishedTrackStep_Track); ok {
+			return x.Track
+		}
+	}
+	return nil
+}
+
+type isPublishedTrackStep_Item interface {
+	isPublishedTrackStep_Item()
+}
+
+type PublishedTrackStep_Deck struct {
+	Deck *PublishedDeckSummary `protobuf:"bytes,1,opt,name=deck,proto3,oneof"`
+}
+
+type PublishedTrackStep_Track struct {
+	Track *PublishedTrackSummary `protobuf:"bytes,2,opt,name=track,proto3,oneof"`
+}
+
+func (*PublishedTrackStep_Deck) isPublishedTrackStep_Item() {}
+
+func (*PublishedTrackStep_Track) isPublishedTrackStep_Item() {}
+
+// TrackStats are computed over every deck in the track, nested tracks
+// included.
+type TrackStats struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	DeckCount        int32                  `protobuf:"varint,1,opt,name=deck_count,json=deckCount,proto3" json:"deck_count,omitempty"`
+	EstimatedMinutes int32                  `protobuf:"varint,2,opt,name=estimated_minutes,json=estimatedMinutes,proto3" json:"estimated_minutes,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *TrackStats) Reset() {
+	*x = TrackStats{}
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackStats) ProtoMessage() {}
+
+func (x *TrackStats) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackStats.ProtoReflect.Descriptor instead.
+func (*TrackStats) Descriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *TrackStats) GetDeckCount() int32 {
+	if x != nil {
+		return x.DeckCount
+	}
+	return 0
+}
+
+func (x *TrackStats) GetEstimatedMinutes() int32 {
+	if x != nil {
+		return x.EstimatedMinutes
+	}
+	return 0
+}
+
+type PublishedTrackSummary struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Latest published version, with its steps by id.
+	Track         *TrackVersion `protobuf:"bytes,1,opt,name=track,proto3" json:"track,omitempty"`
+	Stats         *TrackStats   `protobuf:"bytes,2,opt,name=stats,proto3" json:"stats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishedTrackSummary) Reset() {
+	*x = PublishedTrackSummary{}
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishedTrackSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishedTrackSummary) ProtoMessage() {}
+
+func (x *PublishedTrackSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishedTrackSummary.ProtoReflect.Descriptor instead.
+func (*PublishedTrackSummary) Descriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *PublishedTrackSummary) GetTrack() *TrackVersion {
+	if x != nil {
+		return x.Track
+	}
+	return nil
+}
+
+func (x *PublishedTrackSummary) GetStats() *TrackStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+type ListPublishedTracksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPublishedTracksRequest) Reset() {
+	*x = ListPublishedTracksRequest{}
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPublishedTracksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPublishedTracksRequest) ProtoMessage() {}
+
+func (x *ListPublishedTracksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPublishedTracksRequest.ProtoReflect.Descriptor instead.
+func (*ListPublishedTracksRequest) Descriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{72}
+}
+
+type ListPublishedTracksResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Tracks        []*PublishedTrackSummary `protobuf:"bytes,1,rep,name=tracks,proto3" json:"tracks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPublishedTracksResponse) Reset() {
+	*x = ListPublishedTracksResponse{}
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPublishedTracksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPublishedTracksResponse) ProtoMessage() {}
+
+func (x *ListPublishedTracksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPublishedTracksResponse.ProtoReflect.Descriptor instead.
+func (*ListPublishedTracksResponse) Descriptor() ([]byte, []int) {
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *ListPublishedTracksResponse) GetTracks() []*PublishedTrackSummary {
+	if x != nil {
+		return x.Tracks
 	}
 	return nil
 }
@@ -4511,7 +4892,7 @@ type ListPublishedDecksRequest struct {
 
 func (x *ListPublishedDecksRequest) Reset() {
 	*x = ListPublishedDecksRequest{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[68]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4523,7 +4904,7 @@ func (x *ListPublishedDecksRequest) String() string {
 func (*ListPublishedDecksRequest) ProtoMessage() {}
 
 func (x *ListPublishedDecksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[68]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4536,7 +4917,7 @@ func (x *ListPublishedDecksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublishedDecksRequest.ProtoReflect.Descriptor instead.
 func (*ListPublishedDecksRequest) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{68}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ListPublishedDecksRequest) GetTag() string {
@@ -4555,7 +4936,7 @@ type ListPublishedDecksResponse struct {
 
 func (x *ListPublishedDecksResponse) Reset() {
 	*x = ListPublishedDecksResponse{}
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[69]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4567,7 +4948,7 @@ func (x *ListPublishedDecksResponse) String() string {
 func (*ListPublishedDecksResponse) ProtoMessage() {}
 
 func (x *ListPublishedDecksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[69]
+	mi := &file_rel_knowledge_v1_knowledge_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4580,7 +4961,7 @@ func (x *ListPublishedDecksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublishedDecksResponse.ProtoReflect.Descriptor instead.
 func (*ListPublishedDecksResponse) Descriptor() ([]byte, []int) {
-	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{69}
+	return file_rel_knowledge_v1_knowledge_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ListPublishedDecksResponse) GetDecks() []*PublishedDeckSummary {
@@ -4727,19 +5108,23 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x03 \x01(\x03R\tcreatedAt\"\xb1\x02\n" +
+	"created_at\x18\x03 \x01(\x03R\tcreatedAt\"\xd9\x02\n" +
 	"\fTrackVersion\x12\x19\n" +
 	"\btrack_id\x18\x01 \x01(\tR\atrackId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x127\n" +
 	"\x06status\x18\x03 \x01(\x0e2\x1f.rel.knowledge.v1.VersionStatusR\x06status\x12!\n" +
 	"\fcontent_hash\x18\x04 \x01(\tR\vcontentHash\x12\x14\n" +
-	"\x05title\x18\x05 \x01(\tR\x05title\x12\x19\n" +
-	"\bdeck_ids\x18\x06 \x03(\tR\adeckIds\x12\x1d\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\x12\x1d\n" +
 	"\n" +
 	"created_by\x18\a \x01(\tR\tcreatedBy\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\b \x01(\x03R\tcreatedAt\x12!\n" +
-	"\fpublished_at\x18\t \x01(\x03R\vpublishedAt\"I\n" +
+	"\fpublished_at\x18\t \x01(\x03R\vpublishedAt\x121\n" +
+	"\x05steps\x18\n" +
+	" \x03(\v2\x1b.rel.knowledge.v1.TrackStepR\x05stepsJ\x04\b\x06\x10\aR\bdeck_ids\"P\n" +
+	"\tTrackStep\x123\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x1f.rel.knowledge.v1.TrackStepKindR\x04kind\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"I\n" +
 	"\aNodeRef\x12.\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1a.rel.knowledge.v1.NodeKindR\x04kind\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"\x92\x03\n" +
@@ -4857,11 +5242,11 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x17CreateTrackDraftRequest\"\x83\x01\n" +
 	"\x18CreateTrackDraftResponse\x12-\n" +
 	"\x05track\x18\x01 \x01(\v2\x17.rel.knowledge.v1.TrackR\x05track\x128\n" +
-	"\aversion\x18\x02 \x01(\v2\x1e.rel.knowledge.v1.TrackVersionR\aversion\"e\n" +
+	"\aversion\x18\x02 \x01(\v2\x1e.rel.knowledge.v1.TrackVersionR\aversion\"\x8d\x01\n" +
 	"\x17UpdateTrackDraftRequest\x12\x19\n" +
 	"\btrack_id\x18\x01 \x01(\tR\atrackId\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\x12\x19\n" +
-	"\bdeck_ids\x18\x03 \x03(\tR\adeckIds\"\x83\x01\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x121\n" +
+	"\x05steps\x18\x04 \x03(\v2\x1b.rel.knowledge.v1.TrackStepR\x05stepsJ\x04\b\x03\x10\x04R\bdeck_ids\"\x83\x01\n" +
 	"\x18UpdateTrackDraftResponse\x12-\n" +
 	"\x05track\x18\x01 \x01(\v2\x17.rel.knowledge.v1.TrackR\x05track\x128\n" +
 	"\aversion\x18\x02 \x01(\v2\x1e.rel.knowledge.v1.TrackVersionR\aversion\",\n" +
@@ -4911,10 +5296,26 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x05cards\x18\x02 \x03(\v2\x1d.rel.knowledge.v1.CardVersionR\x05cards\x121\n" +
 	"\x05stats\x18\x03 \x01(\v2\x1b.rel.knowledge.v1.DeckStatsR\x05stats\"5\n" +
 	"\x18GetPublishedTrackRequest\x12\x19\n" +
-	"\btrack_id\x18\x01 \x01(\tR\atrackId\"\x8f\x01\n" +
+	"\btrack_id\x18\x01 \x01(\tR\atrackId\"\xce\x01\n" +
 	"\x19GetPublishedTrackResponse\x124\n" +
-	"\x05track\x18\x01 \x01(\v2\x1e.rel.knowledge.v1.TrackVersionR\x05track\x12<\n" +
-	"\x05decks\x18\x02 \x03(\v2&.rel.knowledge.v1.PublishedDeckSummaryR\x05decks\"-\n" +
+	"\x05track\x18\x01 \x01(\v2\x1e.rel.knowledge.v1.TrackVersionR\x05track\x12:\n" +
+	"\x05steps\x18\x03 \x03(\v2$.rel.knowledge.v1.PublishedTrackStepR\x05steps\x122\n" +
+	"\x05stats\x18\x04 \x01(\v2\x1c.rel.knowledge.v1.TrackStatsR\x05statsJ\x04\b\x02\x10\x03R\x05decks\"\x9b\x01\n" +
+	"\x12PublishedTrackStep\x12<\n" +
+	"\x04deck\x18\x01 \x01(\v2&.rel.knowledge.v1.PublishedDeckSummaryH\x00R\x04deck\x12?\n" +
+	"\x05track\x18\x02 \x01(\v2'.rel.knowledge.v1.PublishedTrackSummaryH\x00R\x05trackB\x06\n" +
+	"\x04item\"X\n" +
+	"\n" +
+	"TrackStats\x12\x1d\n" +
+	"\n" +
+	"deck_count\x18\x01 \x01(\x05R\tdeckCount\x12+\n" +
+	"\x11estimated_minutes\x18\x02 \x01(\x05R\x10estimatedMinutes\"\x81\x01\n" +
+	"\x15PublishedTrackSummary\x124\n" +
+	"\x05track\x18\x01 \x01(\v2\x1e.rel.knowledge.v1.TrackVersionR\x05track\x122\n" +
+	"\x05stats\x18\x02 \x01(\v2\x1c.rel.knowledge.v1.TrackStatsR\x05stats\"\x1c\n" +
+	"\x1aListPublishedTracksRequest\"^\n" +
+	"\x1bListPublishedTracksResponse\x12?\n" +
+	"\x06tracks\x18\x01 \x03(\v2'.rel.knowledge.v1.PublishedTrackSummaryR\x06tracks\"-\n" +
 	"\x19ListPublishedDecksRequest\x12\x10\n" +
 	"\x03tag\x18\x01 \x01(\tR\x03tag\"Z\n" +
 	"\x1aListPublishedDecksResponse\x12<\n" +
@@ -4934,7 +5335,11 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x12MEDIA_TYPE_DIAGRAM\x10\x06*K\n" +
 	"\rDiagramSyntax\x12\x1e\n" +
 	"\x1aDIAGRAM_SYNTAX_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16DIAGRAM_SYNTAX_MERMAID\x10\x01*M\n" +
+	"\x16DIAGRAM_SYNTAX_MERMAID\x10\x01*e\n" +
+	"\rTrackStepKind\x12\x1f\n" +
+	"\x1bTRACK_STEP_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14TRACK_STEP_KIND_DECK\x10\x01\x12\x19\n" +
+	"\x15TRACK_STEP_KIND_TRACK\x10\x02*M\n" +
 	"\bNodeKind\x12\x19\n" +
 	"\x15NODE_KIND_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eNODE_KIND_CARD\x10\x01\x12\x12\n" +
@@ -4953,7 +5358,7 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x0fDecisionOutcome\x12 \n" +
 	"\x1cDECISION_OUTCOME_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18DECISION_OUTCOME_APPROVE\x10\x01\x12\x1b\n" +
-	"\x17DECISION_OUTCOME_REJECT\x10\x022\xec\x10\n" +
+	"\x17DECISION_OUTCOME_REJECT\x10\x022\xe0\x11\n" +
 	"\x10KnowledgeService\x12Q\n" +
 	"\bListTags\x12!.rel.knowledge.v1.ListTagsRequest\x1a\".rel.knowledge.v1.ListTagsResponse\x12T\n" +
 	"\tCreateTag\x12\".rel.knowledge.v1.CreateTagRequest\x1a#.rel.knowledge.v1.CreateTagResponse\x12l\n" +
@@ -4976,7 +5381,8 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\rApplyDecision\x12&.rel.knowledge.v1.ApplyDecisionRequest\x1a'.rel.knowledge.v1.ApplyDecisionResponse\x12i\n" +
 	"\x10GetPublishedDeck\x12).rel.knowledge.v1.GetPublishedDeckRequest\x1a*.rel.knowledge.v1.GetPublishedDeckResponse\x12l\n" +
 	"\x11GetPublishedTrack\x12*.rel.knowledge.v1.GetPublishedTrackRequest\x1a+.rel.knowledge.v1.GetPublishedTrackResponse\x12o\n" +
-	"\x12ListPublishedDecks\x12+.rel.knowledge.v1.ListPublishedDecksRequest\x1a,.rel.knowledge.v1.ListPublishedDecksResponseB3Z1rel/contracts/gen/go/rel/knowledge/v1;knowledgev1b\x06proto3"
+	"\x12ListPublishedDecks\x12+.rel.knowledge.v1.ListPublishedDecksRequest\x1a,.rel.knowledge.v1.ListPublishedDecksResponse\x12r\n" +
+	"\x13ListPublishedTracks\x12,.rel.knowledge.v1.ListPublishedTracksRequest\x1a-.rel.knowledge.v1.ListPublishedTracksResponseB3Z1rel/contracts/gen/go/rel/knowledge/v1;knowledgev1b\x06proto3"
 
 var (
 	file_rel_knowledge_v1_knowledge_proto_rawDescOnce sync.Once
@@ -4990,217 +5396,235 @@ func file_rel_knowledge_v1_knowledge_proto_rawDescGZIP() []byte {
 	return file_rel_knowledge_v1_knowledge_proto_rawDescData
 }
 
-var file_rel_knowledge_v1_knowledge_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_rel_knowledge_v1_knowledge_proto_msgTypes = make([]protoimpl.MessageInfo, 74)
+var file_rel_knowledge_v1_knowledge_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_rel_knowledge_v1_knowledge_proto_msgTypes = make([]protoimpl.MessageInfo, 80)
 var file_rel_knowledge_v1_knowledge_proto_goTypes = []any{
-	(VersionStatus)(0),                 // 0: rel.knowledge.v1.VersionStatus
-	(MediaType)(0),                     // 1: rel.knowledge.v1.MediaType
-	(DiagramSyntax)(0),                 // 2: rel.knowledge.v1.DiagramSyntax
-	(NodeKind)(0),                      // 3: rel.knowledge.v1.NodeKind
-	(RelationType)(0),                  // 4: rel.knowledge.v1.RelationType
-	(SubjectKind)(0),                   // 5: rel.knowledge.v1.SubjectKind
-	(DecisionOutcome)(0),               // 6: rel.knowledge.v1.DecisionOutcome
-	(*Tag)(nil),                        // 7: rel.knowledge.v1.Tag
-	(*MediaItem)(nil),                  // 8: rel.knowledge.v1.MediaItem
-	(*TextContent)(nil),                // 9: rel.knowledge.v1.TextContent
-	(*ImageContent)(nil),               // 10: rel.knowledge.v1.ImageContent
-	(*VideoContent)(nil),               // 11: rel.knowledge.v1.VideoContent
-	(*AudioContent)(nil),               // 12: rel.knowledge.v1.AudioContent
-	(*InteractiveContent)(nil),         // 13: rel.knowledge.v1.InteractiveContent
-	(*DiagramContent)(nil),             // 14: rel.knowledge.v1.DiagramContent
-	(*MediaAsset)(nil),                 // 15: rel.knowledge.v1.MediaAsset
-	(*Card)(nil),                       // 16: rel.knowledge.v1.Card
-	(*CardVersion)(nil),                // 17: rel.knowledge.v1.CardVersion
-	(*Provenance)(nil),                 // 18: rel.knowledge.v1.Provenance
-	(*Citation)(nil),                   // 19: rel.knowledge.v1.Citation
-	(*Generation)(nil),                 // 20: rel.knowledge.v1.Generation
-	(*CardRef)(nil),                    // 21: rel.knowledge.v1.CardRef
-	(*Check)(nil),                      // 22: rel.knowledge.v1.Check
-	(*Deck)(nil),                       // 23: rel.knowledge.v1.Deck
-	(*DeckVersion)(nil),                // 24: rel.knowledge.v1.DeckVersion
-	(*Track)(nil),                      // 25: rel.knowledge.v1.Track
-	(*TrackVersion)(nil),               // 26: rel.knowledge.v1.TrackVersion
-	(*NodeRef)(nil),                    // 27: rel.knowledge.v1.NodeRef
-	(*Relation)(nil),                   // 28: rel.knowledge.v1.Relation
-	(*VersionRef)(nil),                 // 29: rel.knowledge.v1.VersionRef
-	(*ClosureGap)(nil),                 // 30: rel.knowledge.v1.ClosureGap
-	(*PublishedDeckSummary)(nil),       // 31: rel.knowledge.v1.PublishedDeckSummary
-	(*DeckStats)(nil),                  // 32: rel.knowledge.v1.DeckStats
-	(*ListTagsRequest)(nil),            // 33: rel.knowledge.v1.ListTagsRequest
-	(*ListTagsResponse)(nil),           // 34: rel.knowledge.v1.ListTagsResponse
-	(*CreateTagRequest)(nil),           // 35: rel.knowledge.v1.CreateTagRequest
-	(*CreateTagResponse)(nil),          // 36: rel.knowledge.v1.CreateTagResponse
-	(*CreateAssetUploadRequest)(nil),   // 37: rel.knowledge.v1.CreateAssetUploadRequest
-	(*CreateAssetUploadResponse)(nil),  // 38: rel.knowledge.v1.CreateAssetUploadResponse
-	(*CreateCardDraftRequest)(nil),     // 39: rel.knowledge.v1.CreateCardDraftRequest
-	(*CreateCardDraftResponse)(nil),    // 40: rel.knowledge.v1.CreateCardDraftResponse
-	(*UpdateCardDraftRequest)(nil),     // 41: rel.knowledge.v1.UpdateCardDraftRequest
-	(*UpdateCardDraftResponse)(nil),    // 42: rel.knowledge.v1.UpdateCardDraftResponse
-	(*GetCardRequest)(nil),             // 43: rel.knowledge.v1.GetCardRequest
-	(*GetCardResponse)(nil),            // 44: rel.knowledge.v1.GetCardResponse
-	(*ValidateCardRequest)(nil),        // 45: rel.knowledge.v1.ValidateCardRequest
-	(*ValidateCardResponse)(nil),       // 46: rel.knowledge.v1.ValidateCardResponse
-	(*CreateDeckDraftRequest)(nil),     // 47: rel.knowledge.v1.CreateDeckDraftRequest
-	(*CreateDeckDraftResponse)(nil),    // 48: rel.knowledge.v1.CreateDeckDraftResponse
-	(*UpdateDeckDraftRequest)(nil),     // 49: rel.knowledge.v1.UpdateDeckDraftRequest
-	(*UpdateDeckDraftResponse)(nil),    // 50: rel.knowledge.v1.UpdateDeckDraftResponse
-	(*GetDeckRequest)(nil),             // 51: rel.knowledge.v1.GetDeckRequest
-	(*GetDeckResponse)(nil),            // 52: rel.knowledge.v1.GetDeckResponse
-	(*ValidateDeckRequest)(nil),        // 53: rel.knowledge.v1.ValidateDeckRequest
-	(*ValidateDeckResponse)(nil),       // 54: rel.knowledge.v1.ValidateDeckResponse
-	(*CreateTrackDraftRequest)(nil),    // 55: rel.knowledge.v1.CreateTrackDraftRequest
-	(*CreateTrackDraftResponse)(nil),   // 56: rel.knowledge.v1.CreateTrackDraftResponse
-	(*UpdateTrackDraftRequest)(nil),    // 57: rel.knowledge.v1.UpdateTrackDraftRequest
-	(*UpdateTrackDraftResponse)(nil),   // 58: rel.knowledge.v1.UpdateTrackDraftResponse
-	(*GetTrackRequest)(nil),            // 59: rel.knowledge.v1.GetTrackRequest
-	(*GetTrackResponse)(nil),           // 60: rel.knowledge.v1.GetTrackResponse
-	(*ValidateTrackRequest)(nil),       // 61: rel.knowledge.v1.ValidateTrackRequest
-	(*ValidateTrackResponse)(nil),      // 62: rel.knowledge.v1.ValidateTrackResponse
-	(*AddRelationRequest)(nil),         // 63: rel.knowledge.v1.AddRelationRequest
-	(*AddRelationResponse)(nil),        // 64: rel.knowledge.v1.AddRelationResponse
-	(*RemoveRelationRequest)(nil),      // 65: rel.knowledge.v1.RemoveRelationRequest
-	(*RemoveRelationResponse)(nil),     // 66: rel.knowledge.v1.RemoveRelationResponse
-	(*SubmitRequest)(nil),              // 67: rel.knowledge.v1.SubmitRequest
-	(*SubmitResponse)(nil),             // 68: rel.knowledge.v1.SubmitResponse
-	(*ApplyDecisionRequest)(nil),       // 69: rel.knowledge.v1.ApplyDecisionRequest
-	(*ApplyDecisionResponse)(nil),      // 70: rel.knowledge.v1.ApplyDecisionResponse
-	(*GetPublishedDeckRequest)(nil),    // 71: rel.knowledge.v1.GetPublishedDeckRequest
-	(*GetPublishedDeckResponse)(nil),   // 72: rel.knowledge.v1.GetPublishedDeckResponse
-	(*GetPublishedTrackRequest)(nil),   // 73: rel.knowledge.v1.GetPublishedTrackRequest
-	(*GetPublishedTrackResponse)(nil),  // 74: rel.knowledge.v1.GetPublishedTrackResponse
-	(*ListPublishedDecksRequest)(nil),  // 75: rel.knowledge.v1.ListPublishedDecksRequest
-	(*ListPublishedDecksResponse)(nil), // 76: rel.knowledge.v1.ListPublishedDecksResponse
-	nil,                                // 77: rel.knowledge.v1.Generation.MetadataEntry
-	nil,                                // 78: rel.knowledge.v1.Relation.DataEntry
-	nil,                                // 79: rel.knowledge.v1.CreateAssetUploadResponse.UploadHeadersEntry
-	nil,                                // 80: rel.knowledge.v1.AddRelationRequest.DataEntry
+	(VersionStatus)(0),                  // 0: rel.knowledge.v1.VersionStatus
+	(MediaType)(0),                      // 1: rel.knowledge.v1.MediaType
+	(DiagramSyntax)(0),                  // 2: rel.knowledge.v1.DiagramSyntax
+	(TrackStepKind)(0),                  // 3: rel.knowledge.v1.TrackStepKind
+	(NodeKind)(0),                       // 4: rel.knowledge.v1.NodeKind
+	(RelationType)(0),                   // 5: rel.knowledge.v1.RelationType
+	(SubjectKind)(0),                    // 6: rel.knowledge.v1.SubjectKind
+	(DecisionOutcome)(0),                // 7: rel.knowledge.v1.DecisionOutcome
+	(*Tag)(nil),                         // 8: rel.knowledge.v1.Tag
+	(*MediaItem)(nil),                   // 9: rel.knowledge.v1.MediaItem
+	(*TextContent)(nil),                 // 10: rel.knowledge.v1.TextContent
+	(*ImageContent)(nil),                // 11: rel.knowledge.v1.ImageContent
+	(*VideoContent)(nil),                // 12: rel.knowledge.v1.VideoContent
+	(*AudioContent)(nil),                // 13: rel.knowledge.v1.AudioContent
+	(*InteractiveContent)(nil),          // 14: rel.knowledge.v1.InteractiveContent
+	(*DiagramContent)(nil),              // 15: rel.knowledge.v1.DiagramContent
+	(*MediaAsset)(nil),                  // 16: rel.knowledge.v1.MediaAsset
+	(*Card)(nil),                        // 17: rel.knowledge.v1.Card
+	(*CardVersion)(nil),                 // 18: rel.knowledge.v1.CardVersion
+	(*Provenance)(nil),                  // 19: rel.knowledge.v1.Provenance
+	(*Citation)(nil),                    // 20: rel.knowledge.v1.Citation
+	(*Generation)(nil),                  // 21: rel.knowledge.v1.Generation
+	(*CardRef)(nil),                     // 22: rel.knowledge.v1.CardRef
+	(*Check)(nil),                       // 23: rel.knowledge.v1.Check
+	(*Deck)(nil),                        // 24: rel.knowledge.v1.Deck
+	(*DeckVersion)(nil),                 // 25: rel.knowledge.v1.DeckVersion
+	(*Track)(nil),                       // 26: rel.knowledge.v1.Track
+	(*TrackVersion)(nil),                // 27: rel.knowledge.v1.TrackVersion
+	(*TrackStep)(nil),                   // 28: rel.knowledge.v1.TrackStep
+	(*NodeRef)(nil),                     // 29: rel.knowledge.v1.NodeRef
+	(*Relation)(nil),                    // 30: rel.knowledge.v1.Relation
+	(*VersionRef)(nil),                  // 31: rel.knowledge.v1.VersionRef
+	(*ClosureGap)(nil),                  // 32: rel.knowledge.v1.ClosureGap
+	(*PublishedDeckSummary)(nil),        // 33: rel.knowledge.v1.PublishedDeckSummary
+	(*DeckStats)(nil),                   // 34: rel.knowledge.v1.DeckStats
+	(*ListTagsRequest)(nil),             // 35: rel.knowledge.v1.ListTagsRequest
+	(*ListTagsResponse)(nil),            // 36: rel.knowledge.v1.ListTagsResponse
+	(*CreateTagRequest)(nil),            // 37: rel.knowledge.v1.CreateTagRequest
+	(*CreateTagResponse)(nil),           // 38: rel.knowledge.v1.CreateTagResponse
+	(*CreateAssetUploadRequest)(nil),    // 39: rel.knowledge.v1.CreateAssetUploadRequest
+	(*CreateAssetUploadResponse)(nil),   // 40: rel.knowledge.v1.CreateAssetUploadResponse
+	(*CreateCardDraftRequest)(nil),      // 41: rel.knowledge.v1.CreateCardDraftRequest
+	(*CreateCardDraftResponse)(nil),     // 42: rel.knowledge.v1.CreateCardDraftResponse
+	(*UpdateCardDraftRequest)(nil),      // 43: rel.knowledge.v1.UpdateCardDraftRequest
+	(*UpdateCardDraftResponse)(nil),     // 44: rel.knowledge.v1.UpdateCardDraftResponse
+	(*GetCardRequest)(nil),              // 45: rel.knowledge.v1.GetCardRequest
+	(*GetCardResponse)(nil),             // 46: rel.knowledge.v1.GetCardResponse
+	(*ValidateCardRequest)(nil),         // 47: rel.knowledge.v1.ValidateCardRequest
+	(*ValidateCardResponse)(nil),        // 48: rel.knowledge.v1.ValidateCardResponse
+	(*CreateDeckDraftRequest)(nil),      // 49: rel.knowledge.v1.CreateDeckDraftRequest
+	(*CreateDeckDraftResponse)(nil),     // 50: rel.knowledge.v1.CreateDeckDraftResponse
+	(*UpdateDeckDraftRequest)(nil),      // 51: rel.knowledge.v1.UpdateDeckDraftRequest
+	(*UpdateDeckDraftResponse)(nil),     // 52: rel.knowledge.v1.UpdateDeckDraftResponse
+	(*GetDeckRequest)(nil),              // 53: rel.knowledge.v1.GetDeckRequest
+	(*GetDeckResponse)(nil),             // 54: rel.knowledge.v1.GetDeckResponse
+	(*ValidateDeckRequest)(nil),         // 55: rel.knowledge.v1.ValidateDeckRequest
+	(*ValidateDeckResponse)(nil),        // 56: rel.knowledge.v1.ValidateDeckResponse
+	(*CreateTrackDraftRequest)(nil),     // 57: rel.knowledge.v1.CreateTrackDraftRequest
+	(*CreateTrackDraftResponse)(nil),    // 58: rel.knowledge.v1.CreateTrackDraftResponse
+	(*UpdateTrackDraftRequest)(nil),     // 59: rel.knowledge.v1.UpdateTrackDraftRequest
+	(*UpdateTrackDraftResponse)(nil),    // 60: rel.knowledge.v1.UpdateTrackDraftResponse
+	(*GetTrackRequest)(nil),             // 61: rel.knowledge.v1.GetTrackRequest
+	(*GetTrackResponse)(nil),            // 62: rel.knowledge.v1.GetTrackResponse
+	(*ValidateTrackRequest)(nil),        // 63: rel.knowledge.v1.ValidateTrackRequest
+	(*ValidateTrackResponse)(nil),       // 64: rel.knowledge.v1.ValidateTrackResponse
+	(*AddRelationRequest)(nil),          // 65: rel.knowledge.v1.AddRelationRequest
+	(*AddRelationResponse)(nil),         // 66: rel.knowledge.v1.AddRelationResponse
+	(*RemoveRelationRequest)(nil),       // 67: rel.knowledge.v1.RemoveRelationRequest
+	(*RemoveRelationResponse)(nil),      // 68: rel.knowledge.v1.RemoveRelationResponse
+	(*SubmitRequest)(nil),               // 69: rel.knowledge.v1.SubmitRequest
+	(*SubmitResponse)(nil),              // 70: rel.knowledge.v1.SubmitResponse
+	(*ApplyDecisionRequest)(nil),        // 71: rel.knowledge.v1.ApplyDecisionRequest
+	(*ApplyDecisionResponse)(nil),       // 72: rel.knowledge.v1.ApplyDecisionResponse
+	(*GetPublishedDeckRequest)(nil),     // 73: rel.knowledge.v1.GetPublishedDeckRequest
+	(*GetPublishedDeckResponse)(nil),    // 74: rel.knowledge.v1.GetPublishedDeckResponse
+	(*GetPublishedTrackRequest)(nil),    // 75: rel.knowledge.v1.GetPublishedTrackRequest
+	(*GetPublishedTrackResponse)(nil),   // 76: rel.knowledge.v1.GetPublishedTrackResponse
+	(*PublishedTrackStep)(nil),          // 77: rel.knowledge.v1.PublishedTrackStep
+	(*TrackStats)(nil),                  // 78: rel.knowledge.v1.TrackStats
+	(*PublishedTrackSummary)(nil),       // 79: rel.knowledge.v1.PublishedTrackSummary
+	(*ListPublishedTracksRequest)(nil),  // 80: rel.knowledge.v1.ListPublishedTracksRequest
+	(*ListPublishedTracksResponse)(nil), // 81: rel.knowledge.v1.ListPublishedTracksResponse
+	(*ListPublishedDecksRequest)(nil),   // 82: rel.knowledge.v1.ListPublishedDecksRequest
+	(*ListPublishedDecksResponse)(nil),  // 83: rel.knowledge.v1.ListPublishedDecksResponse
+	nil,                                 // 84: rel.knowledge.v1.Generation.MetadataEntry
+	nil,                                 // 85: rel.knowledge.v1.Relation.DataEntry
+	nil,                                 // 86: rel.knowledge.v1.CreateAssetUploadResponse.UploadHeadersEntry
+	nil,                                 // 87: rel.knowledge.v1.AddRelationRequest.DataEntry
 }
 var file_rel_knowledge_v1_knowledge_proto_depIdxs = []int32{
-	1,  // 0: rel.knowledge.v1.MediaItem.type:type_name -> rel.knowledge.v1.MediaType
-	9,  // 1: rel.knowledge.v1.MediaItem.text:type_name -> rel.knowledge.v1.TextContent
-	10, // 2: rel.knowledge.v1.MediaItem.image:type_name -> rel.knowledge.v1.ImageContent
-	11, // 3: rel.knowledge.v1.MediaItem.video:type_name -> rel.knowledge.v1.VideoContent
-	12, // 4: rel.knowledge.v1.MediaItem.audio:type_name -> rel.knowledge.v1.AudioContent
-	13, // 5: rel.knowledge.v1.MediaItem.interactive:type_name -> rel.knowledge.v1.InteractiveContent
-	14, // 6: rel.knowledge.v1.MediaItem.diagram:type_name -> rel.knowledge.v1.DiagramContent
-	2,  // 7: rel.knowledge.v1.DiagramContent.syntax:type_name -> rel.knowledge.v1.DiagramSyntax
-	1,  // 8: rel.knowledge.v1.MediaAsset.type:type_name -> rel.knowledge.v1.MediaType
-	0,  // 9: rel.knowledge.v1.CardVersion.status:type_name -> rel.knowledge.v1.VersionStatus
-	8,  // 10: rel.knowledge.v1.CardVersion.media_items:type_name -> rel.knowledge.v1.MediaItem
-	18, // 11: rel.knowledge.v1.CardVersion.provenance:type_name -> rel.knowledge.v1.Provenance
-	22, // 12: rel.knowledge.v1.CardVersion.checks:type_name -> rel.knowledge.v1.Check
-	19, // 13: rel.knowledge.v1.Provenance.citations:type_name -> rel.knowledge.v1.Citation
-	20, // 14: rel.knowledge.v1.Provenance.generation:type_name -> rel.knowledge.v1.Generation
-	77, // 15: rel.knowledge.v1.Generation.metadata:type_name -> rel.knowledge.v1.Generation.MetadataEntry
-	0,  // 16: rel.knowledge.v1.DeckVersion.status:type_name -> rel.knowledge.v1.VersionStatus
-	21, // 17: rel.knowledge.v1.DeckVersion.cards:type_name -> rel.knowledge.v1.CardRef
-	22, // 18: rel.knowledge.v1.DeckVersion.checks:type_name -> rel.knowledge.v1.Check
-	20, // 19: rel.knowledge.v1.DeckVersion.generation:type_name -> rel.knowledge.v1.Generation
-	0,  // 20: rel.knowledge.v1.TrackVersion.status:type_name -> rel.knowledge.v1.VersionStatus
-	3,  // 21: rel.knowledge.v1.NodeRef.kind:type_name -> rel.knowledge.v1.NodeKind
-	27, // 22: rel.knowledge.v1.Relation.from:type_name -> rel.knowledge.v1.NodeRef
-	27, // 23: rel.knowledge.v1.Relation.to:type_name -> rel.knowledge.v1.NodeRef
-	4,  // 24: rel.knowledge.v1.Relation.type:type_name -> rel.knowledge.v1.RelationType
-	78, // 25: rel.knowledge.v1.Relation.data:type_name -> rel.knowledge.v1.Relation.DataEntry
-	0,  // 26: rel.knowledge.v1.Relation.status:type_name -> rel.knowledge.v1.VersionStatus
-	5,  // 27: rel.knowledge.v1.VersionRef.kind:type_name -> rel.knowledge.v1.SubjectKind
-	32, // 28: rel.knowledge.v1.PublishedDeckSummary.stats:type_name -> rel.knowledge.v1.DeckStats
-	7,  // 29: rel.knowledge.v1.ListTagsResponse.tags:type_name -> rel.knowledge.v1.Tag
-	7,  // 30: rel.knowledge.v1.CreateTagRequest.tag:type_name -> rel.knowledge.v1.Tag
-	7,  // 31: rel.knowledge.v1.CreateTagResponse.tag:type_name -> rel.knowledge.v1.Tag
-	1,  // 32: rel.knowledge.v1.CreateAssetUploadRequest.type:type_name -> rel.knowledge.v1.MediaType
-	15, // 33: rel.knowledge.v1.CreateAssetUploadResponse.asset:type_name -> rel.knowledge.v1.MediaAsset
-	79, // 34: rel.knowledge.v1.CreateAssetUploadResponse.upload_headers:type_name -> rel.knowledge.v1.CreateAssetUploadResponse.UploadHeadersEntry
-	16, // 35: rel.knowledge.v1.CreateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
-	17, // 36: rel.knowledge.v1.CreateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
-	8,  // 37: rel.knowledge.v1.UpdateCardDraftRequest.media_items:type_name -> rel.knowledge.v1.MediaItem
-	18, // 38: rel.knowledge.v1.UpdateCardDraftRequest.provenance:type_name -> rel.knowledge.v1.Provenance
-	22, // 39: rel.knowledge.v1.UpdateCardDraftRequest.checks:type_name -> rel.knowledge.v1.Check
-	16, // 40: rel.knowledge.v1.UpdateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
-	17, // 41: rel.knowledge.v1.UpdateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
-	16, // 42: rel.knowledge.v1.GetCardResponse.card:type_name -> rel.knowledge.v1.Card
-	17, // 43: rel.knowledge.v1.GetCardResponse.versions:type_name -> rel.knowledge.v1.CardVersion
-	23, // 44: rel.knowledge.v1.CreateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
-	24, // 45: rel.knowledge.v1.CreateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
-	21, // 46: rel.knowledge.v1.UpdateDeckDraftRequest.cards:type_name -> rel.knowledge.v1.CardRef
-	22, // 47: rel.knowledge.v1.UpdateDeckDraftRequest.checks:type_name -> rel.knowledge.v1.Check
-	20, // 48: rel.knowledge.v1.UpdateDeckDraftRequest.generation:type_name -> rel.knowledge.v1.Generation
-	23, // 49: rel.knowledge.v1.UpdateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
-	24, // 50: rel.knowledge.v1.UpdateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
-	23, // 51: rel.knowledge.v1.GetDeckResponse.deck:type_name -> rel.knowledge.v1.Deck
-	24, // 52: rel.knowledge.v1.GetDeckResponse.versions:type_name -> rel.knowledge.v1.DeckVersion
-	30, // 53: rel.knowledge.v1.ValidateDeckResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
-	25, // 54: rel.knowledge.v1.CreateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
-	26, // 55: rel.knowledge.v1.CreateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
-	25, // 56: rel.knowledge.v1.UpdateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
-	26, // 57: rel.knowledge.v1.UpdateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
-	25, // 58: rel.knowledge.v1.GetTrackResponse.track:type_name -> rel.knowledge.v1.Track
-	26, // 59: rel.knowledge.v1.GetTrackResponse.versions:type_name -> rel.knowledge.v1.TrackVersion
-	27, // 60: rel.knowledge.v1.AddRelationRequest.from:type_name -> rel.knowledge.v1.NodeRef
-	27, // 61: rel.knowledge.v1.AddRelationRequest.to:type_name -> rel.knowledge.v1.NodeRef
-	4,  // 62: rel.knowledge.v1.AddRelationRequest.type:type_name -> rel.knowledge.v1.RelationType
-	80, // 63: rel.knowledge.v1.AddRelationRequest.data:type_name -> rel.knowledge.v1.AddRelationRequest.DataEntry
-	28, // 64: rel.knowledge.v1.AddRelationResponse.relation:type_name -> rel.knowledge.v1.Relation
-	5,  // 65: rel.knowledge.v1.SubmitRequest.kind:type_name -> rel.knowledge.v1.SubjectKind
-	29, // 66: rel.knowledge.v1.SubmitResponse.versions:type_name -> rel.knowledge.v1.VersionRef
-	30, // 67: rel.knowledge.v1.SubmitResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
-	6,  // 68: rel.knowledge.v1.ApplyDecisionRequest.outcome:type_name -> rel.knowledge.v1.DecisionOutcome
-	29, // 69: rel.knowledge.v1.ApplyDecisionRequest.versions:type_name -> rel.knowledge.v1.VersionRef
-	24, // 70: rel.knowledge.v1.GetPublishedDeckResponse.deck:type_name -> rel.knowledge.v1.DeckVersion
-	17, // 71: rel.knowledge.v1.GetPublishedDeckResponse.cards:type_name -> rel.knowledge.v1.CardVersion
-	32, // 72: rel.knowledge.v1.GetPublishedDeckResponse.stats:type_name -> rel.knowledge.v1.DeckStats
-	26, // 73: rel.knowledge.v1.GetPublishedTrackResponse.track:type_name -> rel.knowledge.v1.TrackVersion
-	31, // 74: rel.knowledge.v1.GetPublishedTrackResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
-	31, // 75: rel.knowledge.v1.ListPublishedDecksResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
-	33, // 76: rel.knowledge.v1.KnowledgeService.ListTags:input_type -> rel.knowledge.v1.ListTagsRequest
-	35, // 77: rel.knowledge.v1.KnowledgeService.CreateTag:input_type -> rel.knowledge.v1.CreateTagRequest
-	37, // 78: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:input_type -> rel.knowledge.v1.CreateAssetUploadRequest
-	39, // 79: rel.knowledge.v1.KnowledgeService.CreateCardDraft:input_type -> rel.knowledge.v1.CreateCardDraftRequest
-	41, // 80: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:input_type -> rel.knowledge.v1.UpdateCardDraftRequest
-	43, // 81: rel.knowledge.v1.KnowledgeService.GetCard:input_type -> rel.knowledge.v1.GetCardRequest
-	45, // 82: rel.knowledge.v1.KnowledgeService.ValidateCard:input_type -> rel.knowledge.v1.ValidateCardRequest
-	47, // 83: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:input_type -> rel.knowledge.v1.CreateDeckDraftRequest
-	49, // 84: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:input_type -> rel.knowledge.v1.UpdateDeckDraftRequest
-	51, // 85: rel.knowledge.v1.KnowledgeService.GetDeck:input_type -> rel.knowledge.v1.GetDeckRequest
-	53, // 86: rel.knowledge.v1.KnowledgeService.ValidateDeck:input_type -> rel.knowledge.v1.ValidateDeckRequest
-	55, // 87: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:input_type -> rel.knowledge.v1.CreateTrackDraftRequest
-	57, // 88: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:input_type -> rel.knowledge.v1.UpdateTrackDraftRequest
-	59, // 89: rel.knowledge.v1.KnowledgeService.GetTrack:input_type -> rel.knowledge.v1.GetTrackRequest
-	61, // 90: rel.knowledge.v1.KnowledgeService.ValidateTrack:input_type -> rel.knowledge.v1.ValidateTrackRequest
-	63, // 91: rel.knowledge.v1.KnowledgeService.AddRelation:input_type -> rel.knowledge.v1.AddRelationRequest
-	65, // 92: rel.knowledge.v1.KnowledgeService.RemoveRelation:input_type -> rel.knowledge.v1.RemoveRelationRequest
-	67, // 93: rel.knowledge.v1.KnowledgeService.Submit:input_type -> rel.knowledge.v1.SubmitRequest
-	69, // 94: rel.knowledge.v1.KnowledgeService.ApplyDecision:input_type -> rel.knowledge.v1.ApplyDecisionRequest
-	71, // 95: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:input_type -> rel.knowledge.v1.GetPublishedDeckRequest
-	73, // 96: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:input_type -> rel.knowledge.v1.GetPublishedTrackRequest
-	75, // 97: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:input_type -> rel.knowledge.v1.ListPublishedDecksRequest
-	34, // 98: rel.knowledge.v1.KnowledgeService.ListTags:output_type -> rel.knowledge.v1.ListTagsResponse
-	36, // 99: rel.knowledge.v1.KnowledgeService.CreateTag:output_type -> rel.knowledge.v1.CreateTagResponse
-	38, // 100: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:output_type -> rel.knowledge.v1.CreateAssetUploadResponse
-	40, // 101: rel.knowledge.v1.KnowledgeService.CreateCardDraft:output_type -> rel.knowledge.v1.CreateCardDraftResponse
-	42, // 102: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:output_type -> rel.knowledge.v1.UpdateCardDraftResponse
-	44, // 103: rel.knowledge.v1.KnowledgeService.GetCard:output_type -> rel.knowledge.v1.GetCardResponse
-	46, // 104: rel.knowledge.v1.KnowledgeService.ValidateCard:output_type -> rel.knowledge.v1.ValidateCardResponse
-	48, // 105: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:output_type -> rel.knowledge.v1.CreateDeckDraftResponse
-	50, // 106: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:output_type -> rel.knowledge.v1.UpdateDeckDraftResponse
-	52, // 107: rel.knowledge.v1.KnowledgeService.GetDeck:output_type -> rel.knowledge.v1.GetDeckResponse
-	54, // 108: rel.knowledge.v1.KnowledgeService.ValidateDeck:output_type -> rel.knowledge.v1.ValidateDeckResponse
-	56, // 109: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:output_type -> rel.knowledge.v1.CreateTrackDraftResponse
-	58, // 110: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:output_type -> rel.knowledge.v1.UpdateTrackDraftResponse
-	60, // 111: rel.knowledge.v1.KnowledgeService.GetTrack:output_type -> rel.knowledge.v1.GetTrackResponse
-	62, // 112: rel.knowledge.v1.KnowledgeService.ValidateTrack:output_type -> rel.knowledge.v1.ValidateTrackResponse
-	64, // 113: rel.knowledge.v1.KnowledgeService.AddRelation:output_type -> rel.knowledge.v1.AddRelationResponse
-	66, // 114: rel.knowledge.v1.KnowledgeService.RemoveRelation:output_type -> rel.knowledge.v1.RemoveRelationResponse
-	68, // 115: rel.knowledge.v1.KnowledgeService.Submit:output_type -> rel.knowledge.v1.SubmitResponse
-	70, // 116: rel.knowledge.v1.KnowledgeService.ApplyDecision:output_type -> rel.knowledge.v1.ApplyDecisionResponse
-	72, // 117: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:output_type -> rel.knowledge.v1.GetPublishedDeckResponse
-	74, // 118: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:output_type -> rel.knowledge.v1.GetPublishedTrackResponse
-	76, // 119: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:output_type -> rel.knowledge.v1.ListPublishedDecksResponse
-	98, // [98:120] is the sub-list for method output_type
-	76, // [76:98] is the sub-list for method input_type
-	76, // [76:76] is the sub-list for extension type_name
-	76, // [76:76] is the sub-list for extension extendee
-	0,  // [0:76] is the sub-list for field type_name
+	1,   // 0: rel.knowledge.v1.MediaItem.type:type_name -> rel.knowledge.v1.MediaType
+	10,  // 1: rel.knowledge.v1.MediaItem.text:type_name -> rel.knowledge.v1.TextContent
+	11,  // 2: rel.knowledge.v1.MediaItem.image:type_name -> rel.knowledge.v1.ImageContent
+	12,  // 3: rel.knowledge.v1.MediaItem.video:type_name -> rel.knowledge.v1.VideoContent
+	13,  // 4: rel.knowledge.v1.MediaItem.audio:type_name -> rel.knowledge.v1.AudioContent
+	14,  // 5: rel.knowledge.v1.MediaItem.interactive:type_name -> rel.knowledge.v1.InteractiveContent
+	15,  // 6: rel.knowledge.v1.MediaItem.diagram:type_name -> rel.knowledge.v1.DiagramContent
+	2,   // 7: rel.knowledge.v1.DiagramContent.syntax:type_name -> rel.knowledge.v1.DiagramSyntax
+	1,   // 8: rel.knowledge.v1.MediaAsset.type:type_name -> rel.knowledge.v1.MediaType
+	0,   // 9: rel.knowledge.v1.CardVersion.status:type_name -> rel.knowledge.v1.VersionStatus
+	9,   // 10: rel.knowledge.v1.CardVersion.media_items:type_name -> rel.knowledge.v1.MediaItem
+	19,  // 11: rel.knowledge.v1.CardVersion.provenance:type_name -> rel.knowledge.v1.Provenance
+	23,  // 12: rel.knowledge.v1.CardVersion.checks:type_name -> rel.knowledge.v1.Check
+	20,  // 13: rel.knowledge.v1.Provenance.citations:type_name -> rel.knowledge.v1.Citation
+	21,  // 14: rel.knowledge.v1.Provenance.generation:type_name -> rel.knowledge.v1.Generation
+	84,  // 15: rel.knowledge.v1.Generation.metadata:type_name -> rel.knowledge.v1.Generation.MetadataEntry
+	0,   // 16: rel.knowledge.v1.DeckVersion.status:type_name -> rel.knowledge.v1.VersionStatus
+	22,  // 17: rel.knowledge.v1.DeckVersion.cards:type_name -> rel.knowledge.v1.CardRef
+	23,  // 18: rel.knowledge.v1.DeckVersion.checks:type_name -> rel.knowledge.v1.Check
+	21,  // 19: rel.knowledge.v1.DeckVersion.generation:type_name -> rel.knowledge.v1.Generation
+	0,   // 20: rel.knowledge.v1.TrackVersion.status:type_name -> rel.knowledge.v1.VersionStatus
+	28,  // 21: rel.knowledge.v1.TrackVersion.steps:type_name -> rel.knowledge.v1.TrackStep
+	3,   // 22: rel.knowledge.v1.TrackStep.kind:type_name -> rel.knowledge.v1.TrackStepKind
+	4,   // 23: rel.knowledge.v1.NodeRef.kind:type_name -> rel.knowledge.v1.NodeKind
+	29,  // 24: rel.knowledge.v1.Relation.from:type_name -> rel.knowledge.v1.NodeRef
+	29,  // 25: rel.knowledge.v1.Relation.to:type_name -> rel.knowledge.v1.NodeRef
+	5,   // 26: rel.knowledge.v1.Relation.type:type_name -> rel.knowledge.v1.RelationType
+	85,  // 27: rel.knowledge.v1.Relation.data:type_name -> rel.knowledge.v1.Relation.DataEntry
+	0,   // 28: rel.knowledge.v1.Relation.status:type_name -> rel.knowledge.v1.VersionStatus
+	6,   // 29: rel.knowledge.v1.VersionRef.kind:type_name -> rel.knowledge.v1.SubjectKind
+	34,  // 30: rel.knowledge.v1.PublishedDeckSummary.stats:type_name -> rel.knowledge.v1.DeckStats
+	8,   // 31: rel.knowledge.v1.ListTagsResponse.tags:type_name -> rel.knowledge.v1.Tag
+	8,   // 32: rel.knowledge.v1.CreateTagRequest.tag:type_name -> rel.knowledge.v1.Tag
+	8,   // 33: rel.knowledge.v1.CreateTagResponse.tag:type_name -> rel.knowledge.v1.Tag
+	1,   // 34: rel.knowledge.v1.CreateAssetUploadRequest.type:type_name -> rel.knowledge.v1.MediaType
+	16,  // 35: rel.knowledge.v1.CreateAssetUploadResponse.asset:type_name -> rel.knowledge.v1.MediaAsset
+	86,  // 36: rel.knowledge.v1.CreateAssetUploadResponse.upload_headers:type_name -> rel.knowledge.v1.CreateAssetUploadResponse.UploadHeadersEntry
+	17,  // 37: rel.knowledge.v1.CreateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
+	18,  // 38: rel.knowledge.v1.CreateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
+	9,   // 39: rel.knowledge.v1.UpdateCardDraftRequest.media_items:type_name -> rel.knowledge.v1.MediaItem
+	19,  // 40: rel.knowledge.v1.UpdateCardDraftRequest.provenance:type_name -> rel.knowledge.v1.Provenance
+	23,  // 41: rel.knowledge.v1.UpdateCardDraftRequest.checks:type_name -> rel.knowledge.v1.Check
+	17,  // 42: rel.knowledge.v1.UpdateCardDraftResponse.card:type_name -> rel.knowledge.v1.Card
+	18,  // 43: rel.knowledge.v1.UpdateCardDraftResponse.version:type_name -> rel.knowledge.v1.CardVersion
+	17,  // 44: rel.knowledge.v1.GetCardResponse.card:type_name -> rel.knowledge.v1.Card
+	18,  // 45: rel.knowledge.v1.GetCardResponse.versions:type_name -> rel.knowledge.v1.CardVersion
+	24,  // 46: rel.knowledge.v1.CreateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
+	25,  // 47: rel.knowledge.v1.CreateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
+	22,  // 48: rel.knowledge.v1.UpdateDeckDraftRequest.cards:type_name -> rel.knowledge.v1.CardRef
+	23,  // 49: rel.knowledge.v1.UpdateDeckDraftRequest.checks:type_name -> rel.knowledge.v1.Check
+	21,  // 50: rel.knowledge.v1.UpdateDeckDraftRequest.generation:type_name -> rel.knowledge.v1.Generation
+	24,  // 51: rel.knowledge.v1.UpdateDeckDraftResponse.deck:type_name -> rel.knowledge.v1.Deck
+	25,  // 52: rel.knowledge.v1.UpdateDeckDraftResponse.version:type_name -> rel.knowledge.v1.DeckVersion
+	24,  // 53: rel.knowledge.v1.GetDeckResponse.deck:type_name -> rel.knowledge.v1.Deck
+	25,  // 54: rel.knowledge.v1.GetDeckResponse.versions:type_name -> rel.knowledge.v1.DeckVersion
+	32,  // 55: rel.knowledge.v1.ValidateDeckResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
+	26,  // 56: rel.knowledge.v1.CreateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
+	27,  // 57: rel.knowledge.v1.CreateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
+	28,  // 58: rel.knowledge.v1.UpdateTrackDraftRequest.steps:type_name -> rel.knowledge.v1.TrackStep
+	26,  // 59: rel.knowledge.v1.UpdateTrackDraftResponse.track:type_name -> rel.knowledge.v1.Track
+	27,  // 60: rel.knowledge.v1.UpdateTrackDraftResponse.version:type_name -> rel.knowledge.v1.TrackVersion
+	26,  // 61: rel.knowledge.v1.GetTrackResponse.track:type_name -> rel.knowledge.v1.Track
+	27,  // 62: rel.knowledge.v1.GetTrackResponse.versions:type_name -> rel.knowledge.v1.TrackVersion
+	29,  // 63: rel.knowledge.v1.AddRelationRequest.from:type_name -> rel.knowledge.v1.NodeRef
+	29,  // 64: rel.knowledge.v1.AddRelationRequest.to:type_name -> rel.knowledge.v1.NodeRef
+	5,   // 65: rel.knowledge.v1.AddRelationRequest.type:type_name -> rel.knowledge.v1.RelationType
+	87,  // 66: rel.knowledge.v1.AddRelationRequest.data:type_name -> rel.knowledge.v1.AddRelationRequest.DataEntry
+	30,  // 67: rel.knowledge.v1.AddRelationResponse.relation:type_name -> rel.knowledge.v1.Relation
+	6,   // 68: rel.knowledge.v1.SubmitRequest.kind:type_name -> rel.knowledge.v1.SubjectKind
+	31,  // 69: rel.knowledge.v1.SubmitResponse.versions:type_name -> rel.knowledge.v1.VersionRef
+	32,  // 70: rel.knowledge.v1.SubmitResponse.closure_gaps:type_name -> rel.knowledge.v1.ClosureGap
+	7,   // 71: rel.knowledge.v1.ApplyDecisionRequest.outcome:type_name -> rel.knowledge.v1.DecisionOutcome
+	31,  // 72: rel.knowledge.v1.ApplyDecisionRequest.versions:type_name -> rel.knowledge.v1.VersionRef
+	25,  // 73: rel.knowledge.v1.GetPublishedDeckResponse.deck:type_name -> rel.knowledge.v1.DeckVersion
+	18,  // 74: rel.knowledge.v1.GetPublishedDeckResponse.cards:type_name -> rel.knowledge.v1.CardVersion
+	34,  // 75: rel.knowledge.v1.GetPublishedDeckResponse.stats:type_name -> rel.knowledge.v1.DeckStats
+	27,  // 76: rel.knowledge.v1.GetPublishedTrackResponse.track:type_name -> rel.knowledge.v1.TrackVersion
+	77,  // 77: rel.knowledge.v1.GetPublishedTrackResponse.steps:type_name -> rel.knowledge.v1.PublishedTrackStep
+	78,  // 78: rel.knowledge.v1.GetPublishedTrackResponse.stats:type_name -> rel.knowledge.v1.TrackStats
+	33,  // 79: rel.knowledge.v1.PublishedTrackStep.deck:type_name -> rel.knowledge.v1.PublishedDeckSummary
+	79,  // 80: rel.knowledge.v1.PublishedTrackStep.track:type_name -> rel.knowledge.v1.PublishedTrackSummary
+	27,  // 81: rel.knowledge.v1.PublishedTrackSummary.track:type_name -> rel.knowledge.v1.TrackVersion
+	78,  // 82: rel.knowledge.v1.PublishedTrackSummary.stats:type_name -> rel.knowledge.v1.TrackStats
+	79,  // 83: rel.knowledge.v1.ListPublishedTracksResponse.tracks:type_name -> rel.knowledge.v1.PublishedTrackSummary
+	33,  // 84: rel.knowledge.v1.ListPublishedDecksResponse.decks:type_name -> rel.knowledge.v1.PublishedDeckSummary
+	35,  // 85: rel.knowledge.v1.KnowledgeService.ListTags:input_type -> rel.knowledge.v1.ListTagsRequest
+	37,  // 86: rel.knowledge.v1.KnowledgeService.CreateTag:input_type -> rel.knowledge.v1.CreateTagRequest
+	39,  // 87: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:input_type -> rel.knowledge.v1.CreateAssetUploadRequest
+	41,  // 88: rel.knowledge.v1.KnowledgeService.CreateCardDraft:input_type -> rel.knowledge.v1.CreateCardDraftRequest
+	43,  // 89: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:input_type -> rel.knowledge.v1.UpdateCardDraftRequest
+	45,  // 90: rel.knowledge.v1.KnowledgeService.GetCard:input_type -> rel.knowledge.v1.GetCardRequest
+	47,  // 91: rel.knowledge.v1.KnowledgeService.ValidateCard:input_type -> rel.knowledge.v1.ValidateCardRequest
+	49,  // 92: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:input_type -> rel.knowledge.v1.CreateDeckDraftRequest
+	51,  // 93: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:input_type -> rel.knowledge.v1.UpdateDeckDraftRequest
+	53,  // 94: rel.knowledge.v1.KnowledgeService.GetDeck:input_type -> rel.knowledge.v1.GetDeckRequest
+	55,  // 95: rel.knowledge.v1.KnowledgeService.ValidateDeck:input_type -> rel.knowledge.v1.ValidateDeckRequest
+	57,  // 96: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:input_type -> rel.knowledge.v1.CreateTrackDraftRequest
+	59,  // 97: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:input_type -> rel.knowledge.v1.UpdateTrackDraftRequest
+	61,  // 98: rel.knowledge.v1.KnowledgeService.GetTrack:input_type -> rel.knowledge.v1.GetTrackRequest
+	63,  // 99: rel.knowledge.v1.KnowledgeService.ValidateTrack:input_type -> rel.knowledge.v1.ValidateTrackRequest
+	65,  // 100: rel.knowledge.v1.KnowledgeService.AddRelation:input_type -> rel.knowledge.v1.AddRelationRequest
+	67,  // 101: rel.knowledge.v1.KnowledgeService.RemoveRelation:input_type -> rel.knowledge.v1.RemoveRelationRequest
+	69,  // 102: rel.knowledge.v1.KnowledgeService.Submit:input_type -> rel.knowledge.v1.SubmitRequest
+	71,  // 103: rel.knowledge.v1.KnowledgeService.ApplyDecision:input_type -> rel.knowledge.v1.ApplyDecisionRequest
+	73,  // 104: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:input_type -> rel.knowledge.v1.GetPublishedDeckRequest
+	75,  // 105: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:input_type -> rel.knowledge.v1.GetPublishedTrackRequest
+	82,  // 106: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:input_type -> rel.knowledge.v1.ListPublishedDecksRequest
+	80,  // 107: rel.knowledge.v1.KnowledgeService.ListPublishedTracks:input_type -> rel.knowledge.v1.ListPublishedTracksRequest
+	36,  // 108: rel.knowledge.v1.KnowledgeService.ListTags:output_type -> rel.knowledge.v1.ListTagsResponse
+	38,  // 109: rel.knowledge.v1.KnowledgeService.CreateTag:output_type -> rel.knowledge.v1.CreateTagResponse
+	40,  // 110: rel.knowledge.v1.KnowledgeService.CreateAssetUpload:output_type -> rel.knowledge.v1.CreateAssetUploadResponse
+	42,  // 111: rel.knowledge.v1.KnowledgeService.CreateCardDraft:output_type -> rel.knowledge.v1.CreateCardDraftResponse
+	44,  // 112: rel.knowledge.v1.KnowledgeService.UpdateCardDraft:output_type -> rel.knowledge.v1.UpdateCardDraftResponse
+	46,  // 113: rel.knowledge.v1.KnowledgeService.GetCard:output_type -> rel.knowledge.v1.GetCardResponse
+	48,  // 114: rel.knowledge.v1.KnowledgeService.ValidateCard:output_type -> rel.knowledge.v1.ValidateCardResponse
+	50,  // 115: rel.knowledge.v1.KnowledgeService.CreateDeckDraft:output_type -> rel.knowledge.v1.CreateDeckDraftResponse
+	52,  // 116: rel.knowledge.v1.KnowledgeService.UpdateDeckDraft:output_type -> rel.knowledge.v1.UpdateDeckDraftResponse
+	54,  // 117: rel.knowledge.v1.KnowledgeService.GetDeck:output_type -> rel.knowledge.v1.GetDeckResponse
+	56,  // 118: rel.knowledge.v1.KnowledgeService.ValidateDeck:output_type -> rel.knowledge.v1.ValidateDeckResponse
+	58,  // 119: rel.knowledge.v1.KnowledgeService.CreateTrackDraft:output_type -> rel.knowledge.v1.CreateTrackDraftResponse
+	60,  // 120: rel.knowledge.v1.KnowledgeService.UpdateTrackDraft:output_type -> rel.knowledge.v1.UpdateTrackDraftResponse
+	62,  // 121: rel.knowledge.v1.KnowledgeService.GetTrack:output_type -> rel.knowledge.v1.GetTrackResponse
+	64,  // 122: rel.knowledge.v1.KnowledgeService.ValidateTrack:output_type -> rel.knowledge.v1.ValidateTrackResponse
+	66,  // 123: rel.knowledge.v1.KnowledgeService.AddRelation:output_type -> rel.knowledge.v1.AddRelationResponse
+	68,  // 124: rel.knowledge.v1.KnowledgeService.RemoveRelation:output_type -> rel.knowledge.v1.RemoveRelationResponse
+	70,  // 125: rel.knowledge.v1.KnowledgeService.Submit:output_type -> rel.knowledge.v1.SubmitResponse
+	72,  // 126: rel.knowledge.v1.KnowledgeService.ApplyDecision:output_type -> rel.knowledge.v1.ApplyDecisionResponse
+	74,  // 127: rel.knowledge.v1.KnowledgeService.GetPublishedDeck:output_type -> rel.knowledge.v1.GetPublishedDeckResponse
+	76,  // 128: rel.knowledge.v1.KnowledgeService.GetPublishedTrack:output_type -> rel.knowledge.v1.GetPublishedTrackResponse
+	83,  // 129: rel.knowledge.v1.KnowledgeService.ListPublishedDecks:output_type -> rel.knowledge.v1.ListPublishedDecksResponse
+	81,  // 130: rel.knowledge.v1.KnowledgeService.ListPublishedTracks:output_type -> rel.knowledge.v1.ListPublishedTracksResponse
+	108, // [108:131] is the sub-list for method output_type
+	85,  // [85:108] is the sub-list for method input_type
+	85,  // [85:85] is the sub-list for extension type_name
+	85,  // [85:85] is the sub-list for extension extendee
+	0,   // [0:85] is the sub-list for field type_name
 }
 
 func init() { file_rel_knowledge_v1_knowledge_proto_init() }
@@ -5216,13 +5640,17 @@ func file_rel_knowledge_v1_knowledge_proto_init() {
 		(*MediaItem_Interactive)(nil),
 		(*MediaItem_Diagram)(nil),
 	}
+	file_rel_knowledge_v1_knowledge_proto_msgTypes[69].OneofWrappers = []any{
+		(*PublishedTrackStep_Deck)(nil),
+		(*PublishedTrackStep_Track)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rel_knowledge_v1_knowledge_proto_rawDesc), len(file_rel_knowledge_v1_knowledge_proto_rawDesc)),
-			NumEnums:      7,
-			NumMessages:   74,
+			NumEnums:      8,
+			NumMessages:   80,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -6,7 +6,7 @@
 
 ## Vision
 
-Build a learning medium in the gap between long-form and reels: **short, human-verified cards**, **connected into a graph** so they add up to real depth. A card takes 1–2 minutes and carries one idea. Cards are grouped into **decks** of about 10–15 minutes: the smallest thing that stands on its own and gives the satisfaction of finishing something meaningful, without being so heavy that people quit. **Tracks** of decks take a learner from not knowing to understanding, one sitting at a time.
+Build a learning medium in the gap between long-form and reels: **short, human-verified cards**, **connected into a graph** so they add up to real depth. A card takes 1–2 minutes and carries one idea. Cards are grouped into **decks** of about 10–15 minutes: the smallest thing that stands on its own and gives the satisfaction of finishing something meaningful, without being so heavy that people quit. **Tracks** of decks take a learner from not knowing to understanding, one sitting at a time. Depth is never cut to fit a deck: a subject that needs more becomes a track of parts.
 
 The product is not a format or an app. It is a **growing library of verified, connected knowledge**, with incentives designed so that learning, not attention, is what gets rewarded. No single medium is the core: a card uses whatever mix of text, visuals, audio, video or interaction best conveys its idea. Web, email, audio, courses and creator tools are all just ways of presenting the same graph.
 
@@ -30,7 +30,8 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 | **Media asset** | A heavy media file (image, audio, video, interactive) stored once and referenced by media items. | Never changes; replacing a file creates a new asset. Reused across card versions. The text equivalent lives on the media item, not the asset. |
 | **Tag** | A label from a **fixed, consistent, reviewed list** (e.g. `consistency-models`). Cards and decks can each carry many tags. | Powers tag pages, RSS per tag and filtering. New tags are added only through review. |
 | **Deck** | An **ordered** sequence of cards that takes about **10–15 minutes** (roughly 5–10 cards) and is finished in one sitting. | **The smallest unit that stands on its own**: meaningful enough to feel worth it, light enough to finish. Curated by a human. Different decks can explain the same subject (share tags) in different ways. Inherits its cards' tags as suggestions; the author makes the final choice. **Versioned.** |
-| **Track** | A saved, named sequence of decks, where each step follows a `requires` relation between the two decks (e.g. "Distributed systems: Replication → Consensus → Raft in production"). | Spread over several sittings. Has per-learner progress. |
+| **Track** | A saved, named, ordered sequence of **steps**, each a deck or another track. Tracks nest, so one concept covers multi-part subjects and long paths (e.g. "Distributed systems: Intro → Replication (3 parts) → Consensus (2 parts)"). | Spread over several sittings. Its order must respect `requires`: a deck never comes before a deck it requires. Progress is per deck; a track's progress is computed from its decks. |
+| **Series** | A track whose steps are decks on one subject, read as Part 1, Part 2, … | Not a separate concept: what a subject too big for one deck becomes. |
 | **Card reuse** | One card included in many decks, and so in many tracks. | An **authoring** idea: write once, use everywhere. No effect on learner progress. |
 | **Version** | An immutable snapshot of a card or a deck. Edits create a new version. | Decks are finished in one sitting, so outdated deck versions mid-progress are not handled for now. |
 | **Draft** | A version still being worked on: the card, deck or track in progress. May be incomplete. | Only the author edits it. Becomes **in review** on submit, **published** when approved, or goes back to draft when rejected. |
@@ -68,7 +69,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 
 - **Order respects** `requires`**.** Within a deck, a card never comes before a card it requires.
 - **A new version keeps the same idea.** Wording, examples and media can change between versions; if the idea itself changes, it is a new card. This is why relations attach to cards, not versions.
-- **Tracks follow relations.** For each step from deck A to deck B, there is a relation "B requires A".
+- **Tracks respect relations.** Flattened to its decks, a track never puts a deck before one it requires. Beyond that the order is the author's, checked in review. A track never contains itself, directly or through other tracks, and never reaches the same deck twice.
 - **Everything is reviewed before publishing.** Cards, decks and tracks are versioned and reviewed. Relations are reviewed as part of the submission that adds them.
 - **Progress is per deck, per learner.** Card reuse does not carry progress between decks.
 - **Completion ≠ recall.** Moving forward completes a card (drives progress bars); only a passed check counts as recall (drives outcomes and pay). Keeps progress free of quizzes while outcomes stay measurable.

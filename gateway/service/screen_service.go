@@ -18,13 +18,18 @@ import (
 )
 
 // Screen names. App routes map one-to-one to them: / → home,
-// /decks/[deckId] → deck, /decks/[deckId]/finish → deck_finish.
+// /tracks/[trackId] → track, /decks/[deckId] → deck,
+// /decks/[deckId]/finish → deck_finish.
 const (
 	ScreenHome       = "home"
+	ScreenTrack      = "track"
 	ScreenDeck       = "deck"
 	ScreenDeckFinish = "deck_finish"
 
 	ParamDeckID = "deck_id"
+	// ParamTrackID is the track a deck is read as part of: it decides where
+	// "close" goes and what "Next" is on the finish screen.
+	ParamTrackID = "track_id"
 )
 
 // CoverTones is how many generated cover tones the apps' palette has. Apps
@@ -35,9 +40,10 @@ const CoverTones = 8
 // generated KnowledgeServiceClient satisfies it, so the gateway talks to
 // Knowledge only through its public contract.
 type BaseKnowledgeReader interface {
-	ListTags(ctx context.Context, in *kpb.ListTagsRequest, opts ...grpc.CallOption) (*kpb.ListTagsResponse, error)
 	ListPublishedDecks(ctx context.Context, in *kpb.ListPublishedDecksRequest, opts ...grpc.CallOption) (*kpb.ListPublishedDecksResponse, error)
 	GetPublishedDeck(ctx context.Context, in *kpb.GetPublishedDeckRequest, opts ...grpc.CallOption) (*kpb.GetPublishedDeckResponse, error)
+	ListPublishedTracks(ctx context.Context, in *kpb.ListPublishedTracksRequest, opts ...grpc.CallOption) (*kpb.ListPublishedTracksResponse, error)
+	GetPublishedTrack(ctx context.Context, in *kpb.GetPublishedTrackRequest, opts ...grpc.CallOption) (*kpb.GetPublishedTrackResponse, error)
 }
 
 // BaseScreenService builds a screen by name. Errors are *connect.Error.
@@ -61,10 +67,12 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 	switch name {
 	case ScreenHome:
 		screen, err = s.home(ctx)
+	case ScreenTrack:
+		screen, err = s.track(ctx, params[ParamTrackID])
 	case ScreenDeck:
-		screen, err = s.deck(ctx, params[ParamDeckID])
+		screen, err = s.deck(ctx, params[ParamDeckID], params[ParamTrackID])
 	case ScreenDeckFinish:
-		screen, err = s.deckFinish(ctx, params[ParamDeckID])
+		screen, err = s.deckFinish(ctx, params[ParamDeckID], params[ParamTrackID])
 	default:
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("unknown screen %q", name))
 	}
@@ -75,54 +83,86 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 	return screen, nil
 }
 
-// home: a header, then one shelf per tag in tag-list order holding the decks
-// that carry it, then a shelf of untagged decks. A deck with several tags is
-// on several shelves.
+// home: a header, then one shelf per top-level track (a track no other track
+// contains) with its steps in order, then a shelf of decks that are in no
+// track. A nested track shows as one tile.
 func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
-	tags, err := s.knowledge.ListTags(ctx, &kpb.ListTagsRequest{})
+	cat, err := s.catalogue(ctx)
 	if err != nil {
-		return nil, fromKnowledge(err)
+		return nil, err
 	}
-	decks, err := s.knowledge.ListPublishedDecks(ctx, &kpb.ListPublishedDecksRequest{})
-	if err != nil {
-		return nil, fromKnowledge(err)
-	}
-
 	screen := &pb.Screen{Name: ScreenHome, Title: "REL", Widgets: []*pb.Widget{
 		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{Title: "REL", Subtitle: "Read, evaluate, learn"}}},
 	}}
-	if len(decks.GetDecks()) == 0 {
+	for _, t := range cat.topLevel() {
+		var items []*pb.ShelfItem
+		for i, step := range t.GetTrack().GetSteps() {
+			if item := cat.shelfItem(step, i+1, t.GetTrack().GetTrackId()); item != nil {
+				items = append(items, item)
+			}
+		}
+		if len(items) > 0 {
+			screen.Widgets = append(screen.Widgets, shelf("track:"+t.GetTrack().GetTrackId(), t.GetTrack().GetTitle(), items))
+		}
+	}
+	inTrack := cat.decksInAnyTrack()
+	var loose []*pb.ShelfItem
+	for _, d := range cat.deckList {
+		if !inTrack[d.GetDeckId()] {
+			loose = append(loose, &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: deckThumbnail(d, 0, "")}})
+		}
+	}
+	if len(loose) > 0 {
+		screen.Widgets = append(screen.Widgets, shelf("more", "More decks", loose))
+	}
+	if len(screen.Widgets) == 1 {
 		screen.Widgets = append(screen.Widgets, &pb.Widget{Id: "empty", Kind: &pb.Widget_EmptyState{EmptyState: &pb.EmptyStateWidget{
 			Message: "No decks yet. Check back soon.",
 		}}})
-		return screen, nil
-	}
-
-	byTag := map[string][]*pb.DeckThumbnail{}
-	var untagged []*pb.DeckThumbnail
-	for _, d := range decks.GetDecks() {
-		thumb := thumbnail(d)
-		if len(d.GetTags()) == 0 {
-			untagged = append(untagged, thumb)
-		}
-		for _, t := range d.GetTags() {
-			byTag[t] = append(byTag[t], thumb)
-		}
-	}
-	for _, t := range tags.GetTags() {
-		if thumbs := byTag[t.GetSlug()]; len(thumbs) > 0 {
-			screen.Widgets = append(screen.Widgets, shelf("shelf:"+t.GetSlug(), t.GetName(), thumbs))
-		}
-	}
-	if len(untagged) > 0 {
-		screen.Widgets = append(screen.Widgets, shelf("shelf:untagged", "More decks", untagged))
 	}
 	return screen, nil
 }
 
-// deck: the deck reader. A deck that is not published (or no longer exists)
-// gets an empty state, so the app needs no special case.
-func (s *ScreenService) deck(ctx context.Context, deckID string) (*pb.Screen, error) {
+// track: a track's steps as a numbered list, like the episodes of a series.
+func (s *ScreenService) track(ctx context.Context, trackID string) (*pb.Screen, error) {
+	if trackID == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("screen %s needs param %s", ScreenTrack, ParamTrackID))
+	}
+	res, err := s.knowledge.GetPublishedTrack(ctx, &kpb.GetPublishedTrackRequest{TrackId: trackID})
+	if status.Code(err) == codes.NotFound {
+		return unavailable(ScreenTrack, "This track isn't available."), nil
+	}
+	if err != nil {
+		return nil, fromKnowledge(err)
+	}
+	var steps []*pb.Step
+	for i, st := range res.GetSteps() {
+		n := int32(i + 1)
+		switch item := st.GetItem().(type) {
+		case *kpb.PublishedTrackStep_Deck:
+			d := item.Deck
+			steps = append(steps, &pb.Step{Number: n, Title: d.GetTitle(), Facts: deckFacts(d),
+				Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: d.GetDeckId(), ParamTrackID: trackID})})
+		case *kpb.PublishedTrackStep_Track:
+			t := item.Track
+			steps = append(steps, &pb.Step{Number: n, Title: t.GetTrack().GetTitle(), Facts: trackFacts(t), IsTrack: true,
+				Action: openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()})})
+		}
+	}
+	title := res.GetTrack().GetTitle()
+	return &pb.Screen{Name: ScreenTrack, Title: title, Widgets: []*pb.Widget{
+		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{
+			Title: title, Subtitle: plural(len(steps), "part") + " · " + minutes(res.GetStats().GetEstimatedMinutes()),
+			Back: openScreen(ScreenHome, nil),
+		}}},
+		{Id: "steps", Kind: &pb.Widget_StepList{StepList: &pb.StepListWidget{Steps: steps}}},
+	}}, nil
+}
+
+// deck: the deck reader. Read as part of a track, "close" returns to the
+// track and "finish" carries it on. A deck that is not published gets an
+// empty state, so the app needs no special case.
+func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.Screen, error) {
 	res, screen, err := s.publishedDeck(ctx, ScreenDeck, deckID)
 	if res == nil {
 		return screen, err
@@ -137,6 +177,10 @@ func (s *ScreenService) deck(ctx context.Context, deckID string) (*pb.Screen, er
 			Citations:  c.GetProvenance().GetCitations(),
 		}
 	}
+	closeTo := openScreen(ScreenHome, nil)
+	if trackID != "" {
+		closeTo = openScreen(ScreenTrack, map[string]string{ParamTrackID: trackID})
+	}
 	return &pb.Screen{Name: ScreenDeck, Title: d.GetTitle(), Widgets: []*pb.Widget{
 		{Id: "reader", Kind: &pb.Widget_DeckReader{DeckReader: &pb.DeckReaderWidget{
 			DeckId:           d.GetDeckId(),
@@ -145,15 +189,15 @@ func (s *ScreenService) deck(ctx context.Context, deckID string) (*pb.Screen, er
 			Cards:            cards,
 			AssetUrls:        map[string]string{}, // media URLs: next step (presigned downloads)
 			EstimatedMinutes: res.GetStats().GetEstimatedMinutes(),
-			Finish:           openScreen(ScreenDeckFinish, map[string]string{ParamDeckID: d.GetDeckId()}),
-			Close:            openScreen(ScreenHome, nil),
+			Finish:           openScreen(ScreenDeckFinish, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
+			Close:            closeTo,
 		}}},
 	}}, nil
 }
 
-// deck_finish: what the reader sees after the last card. The finish widget
-// carries the title; a header would repeat it.
-func (s *ScreenService) deckFinish(ctx context.Context, deckID string) (*pb.Screen, error) {
+// deck_finish: what the reader sees after the last card. Read as part of a
+// track, it offers the next deck in the track (nested tracks flattened).
+func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string) (*pb.Screen, error) {
 	res, screen, err := s.publishedDeck(ctx, ScreenDeckFinish, deckID)
 	if res == nil {
 		return screen, err
@@ -170,17 +214,38 @@ func (s *ScreenService) deckFinish(ctx context.Context, deckID string) (*pb.Scre
 	for _, c := range d.GetChecks() {
 		checks = append(checks, &pb.FinishCheck{Id: "deck:" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
 	}
-	again := openScreen(ScreenDeck, map[string]string{ParamDeckID: d.GetDeckId()})
+
+	message := plural(int(res.GetStats().GetCardCount()), "card") + " · " + minutes(res.GetStats().GetEstimatedMinutes())
+	again := openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID))
+	actions := []*pb.Button{{Label: "Back to home", Action: openScreen(ScreenHome, nil)}, {Label: "Read again", Action: again}}
+
+	if trackID != "" {
+		cat, err := s.catalogue(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if t, ok := cat.tracks[trackID]; ok {
+			backToTrack := &pb.Button{Label: "Back to " + t.GetTrack().GetTitle(), Action: openScreen(ScreenTrack, map[string]string{ParamTrackID: trackID})}
+			if next := cat.nextDeck(trackID, d.GetDeckId()); next != nil {
+				actions = []*pb.Button{
+					{Label: "Next: " + next.GetTitle(), Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: next.GetDeckId(), ParamTrackID: trackID})},
+					backToTrack,
+					{Label: "Read again", Action: again},
+				}
+			} else {
+				message += ". That was the last part of " + t.GetTrack().GetTitle() + "."
+				actions = []*pb.Button{backToTrack, {Label: "Back to home", Action: openScreen(ScreenHome, nil)}}
+			}
+		}
+	}
+
 	return &pb.Screen{Name: ScreenDeckFinish, Title: d.GetTitle(), Widgets: []*pb.Widget{
 		{Id: "finish", Kind: &pb.Widget_Finish{Finish: &pb.FinishWidget{
 			DeckId:  d.GetDeckId(),
 			Title:   "You finished " + d.GetTitle(),
-			Message: plural(int(res.GetStats().GetCardCount()), "card") + " · " + minutes(res.GetStats().GetEstimatedMinutes()),
+			Message: message,
 			Checks:  checks,
-			Actions: []*pb.Button{
-				{Label: "Back to home", Action: openScreen(ScreenHome, nil)},
-				{Label: "Read again", Action: again},
-			},
+			Actions: actions,
 		}}},
 	}}, nil
 }
@@ -194,12 +259,7 @@ func (s *ScreenService) publishedDeck(ctx context.Context, name, deckID string) 
 	}
 	res, err := s.knowledge.GetPublishedDeck(ctx, &kpb.GetPublishedDeckRequest{DeckId: deckID})
 	if status.Code(err) == codes.NotFound {
-		return nil, &pb.Screen{Name: name, Title: "Deck not found", Widgets: []*pb.Widget{
-			{Id: "empty", Kind: &pb.Widget_EmptyState{EmptyState: &pb.EmptyStateWidget{
-				Message: "This deck isn't available.",
-				Action:  &pb.Button{Label: "Back to home", Action: openScreen(ScreenHome, nil)},
-			}}},
-		}}, nil
+		return nil, unavailable(name, "This deck isn't available."), nil
 	}
 	if err != nil {
 		return nil, nil, fromKnowledge(err)
@@ -207,33 +267,185 @@ func (s *ScreenService) publishedDeck(ctx context.Context, name, deckID string) 
 	return res, nil, nil
 }
 
-func thumbnail(d *kpb.PublishedDeckSummary) *pb.DeckThumbnail {
+func unavailable(name, message string) *pb.Screen {
+	return &pb.Screen{Name: name, Title: "Not found", Widgets: []*pb.Widget{
+		{Id: "empty", Kind: &pb.Widget_EmptyState{EmptyState: &pb.EmptyStateWidget{
+			Message: message,
+			Action:  &pb.Button{Label: "Back to home", Action: openScreen(ScreenHome, nil)},
+		}}},
+	}}
+}
+
+// catalogue is every published track and deck, loaded in two calls.
+type catalogue struct {
+	trackList []*kpb.PublishedTrackSummary
+	tracks    map[string]*kpb.PublishedTrackSummary
+	deckList  []*kpb.PublishedDeckSummary
+	decks     map[string]*kpb.PublishedDeckSummary
+}
+
+func (s *ScreenService) catalogue(ctx context.Context) (*catalogue, error) {
+	tracks, err := s.knowledge.ListPublishedTracks(ctx, &kpb.ListPublishedTracksRequest{})
+	if err != nil {
+		return nil, fromKnowledge(err)
+	}
+	decks, err := s.knowledge.ListPublishedDecks(ctx, &kpb.ListPublishedDecksRequest{})
+	if err != nil {
+		return nil, fromKnowledge(err)
+	}
+	c := &catalogue{trackList: tracks.GetTracks(), tracks: map[string]*kpb.PublishedTrackSummary{},
+		deckList: decks.GetDecks(), decks: map[string]*kpb.PublishedDeckSummary{}}
+	for _, t := range c.trackList {
+		c.tracks[t.GetTrack().GetTrackId()] = t
+	}
+	for _, d := range c.deckList {
+		c.decks[d.GetDeckId()] = d
+	}
+	return c, nil
+}
+
+// topLevel is every track no other published track contains, in publishing
+// order.
+func (c *catalogue) topLevel() []*kpb.PublishedTrackSummary {
+	nested := map[string]bool{}
+	for _, t := range c.trackList {
+		for _, st := range t.GetTrack().GetSteps() {
+			if st.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_TRACK {
+				nested[st.GetId()] = true
+			}
+		}
+	}
+	var out []*kpb.PublishedTrackSummary
+	for _, t := range c.trackList {
+		if !nested[t.GetTrack().GetTrackId()] {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// flatten returns a track's decks in reading order, nested tracks expanded.
+// Knowledge already refuses cycles; seen guards against one anyway.
+func (c *catalogue) flatten(trackID string, seen map[string]bool) []string {
+	if seen[trackID] {
+		return nil
+	}
+	seen[trackID] = true
+	var out []string
+	for _, st := range c.tracks[trackID].GetTrack().GetSteps() {
+		if st.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_TRACK {
+			out = append(out, c.flatten(st.GetId(), seen)...)
+		} else {
+			out = append(out, st.GetId())
+		}
+	}
+	return out
+}
+
+func (c *catalogue) decksInAnyTrack() map[string]bool {
+	in := map[string]bool{}
+	for _, t := range c.trackList {
+		for _, st := range t.GetTrack().GetSteps() {
+			if st.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_DECK {
+				in[st.GetId()] = true
+			}
+		}
+	}
+	return in
+}
+
+// nextDeck is the published deck after deckID in the track's reading order,
+// or nil when deckID is the last (or not in the track).
+func (c *catalogue) nextDeck(trackID, deckID string) *kpb.PublishedDeckSummary {
+	decks := c.flatten(trackID, map[string]bool{})
+	for i, id := range decks {
+		if id != deckID {
+			continue
+		}
+		for _, next := range decks[i+1:] {
+			if d, ok := c.decks[next]; ok {
+				return d
+			}
+		}
+		return nil
+	}
+	return nil
+}
+
+// shelfItem is one step of a track on a home shelf: a deck read as part of
+// the track, or a nested track as one tile.
+func (c *catalogue) shelfItem(step *kpb.TrackStep, part int, trackID string) *pb.ShelfItem {
+	if step.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_TRACK {
+		t, ok := c.tracks[step.GetId()]
+		if !ok {
+			return nil
+		}
+		return &pb.ShelfItem{Kind: &pb.ShelfItem_Track{Track: &pb.TrackThumbnail{
+			TrackId: t.GetTrack().GetTrackId(),
+			Title:   t.GetTrack().GetTitle(),
+			Cover:   &pb.Cover{Tone: tone(t.GetTrack().GetTrackId())},
+			Facts:   append([]string{fmt.Sprintf("Part %d", part)}, trackFacts(t)...),
+			Action:  openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()}),
+		}}}
+	}
+	d, ok := c.decks[step.GetId()]
+	if !ok {
+		return nil
+	}
+	return &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: deckThumbnail(d, part, trackID)}}
+}
+
+// deckThumbnail draws a deck; part > 0 numbers it within trackID.
+func deckThumbnail(d *kpb.PublishedDeckSummary, part int, trackID string) *pb.DeckThumbnail {
+	facts := deckFacts(d)
+	if part > 0 {
+		facts = append([]string{fmt.Sprintf("Part %d", part)}, facts...)
+	}
 	return &pb.DeckThumbnail{
 		DeckId: d.GetDeckId(),
 		Title:  d.GetTitle(),
 		Cover:  &pb.Cover{Tone: coverTone(d)},
-		Facts:  []string{plural(int(d.GetStats().GetCardCount()), "card"), minutes(d.GetStats().GetEstimatedMinutes())},
+		Facts:  facts,
 		Tags:   d.GetTags(),
-		Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: d.GetDeckId()}),
+		Action: openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
 	}
 }
 
-func shelf(id, title string, decks []*pb.DeckThumbnail) *pb.Widget {
-	return &pb.Widget{Id: id, Kind: &pb.Widget_Shelf{Shelf: &pb.ShelfWidget{Title: title, Decks: decks}}}
+func deckFacts(d *kpb.PublishedDeckSummary) []string {
+	return []string{plural(int(d.GetStats().GetCardCount()), "card"), minutes(d.GetStats().GetEstimatedMinutes())}
+}
+
+func trackFacts(t *kpb.PublishedTrackSummary) []string {
+	return []string{plural(int(t.GetStats().GetDeckCount()), "deck"), minutes(t.GetStats().GetEstimatedMinutes())}
+}
+
+func shelf(id, title string, items []*pb.ShelfItem) *pb.Widget {
+	return &pb.Widget{Id: id, Kind: &pb.Widget_Shelf{Shelf: &pb.ShelfWidget{Title: title, Items: items}}}
 }
 
 func openScreen(name string, params map[string]string) *pb.Action {
 	return &pb.Action{Kind: &pb.Action_OpenScreen{OpenScreen: &pb.OpenScreen{Name: name, Params: params}}}
 }
 
+// withTrack adds the track context to params when there is one.
+func withTrack(params map[string]string, trackID string) map[string]string {
+	if trackID != "" {
+		params[ParamTrackID] = trackID
+	}
+	return params
+}
+
 // coverTone colours a generated cover by the deck's first tag (decks on one
 // subject look related), or by the deck id when it has no tags. Stable, so a
 // cover never changes colour between visits.
 func coverTone(d *kpb.PublishedDeckSummary) int32 {
-	key := d.GetDeckId()
 	if len(d.GetTags()) > 0 {
-		key = d.GetTags()[0]
+		return tone(d.GetTags()[0])
 	}
+	return tone(d.GetDeckId())
+}
+
+func tone(key string) int32 {
 	h := fnv.New32a()
 	h.Write([]byte(key))
 	return int32(h.Sum32() % CoverTones)
@@ -254,8 +466,9 @@ func minutes(n int32) string {
 // A widget newer than the client's catalogue is left out.
 func widgetCatalogue(w *pb.Widget) int {
 	switch w.GetKind().(type) {
-	case *pb.Widget_Header, *pb.Widget_Shelf, *pb.Widget_Text, *pb.Widget_DeckReader, *pb.Widget_Finish, *pb.Widget_EmptyState:
-		return 1
+	case *pb.Widget_Header, *pb.Widget_Shelf, *pb.Widget_Text, *pb.Widget_DeckReader, *pb.Widget_Finish,
+		*pb.Widget_EmptyState, *pb.Widget_StepList:
+		return 1 // step lists arrived before any app shipped
 	default:
 		return CurrentCatalogue
 	}

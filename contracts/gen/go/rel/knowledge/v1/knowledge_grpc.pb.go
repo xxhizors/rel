@@ -19,28 +19,29 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	KnowledgeService_ListTags_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/ListTags"
-	KnowledgeService_CreateTag_FullMethodName          = "/rel.knowledge.v1.KnowledgeService/CreateTag"
-	KnowledgeService_CreateAssetUpload_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/CreateAssetUpload"
-	KnowledgeService_CreateCardDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/CreateCardDraft"
-	KnowledgeService_UpdateCardDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/UpdateCardDraft"
-	KnowledgeService_GetCard_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetCard"
-	KnowledgeService_ValidateCard_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateCard"
-	KnowledgeService_CreateDeckDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/CreateDeckDraft"
-	KnowledgeService_UpdateDeckDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/UpdateDeckDraft"
-	KnowledgeService_GetDeck_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetDeck"
-	KnowledgeService_ValidateDeck_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateDeck"
-	KnowledgeService_CreateTrackDraft_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/CreateTrackDraft"
-	KnowledgeService_UpdateTrackDraft_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/UpdateTrackDraft"
-	KnowledgeService_GetTrack_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/GetTrack"
-	KnowledgeService_ValidateTrack_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/ValidateTrack"
-	KnowledgeService_AddRelation_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/AddRelation"
-	KnowledgeService_RemoveRelation_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/RemoveRelation"
-	KnowledgeService_Submit_FullMethodName             = "/rel.knowledge.v1.KnowledgeService/Submit"
-	KnowledgeService_ApplyDecision_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/ApplyDecision"
-	KnowledgeService_GetPublishedDeck_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/GetPublishedDeck"
-	KnowledgeService_GetPublishedTrack_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/GetPublishedTrack"
-	KnowledgeService_ListPublishedDecks_FullMethodName = "/rel.knowledge.v1.KnowledgeService/ListPublishedDecks"
+	KnowledgeService_ListTags_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/ListTags"
+	KnowledgeService_CreateTag_FullMethodName           = "/rel.knowledge.v1.KnowledgeService/CreateTag"
+	KnowledgeService_CreateAssetUpload_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/CreateAssetUpload"
+	KnowledgeService_CreateCardDraft_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/CreateCardDraft"
+	KnowledgeService_UpdateCardDraft_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/UpdateCardDraft"
+	KnowledgeService_GetCard_FullMethodName             = "/rel.knowledge.v1.KnowledgeService/GetCard"
+	KnowledgeService_ValidateCard_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/ValidateCard"
+	KnowledgeService_CreateDeckDraft_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/CreateDeckDraft"
+	KnowledgeService_UpdateDeckDraft_FullMethodName     = "/rel.knowledge.v1.KnowledgeService/UpdateDeckDraft"
+	KnowledgeService_GetDeck_FullMethodName             = "/rel.knowledge.v1.KnowledgeService/GetDeck"
+	KnowledgeService_ValidateDeck_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/ValidateDeck"
+	KnowledgeService_CreateTrackDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/CreateTrackDraft"
+	KnowledgeService_UpdateTrackDraft_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/UpdateTrackDraft"
+	KnowledgeService_GetTrack_FullMethodName            = "/rel.knowledge.v1.KnowledgeService/GetTrack"
+	KnowledgeService_ValidateTrack_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ValidateTrack"
+	KnowledgeService_AddRelation_FullMethodName         = "/rel.knowledge.v1.KnowledgeService/AddRelation"
+	KnowledgeService_RemoveRelation_FullMethodName      = "/rel.knowledge.v1.KnowledgeService/RemoveRelation"
+	KnowledgeService_Submit_FullMethodName              = "/rel.knowledge.v1.KnowledgeService/Submit"
+	KnowledgeService_ApplyDecision_FullMethodName       = "/rel.knowledge.v1.KnowledgeService/ApplyDecision"
+	KnowledgeService_GetPublishedDeck_FullMethodName    = "/rel.knowledge.v1.KnowledgeService/GetPublishedDeck"
+	KnowledgeService_GetPublishedTrack_FullMethodName   = "/rel.knowledge.v1.KnowledgeService/GetPublishedTrack"
+	KnowledgeService_ListPublishedDecks_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/ListPublishedDecks"
+	KnowledgeService_ListPublishedTracks_FullMethodName = "/rel.knowledge.v1.KnowledgeService/ListPublishedTracks"
 )
 
 // KnowledgeServiceClient is the client API for KnowledgeService service.
@@ -100,6 +101,9 @@ type KnowledgeServiceClient interface {
 	GetPublishedDeck(ctx context.Context, in *GetPublishedDeckRequest, opts ...grpc.CallOption) (*GetPublishedDeckResponse, error)
 	GetPublishedTrack(ctx context.Context, in *GetPublishedTrackRequest, opts ...grpc.CallOption) (*GetPublishedTrackResponse, error)
 	ListPublishedDecks(ctx context.Context, in *ListPublishedDecksRequest, opts ...grpc.CallOption) (*ListPublishedDecksResponse, error)
+	// ListPublishedTracks returns the latest published version of every track
+	// with its stats, in the order those versions were published.
+	ListPublishedTracks(ctx context.Context, in *ListPublishedTracksRequest, opts ...grpc.CallOption) (*ListPublishedTracksResponse, error)
 }
 
 type knowledgeServiceClient struct {
@@ -330,6 +334,16 @@ func (c *knowledgeServiceClient) ListPublishedDecks(ctx context.Context, in *Lis
 	return out, nil
 }
 
+func (c *knowledgeServiceClient) ListPublishedTracks(ctx context.Context, in *ListPublishedTracksRequest, opts ...grpc.CallOption) (*ListPublishedTracksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPublishedTracksResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_ListPublishedTracks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // KnowledgeServiceServer is the server API for KnowledgeService service.
 // All implementations must embed UnimplementedKnowledgeServiceServer
 // for forward compatibility.
@@ -387,6 +401,9 @@ type KnowledgeServiceServer interface {
 	GetPublishedDeck(context.Context, *GetPublishedDeckRequest) (*GetPublishedDeckResponse, error)
 	GetPublishedTrack(context.Context, *GetPublishedTrackRequest) (*GetPublishedTrackResponse, error)
 	ListPublishedDecks(context.Context, *ListPublishedDecksRequest) (*ListPublishedDecksResponse, error)
+	// ListPublishedTracks returns the latest published version of every track
+	// with its stats, in the order those versions were published.
+	ListPublishedTracks(context.Context, *ListPublishedTracksRequest) (*ListPublishedTracksResponse, error)
 	mustEmbedUnimplementedKnowledgeServiceServer()
 }
 
@@ -462,6 +479,9 @@ func (UnimplementedKnowledgeServiceServer) GetPublishedTrack(context.Context, *G
 }
 func (UnimplementedKnowledgeServiceServer) ListPublishedDecks(context.Context, *ListPublishedDecksRequest) (*ListPublishedDecksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPublishedDecks not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) ListPublishedTracks(context.Context, *ListPublishedTracksRequest) (*ListPublishedTracksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPublishedTracks not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) mustEmbedUnimplementedKnowledgeServiceServer() {}
 func (UnimplementedKnowledgeServiceServer) testEmbeddedByValue()                          {}
@@ -880,6 +900,24 @@ func _KnowledgeService_ListPublishedDecks_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _KnowledgeService_ListPublishedTracks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPublishedTracksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).ListPublishedTracks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_ListPublishedTracks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).ListPublishedTracks(ctx, req.(*ListPublishedTracksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // KnowledgeService_ServiceDesc is the grpc.ServiceDesc for KnowledgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -974,6 +1012,10 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPublishedDecks",
 			Handler:    _KnowledgeService_ListPublishedDecks_Handler,
+		},
+		{
+			MethodName: "ListPublishedTracks",
+			Handler:    _KnowledgeService_ListPublishedTracks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -183,12 +183,13 @@ func TestTrackRepository(t *testing.T) {
 
 	requireOK(t, repo.CreateTrack(ctx, &domain.Track{ID: "t1", AuthorID: "u1", CreatedAt: 1}))
 	requireCode(t, repo.CreateTrack(ctx, &domain.Track{ID: "t1"}), ErrCodeAlreadyExists)
-	requireOK(t, repo.SaveTrackVersion(ctx, &domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusDraft, Title: "DS", DeckIDs: []string{"d1", "d2"}}))
+	steps := []domain.TrackStep{domain.DeckStep("d1"), domain.TrackStepOf("t2")}
+	requireOK(t, repo.SaveTrackVersion(ctx, &domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusDraft, Title: "DS", Steps: steps}))
 
 	got, cerr := repo.GetTrackVersion(ctx, "t1", 1)
 	requireOK(t, cerr)
-	if !slices.Equal(got.DeckIDs, []string{"d1", "d2"}) {
-		t.Fatalf("decks = %v", got.DeckIDs)
+	if !slices.Equal(got.Steps, steps) {
+		t.Fatalf("steps = %v", got.Steps)
 	}
 	versions, cerr := repo.ListTrackVersions(ctx, "t1")
 	requireOK(t, cerr)
@@ -197,6 +198,33 @@ func TestTrackRepository(t *testing.T) {
 	}
 	_, cerr = repo.GetTrack(ctx, "nope")
 	requireCode(t, cerr, lib.ErrorCodeNotFound)
+
+	// Latest published version per track, in publishing order.
+	requireOK(t, repo.SaveTrackVersion(ctx, &domain.TrackVersion{TrackID: "t1", Version: 2, Status: domain.StatusPublished, Title: "DS", Steps: steps, PublishedAt: 20}))
+	requireOK(t, repo.SaveTrackVersion(ctx, &domain.TrackVersion{TrackID: "t1", Version: 3, Status: domain.StatusDraft, Title: "DS v3"}))
+	requireOK(t, repo.SaveTrackVersion(ctx, &domain.TrackVersion{TrackID: "t2", Version: 1, Status: domain.StatusPublished, Title: "Series", PublishedAt: 10}))
+	published, cerr := repo.ListLatestPublishedTrackVersions(ctx)
+	requireOK(t, cerr)
+	if len(published) != 2 || published[0].TrackID != "t2" || published[1].TrackID != "t1" || published[1].Version != 2 {
+		t.Fatalf("published = %+v", published)
+	}
+}
+
+func TestTrackVersionsSavedBeforeStepsReadAsDeckSteps(t *testing.T) {
+	db, ctx := newTestDB(t)
+	repo := NewMongoTrackRepository(db)
+	// A document in the shape used before tracks could nest.
+	_, err := db.Create(ctx.Ctx, CollectionTrackVersions, map[string]any{
+		"id": "old:v1", "trackId": "old", "version": 1, "status": "published", "title": "Old", "deckIds": []string{"d1", "d2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, cerr := repo.GetTrackVersion(ctx, "old", 1)
+	requireOK(t, cerr)
+	if !slices.Equal(got.Steps, []domain.TrackStep{domain.DeckStep("d1"), domain.DeckStep("d2")}) {
+		t.Fatalf("legacy deck ids become deck steps: %v", got.Steps)
+	}
 }
 
 func TestRelationRepository(t *testing.T) {

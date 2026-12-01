@@ -1217,6 +1217,23 @@ relations:
   - {key: sdui-overview, type: requires, from: {kind: deck, key: sdui}, to: {kind: deck, key: overview}}
 
 tracks:
+  # Tracks nest: React then Next.js is a two-part series inside the path, and
+  # so is styling then testing. The order respects every deck requires.
+  - key: react-nextjs
+    title: React and Next.js
+    steps:
+      - deck: react
+      - deck: nextjs
+  - key: polish
+    title: Styling and testing
+    steps:
+      - deck: tailwind
+      - deck: testing
   - key: learn-frontend
     title: Learn the REL frontend
-    decks: [overview, react, nextjs, sdui]
+    steps:
+      - deck: overview
+      - track: react-nextjs
+      - deck: protobuf
+      - deck: sdui
+      - track: polish

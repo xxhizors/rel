@@ -3,6 +3,7 @@ package repository
 import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"sort"
 
 	"rel/knowledge/domain"
 	"rel/pkg/lib"
@@ -22,11 +23,28 @@ type BaseTrackRepository interface {
 	GetTrackVersion(ctx lib.CustomContext, trackID string, version int) (*domain.TrackVersion, lib.CustomError)
 	// ListTrackVersions returns every version of a track, oldest first.
 	ListTrackVersions(ctx lib.CustomContext, trackID string) ([]*domain.TrackVersion, lib.CustomError)
+	// ListLatestPublishedTrackVersions returns the latest published version of
+	// every track, in the order those versions were published.
+	ListLatestPublishedTrackVersions(ctx lib.CustomContext) ([]*domain.TrackVersion, lib.CustomError)
 }
 
 type trackVersionDoc struct {
 	ID                  string `bson:"id"`
 	domain.TrackVersion `bson:",inline"`
+	// LegacyDeckIDs is how versions saved before tracks could nest stored
+	// their decks. Read only; turned into deck steps.
+	LegacyDeckIDs []string `bson:"deckIds,omitempty"`
+}
+
+func (d *trackVersionDoc) version() *domain.TrackVersion {
+	v := d.TrackVersion
+	if len(v.Steps) == 0 && len(d.LegacyDeckIDs) > 0 {
+		v.Steps = make([]domain.TrackStep, len(d.LegacyDeckIDs))
+		for i, id := range d.LegacyDeckIDs {
+			v.Steps[i] = domain.DeckStep(id)
+		}
+	}
+	return &v
 }
 
 type MongoTrackRepository struct {
@@ -62,7 +80,7 @@ func (r *MongoTrackRepository) GetTrackVersion(ctx lib.CustomContext, trackID st
 	if err := r.db.Read(ctx.Ctx, CollectionTrackVersions, id, &doc); err != nil {
 		return nil, mapErr(ctx, err, "track version "+id)
 	}
-	return &doc.TrackVersion, lib.EmptyCustomError()
+	return doc.version(), lib.EmptyCustomError()
 }
 
 func (r *MongoTrackRepository) ListTrackVersions(ctx lib.CustomContext, trackID string) ([]*domain.TrackVersion, lib.CustomError) {
@@ -73,7 +91,28 @@ func (r *MongoTrackRepository) ListTrackVersions(ctx lib.CustomContext, trackID 
 	}
 	out := make([]*domain.TrackVersion, len(docs))
 	for i := range docs {
-		out[i] = &docs[i].TrackVersion
+		out[i] = docs[i].version()
 	}
+	return out, lib.EmptyCustomError()
+}
+
+func (r *MongoTrackRepository) ListLatestPublishedTrackVersions(ctx lib.CustomContext) ([]*domain.TrackVersion, lib.CustomError) {
+	// Newest version first within each track, so the first document seen for
+	// a track is its latest published version.
+	opts := options.Find().SetSort(bson.D{{Key: "trackId", Value: 1}, {Key: "version", Value: -1}})
+	var docs []trackVersionDoc
+	if err := r.db.List(ctx.Ctx, CollectionTrackVersions, bson.M{"status": domain.StatusPublished}, &docs, opts); err != nil {
+		return nil, mapErr(ctx, err, "published track versions")
+	}
+	out := make([]*domain.TrackVersion, 0, len(docs))
+	seen := make(map[string]bool, len(docs))
+	for i := range docs {
+		if seen[docs[i].TrackID] {
+			continue
+		}
+		seen[docs[i].TrackID] = true
+		out = append(out, docs[i].version())
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].PublishedAt < out[j].PublishedAt })
 	return out, lib.EmptyCustomError()
 }

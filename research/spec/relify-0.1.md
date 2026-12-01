@@ -35,5 +35,7 @@ Terms come from [project.md](../../project.md). The proposal format is `research
 
 ## Open for 0.2 (learned from the frontend-stack proposal)
 
+- **Never cut depth to fit a deck** (decided): when a subject needs more than about 15 minutes, propose a track of parts (a series), each part a deck of its own. Tracks nest, so a path can contain series.
+
 - **Diagrams for phones:** draw flows top to bottom (`graph TD`). A five-box left-to-right flow does not fit a phone; the reader keeps it legible by scrolling sideways, which is a fallback, not a design.
 - **Card checks:** 0.1 says nothing about where checks go. While this proposal was written, Knowledge gained card checks, and its recall questions moved onto cards. Make it a rule: at most one recall check per card, for ideas worth recalling days later; deck checks only for questions that connect several cards.

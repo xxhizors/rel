@@ -9,8 +9,9 @@ import (
 
 // TrackDraftContent is the editable content of a track draft.
 type TrackDraftContent struct {
-	Title   string
-	DeckIDs []string
+	Title string
+	// Steps in reading order: decks and nested tracks.
+	Steps []domain.TrackStep
 }
 
 // TrackWithVersion is a track and one of its versions.
@@ -97,7 +98,7 @@ func (s *TrackService) UpdateTrackDraft(ctx lib.CustomContext, trackID string, c
 	} else {
 		v = &domain.TrackVersion{TrackID: trackID, Version: draft, Status: domain.StatusDraft, CreatedBy: actorID, CreatedAt: s.d.Now().Unix()}
 	}
-	v.Title, v.DeckIDs = content.Title, content.DeckIDs
+	v.Title, v.Steps = content.Title, content.Steps
 	if err := v.ValidateDraft(); err != nil {
 		return nil, invalid(ctx, err.Error())
 	}
@@ -155,12 +156,15 @@ func latestTrackVersion(ctx lib.CustomContext, d *Deps, trackID string) (*domain
 	return versions[len(versions)-1], lib.EmptyCustomError()
 }
 
-// trackNodes is every deck in the track: the nodes whose relations matter
-// when checking the track.
+// trackNodes is every deck step of the track: the nodes whose draft relations
+// the author may preview with the track. Decks of nested tracks are already
+// published with their relations.
 func trackNodes(tv *domain.TrackVersion) []domain.NodeRef {
-	nodes := make([]domain.NodeRef, len(tv.DeckIDs))
-	for i, id := range tv.DeckIDs {
-		nodes[i] = domain.DeckNode(id)
+	var nodes []domain.NodeRef
+	for _, s := range tv.Steps {
+		if s.Kind == domain.StepDeck {
+			nodes = append(nodes, domain.DeckNode(s.ID))
+		}
 	}
 	return nodes
 }

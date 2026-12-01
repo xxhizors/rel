@@ -224,26 +224,58 @@ func (a *applier) knowledgeID(n domain.NodeRef) string {
 	return ""
 }
 
+// tracks creates accepted tracks, nested tracks first so their ids exist when
+// the tracks containing them are written. An applied track marked edited gets
+// a new draft version with its new title and steps.
 func (a *applier) tracks(ctx context.Context) error {
-	for _, t := range a.p.Tracks {
-		if t.KnowledgeID != "" || !t.Status.Applies() {
+	for _, t := range a.p.TracksInDependencyOrder() {
+		update := t.KnowledgeID != "" && t.Status == domain.ItemEdited
+		if (t.KnowledgeID != "" && !update) || !t.Status.Applies() {
 			continue
 		}
-		created, err := a.s.knowledge.CreateTrackDraft(ctx, &kpb.CreateTrackDraftRequest{})
+		id := t.KnowledgeID
+		if id == "" {
+			created, err := a.s.knowledge.CreateTrackDraft(ctx, &kpb.CreateTrackDraftRequest{})
+			if err != nil {
+				return fmt.Errorf("track %s: %w", t.Key, err)
+			}
+			id = created.GetTrack().GetId()
+		}
+		steps, err := a.steps(t)
 		if err != nil {
-			return fmt.Errorf("track %s: %w", t.Key, err)
+			return err
 		}
-		id := created.GetTrack().GetId()
-		deckIDs := make([]string, len(t.Decks))
-		for i, k := range t.Decks {
-			deckIDs[i] = a.knowledgeID(domain.NodeRef{Kind: domain.NodeDeck, Key: k})
-		}
-		if _, err := a.s.knowledge.UpdateTrackDraft(ctx, &kpb.UpdateTrackDraftRequest{TrackId: id, Title: t.Title, DeckIds: deckIDs}); err != nil {
+		if _, err := a.s.knowledge.UpdateTrackDraft(ctx, &kpb.UpdateTrackDraftRequest{TrackId: id, Title: t.Title, Steps: steps}); err != nil {
 			return fmt.Errorf("track %s (%s): %w", t.Key, id, err)
 		}
 		t.KnowledgeID = id
 	}
 	return nil
+}
+
+func (a *applier) steps(t *domain.ProposedTrack) ([]*kpb.TrackStep, error) {
+	out := make([]*kpb.TrackStep, len(t.Steps))
+	for i, st := range t.Steps {
+		if st.Deck != "" {
+			id := a.knowledgeID(domain.NodeRef{Kind: domain.NodeDeck, Key: st.Deck})
+			if id == "" {
+				return nil, fmt.Errorf("track %s: deck %s is not in Knowledge yet", t.Key, st.Deck)
+			}
+			out[i] = &kpb.TrackStep{Kind: kpb.TrackStepKind_TRACK_STEP_KIND_DECK, Id: id}
+			continue
+		}
+		var id string
+		for _, x := range a.p.Tracks {
+			if x.Key == st.Track {
+				id = x.KnowledgeID
+			}
+		}
+		if id == "" {
+			return nil, fmt.Errorf("track %s: track %s is not in Knowledge yet", t.Key, st.Track)
+		}
+		out[i] = &kpb.TrackStep{Kind: kpb.TrackStepKind_TRACK_STEP_KIND_TRACK, Id: id}
+	}
+	return out, nil
 }
 
 // citations copies the source's title and URL into each citation, so readers

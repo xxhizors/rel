@@ -142,13 +142,21 @@ type Check struct {
 	Answer string `yaml:"answer" json:"answer" bson:"answer"`
 }
 
-// ProposedTrack is a track over proposed decks (by key, in order).
+// ProposedTrack is a track whose steps are proposed decks and proposed
+// tracks (by key, in reading order). Tracks nest: a series is a track of
+// decks, a path a track of tracks and decks.
 type ProposedTrack struct {
-	Key         string     `yaml:"key" json:"key" bson:"key"`
-	Status      ItemStatus `yaml:"status" json:"status" bson:"status"`
-	KnowledgeID string     `yaml:"knowledge_id,omitempty" json:"knowledgeId,omitempty" bson:"knowledgeId,omitempty"`
-	Title       string     `yaml:"title" json:"title" bson:"title"`
-	Decks       []string   `yaml:"decks" json:"decks" bson:"decks"`
+	Key         string          `yaml:"key" json:"key" bson:"key"`
+	Status      ItemStatus      `yaml:"status" json:"status" bson:"status"`
+	KnowledgeID string          `yaml:"knowledge_id,omitempty" json:"knowledgeId,omitempty" bson:"knowledgeId,omitempty"`
+	Title       string          `yaml:"title" json:"title" bson:"title"`
+	Steps       []*ProposedStep `yaml:"steps" json:"steps" bson:"steps"`
+}
+
+// ProposedStep is one track step: exactly one of Deck and Track (keys).
+type ProposedStep struct {
+	Deck  string `yaml:"deck,omitempty" json:"deck,omitempty" bson:"deck,omitempty"`
+	Track string `yaml:"track,omitempty" json:"track,omitempty" bson:"track,omitempty"`
 }
 
 // Validate checks the proposal is well-formed: identity, sources, unique keys,
@@ -235,7 +243,7 @@ func (p *Proposal) Validate() error {
 
 	known := map[NodeKind]map[string]bool{NodeCard: cards, NodeDeck: decks}
 	relKeys := map[string]bool{}
-	deckRequires := map[[2]string]bool{}
+	var deckRequires [][2]string // (from, to): from requires to
 	for _, r := range p.Relations {
 		if r.Key == "" || relKeys[r.Key] {
 			add("relation %q: key is missing or repeated", r.Key)
@@ -250,29 +258,114 @@ func (p *Proposal) Validate() error {
 			}
 		}
 		if r.Type == "requires" && r.From.Kind == NodeDeck && r.To.Kind == NodeDeck && r.From.Key != "" && r.To.Key != "" {
-			deckRequires[[2]string{r.From.Key, r.To.Key}] = true
+			deckRequires = append(deckRequires, [2]string{r.From.Key, r.To.Key})
 		}
 	}
 
-	trackKeys := map[string]bool{}
+	tracks := map[string]*ProposedTrack{}
 	for _, t := range p.Tracks {
-		if t.Key == "" || trackKeys[t.Key] {
+		if t.Key == "" || tracks[t.Key] != nil {
 			add("track %q: key is missing or repeated", t.Key)
 		}
-		trackKeys[t.Key] = true
-		if !t.Status.IsValid() || strings.TrimSpace(t.Title) == "" || len(t.Decks) == 0 {
-			add("track %s: a valid status, a title and decks are required", t.Key)
+		tracks[t.Key] = t
+	}
+	for _, t := range p.Tracks {
+		if !t.Status.IsValid() || strings.TrimSpace(t.Title) == "" || len(t.Steps) == 0 {
+			add("track %s: a valid status, a title and steps are required", t.Key)
 		}
-		for i, k := range t.Decks {
-			if !decks[k] {
-				add("track %s: unknown deck %q", t.Key, k)
+		for i, st := range t.Steps {
+			switch {
+			case st == nil || (st.Deck == "") == (st.Track == ""):
+				add("track %s step %d: set either deck or track", t.Key, i+1)
+			case st.Deck != "" && !decks[st.Deck]:
+				add("track %s: unknown deck %q", t.Key, st.Deck)
+			case st.Track != "" && tracks[st.Track] == nil:
+				add("track %s: unknown track %q", t.Key, st.Track)
 			}
-			if i > 0 && !deckRequires[[2]string{k, t.Decks[i-1]}] {
-				add("track %s: step %s -> %s needs a proposed relation (%s requires %s)", t.Key, t.Decks[i-1], k, k, t.Decks[i-1])
+		}
+	}
+	if len(errs) == 0 {
+		for _, t := range p.Tracks {
+			order, err := p.flatten(t.Key, tracks)
+			if err != nil {
+				add("track %s: %v", t.Key, err)
+				continue
+			}
+			pos := map[string]int{}
+			for i, k := range order {
+				pos[k] = i
+			}
+			for _, r := range deckRequires {
+				from, okFrom := pos[r[0]]
+				to, okTo := pos[r[1]]
+				if okFrom && okTo && to > from {
+					add("track %s: deck %s requires deck %s, so %s must come first", t.Key, r[0], r[1], r[1])
+				}
 			}
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// flatten returns a proposed track's deck keys in reading order, nested
+// tracks expanded; it fails on a track that contains itself or a deck
+// reached twice.
+func (p *Proposal) flatten(key string, tracks map[string]*ProposedTrack) ([]string, error) {
+	var out []string
+	seen := map[string]bool{}
+	onPath := map[string]bool{}
+	var walk func(k string) error
+	walk = func(k string) error {
+		if onPath[k] {
+			return fmt.Errorf("track %s contains itself", k)
+		}
+		onPath[k] = true
+		defer delete(onPath, k)
+		for _, st := range tracks[k].Steps {
+			if st.Track != "" {
+				if err := walk(st.Track); err != nil {
+					return err
+				}
+				continue
+			}
+			if seen[st.Deck] {
+				return fmt.Errorf("deck %s appears more than once", st.Deck)
+			}
+			seen[st.Deck] = true
+			out = append(out, st.Deck)
+		}
+		return nil
+	}
+	return out, walk(key)
+}
+
+// TracksInDependencyOrder returns the tracks with every nested track before
+// the tracks that contain it, so each can be created (and published) after
+// its steps exist. The proposal must be valid.
+func (p *Proposal) TracksInDependencyOrder() []*ProposedTrack {
+	byKey := map[string]*ProposedTrack{}
+	for _, t := range p.Tracks {
+		byKey[t.Key] = t
+	}
+	var out []*ProposedTrack
+	done := map[string]bool{}
+	var visit func(t *ProposedTrack)
+	visit = func(t *ProposedTrack) {
+		if done[t.Key] {
+			return
+		}
+		done[t.Key] = true
+		for _, st := range t.Steps {
+			if st.Track != "" {
+				visit(byKey[st.Track])
+			}
+		}
+		out = append(out, t)
+	}
+	for _, t := range p.Tracks {
+		visit(t)
+	}
+	return out
 }
 
 // ValidateApply checks that everything an applying item depends on also
@@ -310,13 +403,20 @@ func (p *Proposal) ValidateApply() error {
 			}
 		}
 	}
+	trackReady := map[string]bool{}
+	for _, t := range p.Tracks {
+		trackReady[t.Key] = t.Status.Applies() || t.KnowledgeID != ""
+	}
 	for _, t := range p.Tracks {
 		if !t.Status.Applies() {
 			continue
 		}
-		for _, k := range t.Decks {
-			if !ready[NodeDeck][k] {
-				errs = append(errs, fmt.Errorf("track %s uses deck %s, which is not accepted", t.Key, k))
+		for _, st := range t.Steps {
+			if st.Deck != "" && !ready[NodeDeck][st.Deck] {
+				errs = append(errs, fmt.Errorf("track %s uses deck %s, which is not accepted", t.Key, st.Deck))
+			}
+			if st.Track != "" && !trackReady[st.Track] {
+				errs = append(errs, fmt.Errorf("track %s uses track %s, which is not accepted", t.Key, st.Track))
 			}
 		}
 	}

@@ -144,13 +144,13 @@ func TestDeckContentHash(t *testing.T) {
 }
 
 func TestTrackContentHash(t *testing.T) {
-	v := &TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft, Title: "Distributed systems", DeckIDs: []string{"d1", "d2"}}
+	v := &TrackVersion{TrackID: "t1", Version: 1, Status: StatusDraft, Title: "Distributed systems", Steps: []TrackStep{DeckStep("d1"), DeckStep("d2")}}
 	base := mustHash(t)(TrackContentHash(v))
 	v.Status = StatusPublished
 	if got := mustHash(t)(TrackContentHash(v)); got != base {
 		t.Fatal("status must not change the hash")
 	}
-	v.DeckIDs = []string{"d2", "d1"}
+	v.Steps = []TrackStep{DeckStep("d2"), DeckStep("d1")}
 	if got := mustHash(t)(TrackContentHash(v)); got == base {
 		t.Fatal("deck order must change the hash")
 	}

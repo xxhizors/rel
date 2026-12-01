@@ -2,6 +2,7 @@ package domain
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -100,23 +101,59 @@ func TestFindCycle(t *testing.T) {
 	}
 }
 
-func TestValidateTrackSteps(t *testing.T) {
+func TestValidateTrackOrder(t *testing.T) {
 	tests := []struct {
 		name      string
 		decks     []string
 		relations []*Relation
 		wantErr   bool
 	}{
-		{"single deck", []string{"d1"}, nil, false},
-		{"each step has a relation", []string{"d1", "d2", "d3"}, []*Relation{deckRequires("d2", "d1"), deckRequires("d3", "d2")}, false},
-		{"missing step relation", []string{"d1", "d2", "d3"}, []*Relation{deckRequires("d2", "d1")}, true},
-		{"relation in the wrong direction", []string{"d1", "d2"}, []*Relation{deckRequires("d1", "d2")}, true},
-		{"card relation does not count as a deck step", []string{"d1", "d2"}, []*Relation{requires("d2", "d1")}, true},
+		{"no relations: the author's order stands", []string{"d1", "d2", "d3"}, nil, false},
+		{"required deck comes first", []string{"d1", "d2"}, []*Relation{deckRequires("d2", "d1")}, false},
+		{"required deck comes later", []string{"d2", "d1"}, []*Relation{deckRequires("d2", "d1")}, true},
+		{"steps need no relation to the step before", []string{"d1", "d2", "d3"}, []*Relation{deckRequires("d3", "d1")}, false},
+		{"relations outside the track are ignored", []string{"d1"}, []*Relation{deckRequires("d1", "d9")}, false},
+		{"card relations do not order decks", []string{"d2", "d1"}, []*Relation{requires("d2", "d1")}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := ValidateTrackSteps(tt.decks, tt.relations); (err != nil) != tt.wantErr {
+			if err := ValidateTrackOrder(tt.decks, tt.relations); (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestExpandTrack(t *testing.T) {
+	published := map[string][]TrackStep{
+		"replication": {DeckStep("r1"), DeckStep("r2")},
+		"consensus":   {DeckStep("c1"), TrackStepOf("replication")},
+		"loop":        {TrackStepOf("path")},
+	}
+	stepsOf := func(id string) ([]TrackStep, bool) { s, ok := published[id]; return s, ok }
+	tests := []struct {
+		name    string
+		steps   []TrackStep
+		want    string
+		wantErr string
+	}{
+		{"decks only", []TrackStep{DeckStep("a"), DeckStep("b")}, "a b", ""},
+		{"nested tracks flatten depth first", []TrackStep{DeckStep("intro"), TrackStepOf("consensus"), DeckStep("end")}, "intro c1 r1 r2 end", ""},
+		{"a nested track with no published version", []TrackStep{TrackStepOf("draft-only")}, "", "has no published version"},
+		{"contains itself through another track", []TrackStep{TrackStepOf("loop")}, "", "contains itself"},
+		{"deck reached twice", []TrackStep{DeckStep("r1"), TrackStepOf("replication")}, "", "appears more than once"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ExpandTrack("path", tt.steps, stepsOf)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("err = %v, want %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil || strings.Join(got, " ") != tt.want {
+				t.Fatalf("got %v, %v; want %s", got, err, tt.want)
 			}
 		})
 	}

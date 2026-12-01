@@ -200,39 +200,79 @@ func TestValidateDeckReportsClosureGapsAsWarnings(t *testing.T) {
 
 func TestSubmitTrack(t *testing.T) {
 	d1, d2 := domain.DeckNode("d1"), domain.DeckNode("d2")
-	track := func() *domain.TrackVersion {
-		return &domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusDraft, Title: "DS", DeckIDs: []string{"d1", "d2"}, CreatedBy: "u1"}
+	track := func(steps ...domain.TrackStep) *domain.TrackVersion {
+		return &domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusDraft, Title: "DS", Steps: steps, CreatedBy: "u1"}
 	}
-	published := []*domain.DeckVersion{{DeckID: "d1", Version: 1, Status: domain.StatusPublished}, {DeckID: "d2", Version: 3, Status: domain.StatusPublished}}
+	published := []*domain.DeckVersion{
+		{DeckID: "d1", Version: 1, Status: domain.StatusPublished},
+		{DeckID: "d2", Version: 3, Status: domain.StatusPublished},
+		{DeckID: "d3", Version: 1, Status: domain.StatusPublished},
+	}
+	submit := func(e *env) lib.CustomError {
+		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
+		return cerr
+	}
 
 	t.Run("accepted", func(t *testing.T) {
 		e := newEnv(t)
-		e.stubTrack("t1", "u1", track())
+		e.stubTrack("t1", "u1", track(domain.DeckStep("d1"), domain.DeckStep("d2")))
 		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published, ok())
 		When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{requires("p1", d2, d1, domain.StatusPublished, "u1")}, ok())
-		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
-		requireOK(t, cerr)
+		requireOK(t, submit(e))
 		_, saved := e.tracks.VerifyWasCalledOnce().SaveTrackVersion(anyCtx(), Any[*domain.TrackVersion]()).GetCapturedArguments()
 		if saved.Status != domain.StatusInReview || saved.ContentHash == "" {
 			t.Fatalf("track saved = %+v", saved)
 		}
 	})
+	t.Run("steps need no relation to the step before", func(t *testing.T) {
+		e := newEnv(t)
+		e.stubTrack("t1", "u1", track(domain.DeckStep("d1"), domain.DeckStep("d2")))
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published, ok())
+		requireOK(t, submit(e))
+	})
+	t.Run("order against a requires relation", func(t *testing.T) {
+		e := newEnv(t)
+		e.stubTrack("t1", "u1", track(domain.DeckStep("d2"), domain.DeckStep("d1")))
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published, ok())
+		When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{requires("p1", d2, d1, domain.StatusPublished, "u1")}, ok())
+		cerr := submit(e)
+		requireCode(t, cerr, lib.ErrorCodeInvalidRequest)
+		requireContains(t, cerr, "d1 must come first")
+	})
 	t.Run("deck not published", func(t *testing.T) {
 		e := newEnv(t)
-		e.stubTrack("t1", "u1", track())
+		e.stubTrack("t1", "u1", track(domain.DeckStep("d1"), domain.DeckStep("d2")))
 		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published[:1], ok())
-		When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{requires("p1", d2, d1, domain.StatusPublished, "u1")}, ok())
-		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
+		cerr := submit(e)
 		requireCode(t, cerr, lib.ErrorCodeInvalidRequest)
 		requireContains(t, cerr, "deck d2 has no published version")
 	})
-	t.Run("step without a relation", func(t *testing.T) {
+	t.Run("nested track", func(t *testing.T) {
 		e := newEnv(t)
-		e.stubTrack("t1", "u1", track())
-		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn(published, ok())
-		_, cerr := NewPublishingService(e.deps).Submit(e.ctx, &SubmitRequest{Kind: domain.SubjectTrack, ID: "t1"})
-		requireCode(t, cerr, lib.ErrorCodeInvalidRequest)
-		requireContains(t, cerr, "has no relation")
+		e.stubTrack("t1", "u1", track(domain.DeckStep("d1"), domain.TrackStepOf("t2")))
+		When(e.tracks.ListLatestPublishedTrackVersions(anyCtx())).ThenReturn([]*domain.TrackVersion{
+			{TrackID: "t2", Version: 1, Status: domain.StatusPublished, Steps: []domain.TrackStep{domain.DeckStep("d2"), domain.DeckStep("d3")}},
+		}, ok())
+		When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(&repository.PublishedDeckFilter{DeckIDs: []string{"d1", "d2", "d3"}}))).ThenReturn(published, ok())
+		// d1 requires d3, which only comes later inside the nested track.
+		When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{requires("p1", d1, domain.DeckNode("d3"), domain.StatusPublished, "u1")}, ok())
+		cerr := submit(e)
+		requireContains(t, cerr, "d3 must come first")
+	})
+	t.Run("nested track not published", func(t *testing.T) {
+		e := newEnv(t)
+		e.stubTrack("t1", "u1", track(domain.TrackStepOf("t9")))
+		cerr := submit(e)
+		requireContains(t, cerr, "track t9 has no published version")
+	})
+	t.Run("a track that contains itself through another", func(t *testing.T) {
+		e := newEnv(t)
+		e.stubTrack("t1", "u1", track(domain.TrackStepOf("t2")))
+		When(e.tracks.ListLatestPublishedTrackVersions(anyCtx())).ThenReturn([]*domain.TrackVersion{
+			{TrackID: "t2", Version: 1, Status: domain.StatusPublished, Steps: []domain.TrackStep{domain.TrackStepOf("t1")}},
+		}, ok())
+		cerr := submit(e)
+		requireContains(t, cerr, "track t1 contains itself")
 	})
 }
 
@@ -399,19 +439,38 @@ func TestGetPublishedDeck(t *testing.T) {
 
 func TestGetPublishedTrack(t *testing.T) {
 	e := newEnv(t)
-	e.stubTrack("t1", "u1",
-		&domain.TrackVersion{TrackID: "t1", Version: 1, Status: domain.StatusPublished, ContentHash: "h", DeckIDs: []string{"d2", "d1"}},
-		&domain.TrackVersion{TrackID: "t1", Version: 2, Status: domain.StatusDraft, DeckIDs: []string{"d3"}},
-	)
-	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn([]*domain.DeckVersion{
-		{DeckID: "d1", Version: 1, Status: domain.StatusPublished}, {DeckID: "d2", Version: 5, Status: domain.StatusPublished},
+	c1, c2, c3 := textCard("c1", 1, domain.StatusPublished, "u1"), textCard("c2", 1, domain.StatusPublished, "u1"), textCard("c3", 1, domain.StatusPublished, "u1")
+	c3.TimeOverrideSeconds = 150
+	When(e.tracks.ListLatestPublishedTrackVersions(anyCtx())).ThenReturn([]*domain.TrackVersion{
+		{TrackID: "series", Version: 1, Status: domain.StatusPublished, Title: "Replication", Steps: []domain.TrackStep{domain.DeckStep("d2"), domain.DeckStep("d3")}},
+		{TrackID: "path", Version: 2, Status: domain.StatusPublished, Title: "Distributed systems", Steps: []domain.TrackStep{domain.DeckStep("d1"), domain.TrackStepOf("series")}},
 	}, ok())
-	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{}, ok())
-	got, cerr := NewReadingService(e.deps).GetPublishedTrack(e.ctx, "t1")
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Any[*repository.PublishedDeckFilter]())).ThenReturn([]*domain.DeckVersion{
+		{DeckID: "d1", Version: 1, Status: domain.StatusPublished, Cards: []domain.CardRef{c1.Ref()}},
+		{DeckID: "d2", Version: 5, Status: domain.StatusPublished, Cards: []domain.CardRef{c2.Ref()}},
+		{DeckID: "d3", Version: 1, Status: domain.StatusPublished, Cards: []domain.CardRef{c3.Ref()}},
+	}, ok())
+	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{c1, c2, c3}, ok())
+
+	got, cerr := NewReadingService(e.deps).GetPublishedTrack(e.ctx, "path")
 	requireOK(t, cerr)
-	if got.Track.Version != 1 || len(got.Decks) != 2 || got.Decks[0].Deck.DeckID != "d2" || got.Decks[1].Deck.DeckID != "d1" {
-		t.Fatalf("the latest published version, decks in track order: %+v", got)
+	if got.Track.Version != 2 || len(got.Steps) != 2 || got.Steps[0].Deck.Deck.DeckID != "d1" || got.Steps[1].Track.Track.TrackID != "series" {
+		t.Fatalf("steps resolved in order, nested track as a summary: %+v", got.Steps)
 	}
+	if got.Stats != (TrackStats{DeckCount: 3, EstimatedMinutes: 1 + 1 + 3}) {
+		t.Fatalf("stats count every deck, nested ones included: %+v", got.Stats)
+	}
+	if got.Steps[1].Track.Stats != (TrackStats{DeckCount: 2, EstimatedMinutes: 4}) {
+		t.Fatalf("nested track stats = %+v", got.Steps[1].Track.Stats)
+	}
+
+	list, cerr := NewReadingService(e.deps).ListPublishedTracks(e.ctx)
+	requireOK(t, cerr)
+	if len(list) != 2 || list[0].Track.TrackID != "series" {
+		t.Fatalf("every published track, in repository order: %+v", list)
+	}
+	_, cerr = NewReadingService(e.deps).GetPublishedTrack(e.ctx, "nope")
+	requireCode(t, cerr, lib.ErrorCodeNotFound)
 }
 
 func TestListPublishedDecksComputesStats(t *testing.T) {

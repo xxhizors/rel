@@ -9,10 +9,10 @@ export function DeckThumbnail({ deck }: { deck: Thumbnail }) {
       label={[deck.title, ...deck.facts].join(", ")}
       className="group block w-[9.5rem] shrink-0 rounded-xl sm:w-[11rem]"
     >
-      <div className="pr-[7px] pb-[7px] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
+      <div className="pr-[7px] pb-[15px] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0">
         <GeneratedCover cover={deck.cover} title={deck.title} />
       </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-3 text-[0.9rem] text-muted" aria-hidden="true">
+      <ul className="mt-1 flex flex-wrap gap-x-3 text-[0.9rem] text-muted" aria-hidden="true">
         {deck.facts.map((f) => (
           <li key={f}>{f}</li>
         ))}

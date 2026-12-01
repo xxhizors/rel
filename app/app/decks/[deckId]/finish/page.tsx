@@ -3,18 +3,21 @@ import { loadScreen } from "@/lib/screens";
 import { Screens } from "@rel/core";
 import type { Metadata } from "next";
 
-type Props = { params: Promise<{ deckId: string }> };
+type Props = { params: Promise<{ deckId: string }>; searchParams: Promise<{ track?: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { deckId } = await params;
-  return { title: (await loadScreen(Screens.deckFinish, deckId)).title };
+async function screenParams({ params, searchParams }: Props) {
+  const [{ deckId }, { track }] = await Promise.all([params, searchParams]);
+  return { deck_id: deckId, track_id: typeof track === "string" ? track : undefined };
 }
 
-export default async function DeckFinishPage({ params }: Props) {
-  const { deckId } = await params;
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  return { title: (await loadScreen(Screens.deckFinish, await screenParams(props))).title };
+}
+
+export default async function DeckFinishPage(props: Props) {
   return (
     <main className="mx-auto max-w-[42rem] px-4 pt-12 pb-20 sm:px-8 sm:pt-16">
-      <ScreenView screen={await loadScreen(Screens.deckFinish, deckId)} />
+      <ScreenView screen={await loadScreen(Screens.deckFinish, await screenParams(props))} />
     </main>
   );
 }

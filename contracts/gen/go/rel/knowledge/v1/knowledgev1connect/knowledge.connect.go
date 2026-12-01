@@ -98,6 +98,9 @@ const (
 	// KnowledgeServiceListPublishedDecksProcedure is the fully-qualified name of the KnowledgeService's
 	// ListPublishedDecks RPC.
 	KnowledgeServiceListPublishedDecksProcedure = "/rel.knowledge.v1.KnowledgeService/ListPublishedDecks"
+	// KnowledgeServiceListPublishedTracksProcedure is the fully-qualified name of the
+	// KnowledgeService's ListPublishedTracks RPC.
+	KnowledgeServiceListPublishedTracksProcedure = "/rel.knowledge.v1.KnowledgeService/ListPublishedTracks"
 )
 
 // KnowledgeServiceClient is a client for the rel.knowledge.v1.KnowledgeService service.
@@ -150,6 +153,9 @@ type KnowledgeServiceClient interface {
 	GetPublishedDeck(context.Context, *connect.Request[v1.GetPublishedDeckRequest]) (*connect.Response[v1.GetPublishedDeckResponse], error)
 	GetPublishedTrack(context.Context, *connect.Request[v1.GetPublishedTrackRequest]) (*connect.Response[v1.GetPublishedTrackResponse], error)
 	ListPublishedDecks(context.Context, *connect.Request[v1.ListPublishedDecksRequest]) (*connect.Response[v1.ListPublishedDecksResponse], error)
+	// ListPublishedTracks returns the latest published version of every track
+	// with its stats, in the order those versions were published.
+	ListPublishedTracks(context.Context, *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error)
 }
 
 // NewKnowledgeServiceClient constructs a client for the rel.knowledge.v1.KnowledgeService service.
@@ -295,33 +301,40 @@ func NewKnowledgeServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(knowledgeServiceMethods.ByName("ListPublishedDecks")),
 			connect.WithClientOptions(opts...),
 		),
+		listPublishedTracks: connect.NewClient[v1.ListPublishedTracksRequest, v1.ListPublishedTracksResponse](
+			httpClient,
+			baseURL+KnowledgeServiceListPublishedTracksProcedure,
+			connect.WithSchema(knowledgeServiceMethods.ByName("ListPublishedTracks")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // knowledgeServiceClient implements KnowledgeServiceClient.
 type knowledgeServiceClient struct {
-	listTags           *connect.Client[v1.ListTagsRequest, v1.ListTagsResponse]
-	createTag          *connect.Client[v1.CreateTagRequest, v1.CreateTagResponse]
-	createAssetUpload  *connect.Client[v1.CreateAssetUploadRequest, v1.CreateAssetUploadResponse]
-	createCardDraft    *connect.Client[v1.CreateCardDraftRequest, v1.CreateCardDraftResponse]
-	updateCardDraft    *connect.Client[v1.UpdateCardDraftRequest, v1.UpdateCardDraftResponse]
-	getCard            *connect.Client[v1.GetCardRequest, v1.GetCardResponse]
-	validateCard       *connect.Client[v1.ValidateCardRequest, v1.ValidateCardResponse]
-	createDeckDraft    *connect.Client[v1.CreateDeckDraftRequest, v1.CreateDeckDraftResponse]
-	updateDeckDraft    *connect.Client[v1.UpdateDeckDraftRequest, v1.UpdateDeckDraftResponse]
-	getDeck            *connect.Client[v1.GetDeckRequest, v1.GetDeckResponse]
-	validateDeck       *connect.Client[v1.ValidateDeckRequest, v1.ValidateDeckResponse]
-	createTrackDraft   *connect.Client[v1.CreateTrackDraftRequest, v1.CreateTrackDraftResponse]
-	updateTrackDraft   *connect.Client[v1.UpdateTrackDraftRequest, v1.UpdateTrackDraftResponse]
-	getTrack           *connect.Client[v1.GetTrackRequest, v1.GetTrackResponse]
-	validateTrack      *connect.Client[v1.ValidateTrackRequest, v1.ValidateTrackResponse]
-	addRelation        *connect.Client[v1.AddRelationRequest, v1.AddRelationResponse]
-	removeRelation     *connect.Client[v1.RemoveRelationRequest, v1.RemoveRelationResponse]
-	submit             *connect.Client[v1.SubmitRequest, v1.SubmitResponse]
-	applyDecision      *connect.Client[v1.ApplyDecisionRequest, v1.ApplyDecisionResponse]
-	getPublishedDeck   *connect.Client[v1.GetPublishedDeckRequest, v1.GetPublishedDeckResponse]
-	getPublishedTrack  *connect.Client[v1.GetPublishedTrackRequest, v1.GetPublishedTrackResponse]
-	listPublishedDecks *connect.Client[v1.ListPublishedDecksRequest, v1.ListPublishedDecksResponse]
+	listTags            *connect.Client[v1.ListTagsRequest, v1.ListTagsResponse]
+	createTag           *connect.Client[v1.CreateTagRequest, v1.CreateTagResponse]
+	createAssetUpload   *connect.Client[v1.CreateAssetUploadRequest, v1.CreateAssetUploadResponse]
+	createCardDraft     *connect.Client[v1.CreateCardDraftRequest, v1.CreateCardDraftResponse]
+	updateCardDraft     *connect.Client[v1.UpdateCardDraftRequest, v1.UpdateCardDraftResponse]
+	getCard             *connect.Client[v1.GetCardRequest, v1.GetCardResponse]
+	validateCard        *connect.Client[v1.ValidateCardRequest, v1.ValidateCardResponse]
+	createDeckDraft     *connect.Client[v1.CreateDeckDraftRequest, v1.CreateDeckDraftResponse]
+	updateDeckDraft     *connect.Client[v1.UpdateDeckDraftRequest, v1.UpdateDeckDraftResponse]
+	getDeck             *connect.Client[v1.GetDeckRequest, v1.GetDeckResponse]
+	validateDeck        *connect.Client[v1.ValidateDeckRequest, v1.ValidateDeckResponse]
+	createTrackDraft    *connect.Client[v1.CreateTrackDraftRequest, v1.CreateTrackDraftResponse]
+	updateTrackDraft    *connect.Client[v1.UpdateTrackDraftRequest, v1.UpdateTrackDraftResponse]
+	getTrack            *connect.Client[v1.GetTrackRequest, v1.GetTrackResponse]
+	validateTrack       *connect.Client[v1.ValidateTrackRequest, v1.ValidateTrackResponse]
+	addRelation         *connect.Client[v1.AddRelationRequest, v1.AddRelationResponse]
+	removeRelation      *connect.Client[v1.RemoveRelationRequest, v1.RemoveRelationResponse]
+	submit              *connect.Client[v1.SubmitRequest, v1.SubmitResponse]
+	applyDecision       *connect.Client[v1.ApplyDecisionRequest, v1.ApplyDecisionResponse]
+	getPublishedDeck    *connect.Client[v1.GetPublishedDeckRequest, v1.GetPublishedDeckResponse]
+	getPublishedTrack   *connect.Client[v1.GetPublishedTrackRequest, v1.GetPublishedTrackResponse]
+	listPublishedDecks  *connect.Client[v1.ListPublishedDecksRequest, v1.ListPublishedDecksResponse]
+	listPublishedTracks *connect.Client[v1.ListPublishedTracksRequest, v1.ListPublishedTracksResponse]
 }
 
 // ListTags calls rel.knowledge.v1.KnowledgeService.ListTags.
@@ -434,6 +447,11 @@ func (c *knowledgeServiceClient) ListPublishedDecks(ctx context.Context, req *co
 	return c.listPublishedDecks.CallUnary(ctx, req)
 }
 
+// ListPublishedTracks calls rel.knowledge.v1.KnowledgeService.ListPublishedTracks.
+func (c *knowledgeServiceClient) ListPublishedTracks(ctx context.Context, req *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error) {
+	return c.listPublishedTracks.CallUnary(ctx, req)
+}
+
 // KnowledgeServiceHandler is an implementation of the rel.knowledge.v1.KnowledgeService service.
 type KnowledgeServiceHandler interface {
 	// Tags: the fixed, reviewed tag list.
@@ -484,6 +502,9 @@ type KnowledgeServiceHandler interface {
 	GetPublishedDeck(context.Context, *connect.Request[v1.GetPublishedDeckRequest]) (*connect.Response[v1.GetPublishedDeckResponse], error)
 	GetPublishedTrack(context.Context, *connect.Request[v1.GetPublishedTrackRequest]) (*connect.Response[v1.GetPublishedTrackResponse], error)
 	ListPublishedDecks(context.Context, *connect.Request[v1.ListPublishedDecksRequest]) (*connect.Response[v1.ListPublishedDecksResponse], error)
+	// ListPublishedTracks returns the latest published version of every track
+	// with its stats, in the order those versions were published.
+	ListPublishedTracks(context.Context, *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error)
 }
 
 // NewKnowledgeServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -625,6 +646,12 @@ func NewKnowledgeServiceHandler(svc KnowledgeServiceHandler, opts ...connect.Han
 		connect.WithSchema(knowledgeServiceMethods.ByName("ListPublishedDecks")),
 		connect.WithHandlerOptions(opts...),
 	)
+	knowledgeServiceListPublishedTracksHandler := connect.NewUnaryHandler(
+		KnowledgeServiceListPublishedTracksProcedure,
+		svc.ListPublishedTracks,
+		connect.WithSchema(knowledgeServiceMethods.ByName("ListPublishedTracks")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/rel.knowledge.v1.KnowledgeService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case KnowledgeServiceListTagsProcedure:
@@ -671,6 +698,8 @@ func NewKnowledgeServiceHandler(svc KnowledgeServiceHandler, opts ...connect.Han
 			knowledgeServiceGetPublishedTrackHandler.ServeHTTP(w, r)
 		case KnowledgeServiceListPublishedDecksProcedure:
 			knowledgeServiceListPublishedDecksHandler.ServeHTTP(w, r)
+		case KnowledgeServiceListPublishedTracksProcedure:
+			knowledgeServiceListPublishedTracksHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -766,4 +795,8 @@ func (UnimplementedKnowledgeServiceHandler) GetPublishedTrack(context.Context, *
 
 func (UnimplementedKnowledgeServiceHandler) ListPublishedDecks(context.Context, *connect.Request[v1.ListPublishedDecksRequest]) (*connect.Response[v1.ListPublishedDecksResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.knowledge.v1.KnowledgeService.ListPublishedDecks is not implemented"))
+}
+
+func (UnimplementedKnowledgeServiceHandler) ListPublishedTracks(context.Context, *connect.Request[v1.ListPublishedTracksRequest]) (*connect.Response[v1.ListPublishedTracksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.knowledge.v1.KnowledgeService.ListPublishedTracks is not implemented"))
 }

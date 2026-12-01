@@ -99,7 +99,10 @@ func proposal() *domain.Proposal {
 			{Key: "r1", Type: "requires", From: domain.NodeRef{Kind: domain.NodeCard, Key: "b"}, To: domain.NodeRef{Kind: domain.NodeCard, Key: "a"}},
 			{Key: "r2", Type: "requires", From: domain.NodeRef{Kind: domain.NodeDeck, Key: "d2"}, To: domain.NodeRef{Kind: domain.NodeDeck, Key: "d1"}},
 		},
-		Tracks: []*domain.ProposedTrack{{Key: "t1", Title: "Path", Decks: []string{"d1", "d2"}}},
+		Tracks: []*domain.ProposedTrack{
+			{Key: "t1", Title: "Path", Steps: []*domain.ProposedStep{{Deck: "d1"}, {Track: "series"}}},
+			{Key: "series", Title: "Series", Steps: []*domain.ProposedStep{{Deck: "d2"}}},
+		},
 	}
 	for _, c := range p.Cards {
 		c.Status = domain.ItemAccepted
@@ -111,6 +114,7 @@ func proposal() *domain.Proposal {
 		r.Status = domain.ItemAccepted
 	}
 	p.Tracks[0].Status = domain.ItemAccepted
+	p.Tracks[1].Status = domain.ItemAccepted
 	p.Tags[0].Status = domain.ItemAccepted
 	return p
 }
@@ -123,10 +127,10 @@ func TestApplyCreatesDraftsInDependencyOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	if strings.Join(f.calls, ",") != "CreateTag,CreateCardDraft,UpdateCardDraft,CreateCardDraft,UpdateCardDraft,"+
-		"CreateDeckDraft,UpdateDeckDraft,CreateDeckDraft,UpdateDeckDraft,AddRelation,AddRelation,CreateTrackDraft,UpdateTrackDraft" {
+		"CreateDeckDraft,UpdateDeckDraft,CreateDeckDraft,UpdateDeckDraft,AddRelation,AddRelation,CreateTrackDraft,UpdateTrackDraft,CreateTrackDraft,UpdateTrackDraft" {
 		t.Fatalf("calls = %v", f.calls)
 	}
-	if got.Cards[0].KnowledgeID != "c1" || got.Decks[1].KnowledgeID != "d4" || got.Relations[1].KnowledgeID != "r6" || got.Tracks[0].KnowledgeID != "t7" {
+	if got.Cards[0].KnowledgeID != "c1" || got.Decks[1].KnowledgeID != "d4" || got.Relations[1].KnowledgeID != "r6" || got.Tracks[1].KnowledgeID != "t7" || got.Tracks[0].KnowledgeID != "t8" {
 		t.Fatalf("knowledge ids not recorded: %+v %+v %+v %+v", got.Cards[0], got.Decks[1], got.Relations[1], got.Tracks[0])
 	}
 	if in.Cards[0].KnowledgeID != "" {
@@ -158,11 +162,15 @@ func TestApplyCreatesDraftsInDependencyOrder(t *testing.T) {
 	if deck.GetChecks()[0].GetAnswer() != "A." || !deck.GetGeneration().GetAuto() {
 		t.Fatalf("deck = %v", deck)
 	}
+	path := f.tracks["t8"].GetSteps()
+	if len(path) != 2 || path[0].GetId() != "d3" || path[1].GetId() != "t7" || path[1].GetKind() != kpb.TrackStepKind_TRACK_STEP_KIND_TRACK {
+		t.Fatalf("the path holds deck d1 then the nested series, created first: %v", path)
+	}
 	if r := f.relations[1]; r.GetFrom().GetId() != "d4" || r.GetTo().GetId() != "d3" || r.GetFrom().GetKind() != kpb.NodeKind_NODE_KIND_DECK {
 		t.Fatalf("deck relation = %v", r)
 	}
-	if ids := f.tracks["t7"].GetDeckIds(); len(ids) != 2 || ids[0] != "d3" || ids[1] != "d4" {
-		t.Fatalf("track decks = %v", ids)
+	if steps := f.tracks["t7"].GetSteps(); len(steps) != 1 || steps[0].GetId() != "d4" {
+		t.Fatalf("series steps = %v", steps)
 	}
 }
 
@@ -171,6 +179,7 @@ func TestApplySkipsWhatIsDiscardedOrAlreadyApplied(t *testing.T) {
 	p := proposal()
 	p.Cards[0].KnowledgeID = "existing-a" // applied by an earlier run
 	p.Tracks[0].Status = domain.ItemDiscarded
+	p.Tracks[1].Status = domain.ItemDiscarded
 	got, err := NewApplyService(f).Apply(context.Background(), p)
 	if err != nil {
 		t.Fatal(err)
@@ -200,5 +209,33 @@ func TestApplyRefusesProposalsNotReady(t *testing.T) {
 	p.Cards[1].Status = domain.ItemDiscarded // deck d2 still uses it
 	if _, err := NewApplyService(newFake()).Apply(context.Background(), p); err == nil {
 		t.Fatal("want refusal")
+	}
+}
+
+func TestApplyReversionsAnEditedTrack(t *testing.T) {
+	f := newFake()
+	p := proposal()
+	for _, c := range p.Cards {
+		c.KnowledgeID = "c-" + c.Key
+	}
+	for _, d := range p.Decks {
+		d.KnowledgeID = "d-" + d.Key
+	}
+	for _, r := range p.Relations {
+		r.KnowledgeID = "r-" + r.Key
+	}
+	p.Tracks[0].KnowledgeID, p.Tracks[0].Status = "t-path", domain.ItemEdited // already published, now restructured
+	got, err := NewApplyService(f).Apply(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Tracks[0].KnowledgeID != "t-path" || f.tracks["t-path"] == nil {
+		t.Fatalf("an edited track keeps its id and gets a new draft: %v", f.calls)
+	}
+	if steps := f.tracks["t-path"].GetSteps(); steps[1].GetId() != got.Tracks[1].KnowledgeID {
+		t.Fatalf("its new steps point at the newly created series: %v", steps)
+	}
+	if strings.Count(strings.Join(f.calls, ","), "CreateTrackDraft") != 1 {
+		t.Fatalf("only the new series is created: %v", f.calls)
 	}
 }
