@@ -22,17 +22,18 @@ Every service and app is its own folder at the repo root. Every Go service folde
 ```
 /go.work                      Go workspace tying all Go modules together
 /user/        go.mod (rel/user)       domain/ repository/ service/
-/knowledge/   go.mod (rel/knowledge)  domain/ repository/ service/
+/knowledge/   go.mod (rel/knowledge)  domain/ repository/ service/ handler/ (gRPC)
 /review/      go.mod (rel/review)     domain/ repository/ service/
 /learning/    go.mod (rel/learning)   domain/ repository/ service/
 /gateway/     go.mod (rel/gateway)    handler/ (BFF: HTTP routes, auth middleware, aggregation; no domain)
+/cmd/         go.mod (rel/cmd)        rel/: the server, wiring every service into one process (the modular monolith); seed/: sample data over gRPC
 /contracts/   go.mod (rel/contracts)  proto/rel/<service>/v1/*.proto → gen/go/rel/<service>/v1 (buf lint + buf generate)
 /pkg/         go.mod (rel/pkg)        shared Go libraries (copied from go-commons)
 /dashboard/                   Next.js: creator and internal (review) dashboards
 /app/                         viewer app: mobile-first (stack below)
 ```
 
-**One Go module per folder from day 1.** A service can only import another service's exported packages through its module, and the boundary is visible in each `go.mod`. Only `monolith/` depends on every service.
+**One Go module per folder from day 1.** A service can only import another service's exported packages through its module, and the boundary is visible in each `go.mod`. Only `cmd/` depends on every service.
 
 **Viewer app stack (proposed):** React web, mobile-first, installable as a PWA. One codebase for phone and desktop, no app-store releases, and it shares TypeScript types and schemas with the Next.js dashboard. Move to React Native (Expo) only if a native-only feature becomes essential.
 
@@ -304,6 +305,15 @@ The caller's user id comes from the request context, set by the gateway; request
 - **Submit:** load → validate → compute content hashes (deck hash over its cards' hashes) → move everything to in review in one MongoDB transaction → publish `VersionSubmitted`. If the subject is already in review, it is a retry: nothing is saved and the event is published again.
 - **ApplyDecision:** move every version and relation to published (or back to draft) in one MongoDB transaction, skipping anything already there (retry). On approval, then write tags, identities, versions and relations to Neo4j and publish `…VersionPublished`. A failed graph write returns an error; the retry finds MongoDB already published and only redoes the graph.
 - `BaseEventPublisher.Publish` takes `interface{}` rather than `any`: the pegomock version in use cannot mock the `any` alias.
+
+### Handlers and running locally
+
+- `knowledge/handler` implements the gRPC `KnowledgeService`: it maps proto ↔ domain and service errors ↔ gRPC status codes (InvalidRequest → InvalidArgument, Forbidden → PermissionDenied, NotFound → NotFound, UnprocessableEntity → FailedPrecondition, AlreadyExists → AlreadyExists, InvalidUser → Unauthenticated, anything else → Internal). No rules live here.
+- **Caller identity:** the user id travels in gRPC metadata `x-user-id`, set by the gateway after authentication. The knowledge service trusts it because only internal callers can reach it.
+- **`ApplyDecision`** is for the Review service only; the gateway must never expose it.
+- **Run:** `docker compose up -d`, then `go run ./cmd/rel` (gRPC on `:9090`, reflection enabled for `grpcurl`). Configuration is env-only (`REL_GRPC_ADDRESS`, `REL_MONGO_URI`, `REL_MONGO_DATABASE`, `REL_NEO4J_*`, `REL_S3_*`), with defaults matching docker-compose.
+- **Sample data:** `go run ./cmd/seed` creates and publishes the "Replication basics" deck (6 cards, 5 `requires` relations, 3 tags) through the gRPC API. Each run creates a new deck; tags are reused.
+- Events are logged (`LogEventPublisher`) until a consuming service exists.
 
 ---
 
