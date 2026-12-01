@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package rel.gateway.v1;
+
+import "rel/knowledge/v1/knowledge.proto";
+
+option go_package = "rel/contracts/gen/go/rel/gateway/v1;gatewayv1";
+
+// ReaderService serves the viewer app's screens. The gateway decides what is
+// on each screen and in what order; the app only knows how to draw each
+// widget. See frontend.md, "Server-driven layouts".
+//
+// Clients send the header `x-rel-client: catalogue=<n>; app=<platform>@<version>`.
+// catalogue is the widget catalogue version the app understands; widgets
+// newer than it are replaced by a fallback or left out.
+service ReaderService {
+  // GetScreen returns a screen's layout and content.
+  // name: "home", "deck" (params: deck_id), "deck_finish" (params: deck_id).
+  rpc GetScreen(GetScreenRequest) returns (GetScreenResponse);
+}
+
+message GetScreenRequest {
+  string name = 1;
+  map<string, string> params = 2;
+}
+
+message GetScreenResponse {
+  Screen screen = 1;
+}
+
+message Screen {
+  string name = 1;
+  // Browser tab / navigation title.
+  string title = 2;
+  // Drawn top to bottom.
+  repeated Widget widgets = 3;
+}
+
+// Widget is one block of a screen. Apps skip widget kinds they do not know.
+// Fields are only ever added; a widget whose meaning changes becomes a new
+// kind.
+message Widget {
+  // Stable within the screen.
+  string id = 1;
+  oneof kind {
+    HeaderWidget header = 10;
+    ShelfWidget shelf = 11;
+    TextWidget text = 12;
+    DeckReaderWidget deck_reader = 13;
+    FinishWidget finish = 14;
+    EmptyStateWidget empty_state = 15;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+// Action is what the app does when a widget is tapped. Apps disable the tap
+// for action kinds they do not know.
+message Action {
+  oneof kind {
+    OpenScreen open_screen = 1;
+    OpenURL open_url = 2;
+  }
+}
+
+// OpenScreen navigates to a server screen.
+message OpenScreen {
+  string name = 1;
+  map<string, string> params = 2;
+}
+
+// OpenURL opens an external http(s) link.
+message OpenURL {
+  string url = 1;
+}
+
+// Button is a labelled action.
+message Button {
+  string label = 1;
+  Action action = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Widgets (catalogue version 1)
+// ---------------------------------------------------------------------------
+
+message HeaderWidget {
+  string title = 1;
+  string subtitle = 2;
+  // Optional: shown as a back control.
+  Action back = 3;
+}
+
+// ShelfWidget is a titled row of decks that scrolls sideways.
+message ShelfWidget {
+  string title = 1;
+  repeated DeckThumbnail decks = 2;
+}
+
+message DeckThumbnail {
+  string deck_id = 1;
+  string title = 2;
+  Cover cover = 3;
+  // Short facts shown under the title, e.g. "6 cards", "9 min". What a
+  // thumbnail shows is decided here, not in the app.
+  repeated string facts = 4;
+  repeated string tags = 5;
+  Action action = 6;
+}
+
+// Cover is a deck's cover: an image when it has one, otherwise a generated
+// one drawn from the title and a tone.
+message Cover {
+  // Index into the app's cover palette (design tokens live in the app); the
+  // app wraps it with modulo, so any value is safe.
+  int32 tone = 1;
+  // Optional image; when set the app draws it instead of a generated cover.
+  string image_url = 2;
+}
+
+// TextWidget is a block of restricted Markdown (same allowlist as cards).
+message TextWidget {
+  string markdown = 1;
+}
+
+// DeckReaderWidget is a whole deck. The app runs card-by-card reading inside
+// it: position, progress, next/back, swipe.
+message DeckReaderWidget {
+  string deck_id = 1;
+  int32 version = 2;
+  string title = 3;
+  repeated ReaderCard cards = 4;
+  // Download URL for every media asset the cards use, by asset id.
+  map<string, string> asset_urls = 5;
+  int32 estimated_minutes = 6;
+  // Where to go after the last card.
+  Action finish = 7;
+  // Where "close" goes.
+  Action close = 8;
+}
+
+message ReaderCard {
+  string card_id = 1;
+  int32 version = 2;
+  repeated rel.knowledge.v1.MediaItem media_items = 3;
+  repeated rel.knowledge.v1.Citation citations = 4;
+}
+
+// FinishWidget ends a deck: a message, the deck's checks as optional
+// "Test yourself" questions, and what to do next.
+message FinishWidget {
+  string deck_id = 1;
+  string title = 2;
+  string message = 3;
+  repeated FinishCheck checks = 4;
+  repeated Button actions = 5;
+}
+
+// FinishCheck is a question with its answer, revealed by the reader.
+message FinishCheck {
+  string id = 1;
+  string prompt = 2;
+  string answer = 3;
+}
+
+// EmptyStateWidget is shown when a screen has nothing to show.
+message EmptyStateWidget {
+  string message = 1;
+  // Optional.
+  Button action = 2;
+}
