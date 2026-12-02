@@ -14,6 +14,8 @@ type Config struct {
 	// through its gRPC API.
 	GatewayAddress        string
 	GatewayAllowedOrigins []string
+	// HomePinnedTracks are track titles shown first on the home screen.
+	HomePinnedTracks []string
 
 	MongoURI      string
 	MongoDatabase string
@@ -39,16 +41,18 @@ func LoadConfig() *Config {
 		GatewayAddress: env("REL_GATEWAY_ADDRESS", ":8080"),
 		// Comma-separated origins allowed to call the gateway from a browser.
 		GatewayAllowedOrigins: strings.Split(env("REL_GATEWAY_ALLOWED_ORIGINS", "http://localhost:3000"), ","),
-		MongoURI:              env("REL_MONGO_URI", "mongodb://localhost:27017/?replicaSet=rs0&directConnection=true"),
-		MongoDatabase:         env("REL_MONGO_DATABASE", "rel"),
-		Neo4jURI:              env("REL_NEO4J_URI", "bolt://localhost:7687"),
-		Neo4jUser:             env("REL_NEO4J_USER", "neo4j"),
-		Neo4jPassword:         env("REL_NEO4J_PASSWORD", "relpassword"),
-		S3Endpoint:            env("REL_S3_ENDPOINT", "http://localhost:8333"),
-		S3PublicEndpoint:      os.Getenv("REL_S3_PUBLIC_ENDPOINT"),
-		S3Region:              env("REL_S3_REGION", "us-east-1"),
-		S3Bucket:              env("REL_S3_BUCKET", "rel-media"),
-		Timeout:               10 * time.Second,
+		// Comma-separated track titles pinned to the top of home, in order.
+		HomePinnedTracks: strings.Split(env("REL_HOME_PINNED_TRACKS", "What is REL?"), ","),
+		MongoURI:         env("REL_MONGO_URI", "mongodb://localhost:27017/?replicaSet=rs0&directConnection=true"),
+		MongoDatabase:    env("REL_MONGO_DATABASE", "rel"),
+		Neo4jURI:         env("REL_NEO4J_URI", "bolt://localhost:7687"),
+		Neo4jUser:        env("REL_NEO4J_USER", "neo4j"),
+		Neo4jPassword:    env("REL_NEO4J_PASSWORD", "relpassword"),
+		S3Endpoint:       env("REL_S3_ENDPOINT", "http://localhost:8333"),
+		S3PublicEndpoint: os.Getenv("REL_S3_PUBLIC_ENDPOINT"),
+		S3Region:         env("REL_S3_REGION", "us-east-1"),
+		S3Bucket:         env("REL_S3_BUCKET", "rel-media"),
+		Timeout:          10 * time.Second,
 	}
 }
 

@@ -18,7 +18,22 @@ service ReaderService {
   // name: "home", "track" (params: track_id), "deck" and "deck_finish"
   // (params: deck_id, and track_id when the deck is read as part of a track).
   rpc GetScreen(GetScreenRequest) returns (GetScreenResponse);
+  // RecordQuestion keeps a reader's question about a card, so creators can
+  // improve the deck where readers get stuck. REL does not answer it.
+  rpc RecordQuestion(RecordQuestionRequest) returns (RecordQuestionResponse);
 }
+
+message RecordQuestionRequest {
+  string card_id = 1;
+  int32 card_version = 2;
+  string deck_id = 3;
+  // The track the deck is read in, if any.
+  string track_id = 4;
+  // At most 500 characters.
+  string question = 5;
+}
+
+message RecordQuestionResponse {}
 
 message GetScreenRequest {
   string name = 1;
@@ -104,9 +119,12 @@ message ShelfWidget {
   reserved 2;
   reserved "decks";
   repeated ShelfItem items = 3;
-  // Optional: where the whole collection lives (e.g. a track's list of
-  // parts). Apps show it as a last tile in the row and make the title open it.
+  // Optional: a "See all" tile at the end of the row, sent only when the row
+  // does not already show the whole collection.
   Button more = 4;
+  // Optional: what the shelf title opens (e.g. a track's list of parts), sent
+  // whether or not the row shows everything.
+  Action title_action = 5;
 }
 
 message ShelfItem {
@@ -166,6 +184,24 @@ message DeckReaderWidget {
   Action finish = 7;
   // Where "close" goes.
   Action close = 8;
+  // Optional: lets the reader ask about a card. Absent means no Ask.
+  AskConfig ask = 9;
+}
+
+// AskConfig is the wording of a card's Ask feature: the reader writes a
+// question, it is recorded, and the card's text plus the question is shared
+// to the reader's own AI app (or copied).
+message AskConfig {
+  // e.g. "Ask about this card".
+  string label = 1;
+  string placeholder = 2;
+  // e.g. "Ask in my AI app".
+  string share_label = 3;
+  // First line of the shared text, before the card's text.
+  string share_intro = 4;
+  // Shown after sharing, e.g. that the question helps improve the deck.
+  string thanks = 5;
+  int32 max_length = 6;
 }
 
 message ReaderCard {
@@ -173,6 +209,8 @@ message ReaderCard {
   int32 version = 2;
   repeated rel.knowledge.v1.MediaItem media_items = 3;
   repeated rel.knowledge.v1.Citation citations = 4;
+  // Decks to read next for more on this card; each opens a deck.
+  repeated Button further_reading = 5;
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional

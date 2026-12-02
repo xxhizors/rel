@@ -34,6 +34,7 @@ describe("ShelfWidget see all", () => {
           title: "Learn the REL frontend",
           items: [{ kind: { case: "deck", value: { deckId: "d1", title: "Overview", action: openScreen("deck", { deck_id: "d1" }) } } }],
           more: { label: "See all 5 parts", action: openScreen("track", { track_id: "t1" }) },
+          titleAction: openScreen("track", { track_id: "t1" }),
         })}
       />,
     );
@@ -41,6 +42,20 @@ describe("ShelfWidget see all", () => {
     expect(screen.getByRole("link", { name: /^Learn the REL frontend/ }).getAttribute("href")).toBe("/tracks/t1");
     const links = screen.getAllByRole("link");
     expect(links[links.length - 1]!.textContent).toContain("See all 5 parts");
+  });
+
+  it("links the title without a See all tile when the row shows every part", () => {
+    render(
+      <ShelfWidget
+        widget={create(ShelfWidgetSchema, {
+          title: "What is REL?",
+          items: [{ kind: { case: "deck", value: { deckId: "d1", title: "What REL is", action: openScreen("deck", { deck_id: "d1" }) } } }],
+          titleAction: openScreen("track", { track_id: "t9" }),
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /^What is REL\?/ }).getAttribute("href")).toBe("/tracks/t9");
+    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
   });
 
   it("has no See all tile when the shelf has no collection", () => {

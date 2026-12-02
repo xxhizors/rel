@@ -30,11 +30,11 @@ test("home → nested track → part 1 → finish → next part", async ({ page 
   await expect(page).toHaveURL(/\/tracks\//);
 });
 
-test("home → See all opens the track's list of parts", async ({ page }) => {
+test("home → a track row's title opens the track's list of parts", async ({ page }) => {
   await page.goto("/");
-  const seeAll = page.getByRole("link", { name: /^See all \d+ parts$/ }).first();
-  test.skip((await seeAll.count()) === 0, "no track published");
-  await seeAll.click();
+  const title = page.locator("section h2 a[href^='/tracks/']").first();
+  test.skip((await title.count()) === 0, "no track published");
+  await title.click();
   await expect(page).toHaveURL(/\/tracks\//);
   await expect(page.locator("ol a").first()).toBeVisible();
 });

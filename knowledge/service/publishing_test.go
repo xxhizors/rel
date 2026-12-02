@@ -619,3 +619,31 @@ func TestGetMediaURLs(t *testing.T) {
 		t.Fatal("no ids, no URLs")
 	}
 }
+
+func TestPublishedDeckFurtherReading(t *testing.T) {
+	e := newEnv(t)
+	c1, c2 := textCard("c1", 1, domain.StatusPublished, "u1"), textCard("c2", 1, domain.StatusPublished, "u1")
+	dv := &domain.DeckVersion{DeckID: "news", Version: 1, Status: domain.StatusPublished, Cards: []domain.CardRef{c1.Ref(), c2.Ref()}}
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(&repository.PublishedDeckFilter{DeckIDs: []string{"news"}}))).ThenReturn([]*domain.DeckVersion{dv}, ok())
+	When(e.cards.GetCardVersions(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardVersion{c1, c2}, ok())
+	link := func(id, from, to string, status domain.VersionStatus) *domain.Relation {
+		return &domain.Relation{ID: id, From: domain.CardNode(from), To: domain.DeckNode(to), Type: domain.RelationSeeAlso, Status: status}
+	}
+	When(e.relations.ListFrom(anyCtx(), Any[[]domain.NodeRef]())).ThenReturn([]*domain.Relation{
+		link("r2", "c2", "bills", domain.StatusPublished),
+		link("r1", "c1", "bills", domain.StatusPublished),
+		link("r3", "c1", "draft-deck", domain.StatusPublished),
+		link("r4", "c1", "other", domain.StatusDraft),
+		link("r5", "c1", "news", domain.StatusPublished),
+		requires("r6", domain.CardNode("c2"), domain.CardNode("c1"), domain.StatusPublished, "u1"),
+	}, ok())
+	When(e.decks.ListLatestPublishedDeckVersions(anyCtx(), Eq(&repository.PublishedDeckFilter{DeckIDs: []string{"bills", "bills", "draft-deck"}}))).
+		ThenReturn([]*domain.DeckVersion{{DeckID: "bills", Version: 2, Title: "India's 2026 delimitation bills", Status: domain.StatusPublished}}, ok())
+
+	got, cerr := NewReadingService(e.deps).GetPublishedDeck(e.ctx, "news")
+	requireOK(t, cerr)
+	if len(got.FurtherReading) != 2 || got.FurtherReading[0].CardID != "c1" || got.FurtherReading[1].CardID != "c2" ||
+		got.FurtherReading[0].DeckTitle != "India's 2026 delimitation bills" {
+		t.Fatalf("published links to published decks, in card order: %+v", got.FurtherReading)
+	}
+}

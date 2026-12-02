@@ -26,6 +26,7 @@ type BaseKnowledgeWriter interface {
 	UpdateCardDraft(ctx context.Context, in *kpb.UpdateCardDraftRequest, opts ...grpc.CallOption) (*kpb.UpdateCardDraftResponse, error)
 	GetCard(ctx context.Context, in *kpb.GetCardRequest, opts ...grpc.CallOption) (*kpb.GetCardResponse, error)
 	CreateDeckDraft(ctx context.Context, in *kpb.CreateDeckDraftRequest, opts ...grpc.CallOption) (*kpb.CreateDeckDraftResponse, error)
+	GetDeck(ctx context.Context, in *kpb.GetDeckRequest, opts ...grpc.CallOption) (*kpb.GetDeckResponse, error)
 	UpdateDeckDraft(ctx context.Context, in *kpb.UpdateDeckDraftRequest, opts ...grpc.CallOption) (*kpb.UpdateDeckDraftResponse, error)
 	AddRelation(ctx context.Context, in *kpb.AddRelationRequest, opts ...grpc.CallOption) (*kpb.AddRelationResponse, error)
 	CreateTrackDraft(ctx context.Context, in *kpb.CreateTrackDraftRequest, opts ...grpc.CallOption) (*kpb.CreateTrackDraftResponse, error)
@@ -41,10 +42,12 @@ func NewApplyService(knowledge BaseKnowledgeWriter) *ApplyService {
 }
 
 // Apply writes every accepted or edited item that is not yet in Knowledge as
-// a draft, in dependency order: tags, cards, decks, relations, tracks. It
-// returns a copy of the proposal with each new item's Knowledge id. On error
-// the returned copy holds what was applied so far, so a retry continues
-// instead of duplicating.
+// a draft, in dependency order: tags, cards, decks, relations, tracks. Items
+// already in Knowledge and marked edited (cards, decks, tracks) get a new
+// draft version with the proposal's content. It returns a copy of the
+// proposal with each new item's Knowledge id. On error the returned copy
+// holds what was applied so far, so a retry continues instead of
+// duplicating.
 func (s *ApplyService) Apply(ctx context.Context, p *domain.Proposal) (*domain.Proposal, error) {
 	if err := p.ValidateApply(); err != nil {
 		return nil, fmt.Errorf("proposal %s is not ready to apply: %w", p.ID, err)
@@ -90,7 +93,8 @@ func (a *applier) tags(ctx context.Context) error {
 
 func (a *applier) cards(ctx context.Context) error {
 	for _, c := range a.p.Cards {
-		if c.KnowledgeID != "" {
+		edited := c.KnowledgeID != "" && c.Status == domain.ItemEdited
+		if c.KnowledgeID != "" && !edited {
 			ref, err := a.latestCardRef(ctx, c.KnowledgeID)
 			if err != nil {
 				return fmt.Errorf("card %s: %w", c.Key, err)
@@ -101,12 +105,16 @@ func (a *applier) cards(ctx context.Context) error {
 		if !c.Status.Applies() {
 			continue
 		}
-		created, err := a.s.knowledge.CreateCardDraft(ctx, &kpb.CreateCardDraftRequest{})
-		if err != nil {
-			return fmt.Errorf("card %s: %w", c.Key, err)
+		id := c.KnowledgeID
+		if id == "" {
+			created, err := a.s.knowledge.CreateCardDraft(ctx, &kpb.CreateCardDraftRequest{})
+			if err != nil {
+				return fmt.Errorf("card %s: %w", c.Key, err)
+			}
+			id = created.GetCard().GetId()
 		}
-		id := created.GetCard().GetId()
-		_, err = a.s.knowledge.UpdateCardDraft(ctx, &kpb.UpdateCardDraftRequest{
+		// On a published card this starts a new draft version.
+		updated, err := a.s.knowledge.UpdateCardDraft(ctx, &kpb.UpdateCardDraftRequest{
 			CardId:     id,
 			MediaItems: mediaItems(c.Items),
 			Tags:       c.Tags,
@@ -117,7 +125,7 @@ func (a *applier) cards(ctx context.Context) error {
 			return fmt.Errorf("card %s (%s): %w", c.Key, id, err)
 		}
 		c.KnowledgeID = id
-		a.cardRefs[c.Key] = &kpb.CardRef{CardId: id, Version: created.GetVersion().GetVersion()}
+		a.cardRefs[c.Key] = &kpb.CardRef{CardId: id, Version: updated.GetVersion().GetVersion()}
 	}
 	return nil
 }
@@ -136,20 +144,34 @@ func (a *applier) latestCardRef(ctx context.Context, id string) (*kpb.CardRef, e
 
 func (a *applier) decks(ctx context.Context) error {
 	for _, d := range a.p.Decks {
-		if d.KnowledgeID != "" || !d.Status.Applies() {
+		edited := d.KnowledgeID != "" && d.Status == domain.ItemEdited
+		if (d.KnowledgeID != "" && !edited) || !d.Status.Applies() {
 			continue
 		}
-		created, err := a.s.knowledge.CreateDeckDraft(ctx, &kpb.CreateDeckDraftRequest{})
-		if err != nil {
-			return fmt.Errorf("deck %s: %w", d.Key, err)
+		id, cover := d.KnowledgeID, ""
+		if edited {
+			// Keep what the proposal does not describe, such as the cover.
+			current, err := a.s.knowledge.GetDeck(ctx, &kpb.GetDeckRequest{DeckId: id})
+			if err != nil {
+				return fmt.Errorf("deck %s (%s): %w", d.Key, id, err)
+			}
+			if vs := current.GetVersions(); len(vs) > 0 {
+				cover = vs[len(vs)-1].GetCoverAssetId()
+			}
+		} else {
+			created, err := a.s.knowledge.CreateDeckDraft(ctx, &kpb.CreateDeckDraftRequest{})
+			if err != nil {
+				return fmt.Errorf("deck %s: %w", d.Key, err)
+			}
+			id = created.GetDeck().GetId()
 		}
-		id := created.GetDeck().GetId()
 		refs := make([]*kpb.CardRef, len(d.Cards))
 		for i, k := range d.Cards {
 			refs[i] = a.cardRefs[k]
 		}
-		_, err = a.s.knowledge.UpdateDeckDraft(ctx, &kpb.UpdateDeckDraftRequest{
+		_, err := a.s.knowledge.UpdateDeckDraft(ctx, &kpb.UpdateDeckDraftRequest{
 			DeckId: id, Title: d.Title, Cards: refs, Tags: d.Tags, Checks: checks(d.Checks), Generation: a.generation(),
+			CoverAssetId: cover,
 		})
 		if err != nil {
 			return fmt.Errorf("deck %s (%s): %w", d.Key, id, err)
@@ -164,6 +186,7 @@ var relationTypes = map[string]kpb.RelationType{
 	"follows":     kpb.RelationType_RELATION_TYPE_FOLLOWS,
 	"updates":     kpb.RelationType_RELATION_TYPE_UPDATES,
 	"contradicts": kpb.RelationType_RELATION_TYPE_CONTRADICTS,
+	"see_also":    kpb.RelationType_RELATION_TYPE_SEE_ALSO,
 }
 
 func (a *applier) relations(ctx context.Context) error {

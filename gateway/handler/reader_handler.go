@@ -15,14 +15,27 @@ import (
 	"rel/gateway/service"
 )
 
+// BaseQuestionService records readers' questions. Errors are *connect.Error.
+type BaseQuestionService interface {
+	RecordQuestion(ctx context.Context, req *pb.RecordQuestionRequest) error
+}
+
 type ReaderHandler struct {
-	screens service.BaseScreenService
+	screens   service.BaseScreenService
+	questions BaseQuestionService
 }
 
 var _ gatewayv1connect.ReaderServiceHandler = (*ReaderHandler)(nil)
 
-func NewReaderHandler(screens service.BaseScreenService) *ReaderHandler {
-	return &ReaderHandler{screens: screens}
+func NewReaderHandler(screens service.BaseScreenService, questions BaseQuestionService) *ReaderHandler {
+	return &ReaderHandler{screens: screens, questions: questions}
+}
+
+func (h *ReaderHandler) RecordQuestion(ctx context.Context, req *connect.Request[pb.RecordQuestionRequest]) (*connect.Response[pb.RecordQuestionResponse], error) {
+	if err := h.questions.RecordQuestion(ctx, req.Msg); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&pb.RecordQuestionResponse{}), nil
 }
 
 func (h *ReaderHandler) GetScreen(ctx context.Context, req *connect.Request[pb.GetScreenRequest]) (*connect.Response[pb.GetScreenResponse], error) {

@@ -75,6 +75,7 @@ var relationshipTypes = map[domain.RelationType]string{
 	domain.RelationFollows:     "FOLLOWS",
 	domain.RelationUpdates:     "UPDATES",
 	domain.RelationContradicts: "CONTRADICTS",
+	domain.RelationSeeAlso:     "SEE_ALSO",
 }
 
 // relationDataPrefix marks relation data stored as relationship properties.

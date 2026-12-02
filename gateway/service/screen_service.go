@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"hash/fnv"
+	"slices"
 
 	"connectrpc.com/connect"
 	"google.golang.org/grpc"
@@ -32,8 +33,8 @@ const (
 	ParamTrackID = "track_id"
 )
 
-// HomeRowLimit is how many parts of a track a home row shows before its
-// "See all" tile.
+// HomeRowLimit is how many parts of a track a home row shows; a track with
+// more gets a "See all" tile.
 const HomeRowLimit = 4
 
 // CoverTones is how many generated cover tones the apps' palette has. Apps
@@ -58,10 +59,22 @@ type BaseScreenService interface {
 
 type ScreenService struct {
 	knowledge BaseKnowledgeReader
+	// pinned are track titles shown first on home, in this order.
+	pinned []string
 }
 
 func NewScreenService(knowledge BaseKnowledgeReader) *ScreenService {
 	return &ScreenService{knowledge: knowledge}
+}
+
+// WithPinnedTracks returns a copy that shows the tracks with these titles
+// first on home, in the given order; other tracks follow in publishing order.
+// Titles, unlike ids, are the same in every environment. (Later, home layouts
+// become data edited from the dashboard.)
+func (s *ScreenService) WithPinnedTracks(titles []string) *ScreenService {
+	c := *s
+	c.pinned = titles
+	return &c
 }
 
 func (s *ScreenService) GetScreen(ctx context.Context, client Client, name string, params map[string]string) (*pb.Screen, error) {
@@ -89,7 +102,8 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 }
 
 // home: a header, then one shelf per top-level track (a track no other track
-// contains) with its first parts in order and a "See all" link to the track,
+// contains) with its first parts in order, a title that opens the track and,
+// when it has more parts than the row shows, a "See all" tile,
 // then a shelf of decks that are in no track. A nested track shows as one
 // tile.
 func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
@@ -100,7 +114,7 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 	screen := &pb.Screen{Name: ScreenHome, Title: "REL", Widgets: []*pb.Widget{
 		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{Title: "REL", Subtitle: "Read, evaluate, learn"}}},
 	}}
-	for _, t := range cat.topLevel() {
+	for _, t := range pinnedFirst(cat.topLevel(), s.pinned) {
 		trackID := t.GetTrack().GetTrackId()
 		var items []*pb.ShelfItem
 		for i, step := range t.GetTrack().GetSteps() {
@@ -112,9 +126,10 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 			continue
 		}
 		row := shelf("track:"+trackID, t.GetTrack().GetTitle(), items[:min(len(items), HomeRowLimit)])
-		row.GetShelf().More = &pb.Button{
-			Label:  "See all " + plural(len(items), "part"),
-			Action: openScreen(ScreenTrack, map[string]string{ParamTrackID: trackID}),
+		openTrack := openScreen(ScreenTrack, map[string]string{ParamTrackID: trackID})
+		row.GetShelf().TitleAction = openTrack
+		if len(items) > HomeRowLimit {
+			row.GetShelf().More = &pb.Button{Label: "See all " + plural(len(items), "part"), Action: openTrack}
 		}
 		screen.Widgets = append(screen.Widgets, row)
 	}
@@ -191,13 +206,21 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 	if err != nil {
 		return nil, err
 	}
+	further := map[string][]*pb.Button{}
+	for _, f := range res.GetFurtherReading() {
+		further[f.GetCardId()] = append(further[f.GetCardId()], &pb.Button{
+			Label:  f.GetDeckTitle(),
+			Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: f.GetDeckId()}),
+		})
+	}
 	cards := make([]*pb.ReaderCard, len(res.GetCards()))
 	for i, c := range res.GetCards() {
 		cards[i] = &pb.ReaderCard{
-			CardId:     c.GetCardId(),
-			Version:    c.GetVersion(),
-			MediaItems: c.GetMediaItems(),
-			Citations:  c.GetProvenance().GetCitations(),
+			CardId:         c.GetCardId(),
+			Version:        c.GetVersion(),
+			MediaItems:     c.GetMediaItems(),
+			Citations:      c.GetProvenance().GetCitations(),
+			FurtherReading: further[c.GetCardId()],
 		}
 	}
 	closeTo := openScreen(ScreenHome, nil)
@@ -214,6 +237,7 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			EstimatedMinutes: res.GetStats().GetEstimatedMinutes(),
 			Finish:           openScreen(ScreenDeckFinish, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
 			Close:            closeTo,
+			Ask:              askConfig(),
 		}}},
 	}}, nil
 }
@@ -388,6 +412,32 @@ func (c *catalogue) topLevel() []*kpb.PublishedTrackSummary {
 			out = append(out, t)
 		}
 	}
+	return out
+}
+
+// pinnedFirst orders tracks with pinned titles first (in pinned order), then
+// the rest in their existing order.
+func pinnedFirst(tracks []*kpb.PublishedTrackSummary, pinned []string) []*kpb.PublishedTrackSummary {
+	rank := make(map[string]int, len(pinned))
+	for i, title := range pinned {
+		if _, seen := rank[title]; !seen {
+			rank[title] = i
+		}
+	}
+	out := slices.Clone(tracks)
+	slices.SortStableFunc(out, func(a, b *kpb.PublishedTrackSummary) int {
+		ra, okA := rank[a.GetTrack().GetTitle()]
+		rb, okB := rank[b.GetTrack().GetTitle()]
+		switch {
+		case okA && okB:
+			return ra - rb
+		case okA:
+			return -1
+		case okB:
+			return 1
+		}
+		return 0
+	})
 	return out
 }
 

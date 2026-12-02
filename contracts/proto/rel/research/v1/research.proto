@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package rel.research.v1;
+
+option go_package = "rel/contracts/gen/go/rel/research/v1;researchv1";
+
+// ResearchService turns raw input into proposed knowledge. For now it records
+// readers' questions about cards, so creators can see where readers get stuck
+// and improve those decks.
+service ResearchService {
+  // RecordQuestion stores a reader's question about one card. REL does not
+  // answer it; the reader takes it to their own AI app.
+  rpc RecordQuestion(RecordQuestionRequest) returns (RecordQuestionResponse);
+  // ListQuestions returns questions, newest first, optionally for one deck.
+  rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+}
+
+// Question is a reader's doubt about one card. No reader identity is stored
+// until readers have accounts.
+message Question {
+  string id = 1;
+  string card_id = 2;
+  int32 card_version = 3;
+  // The deck the card was read in, and the track if read as part of one.
+  string deck_id = 4;
+  string track_id = 5;
+  // At most 500 characters.
+  string text = 6;
+  int64 created_at = 7;
+}
+
+message RecordQuestionRequest {
+  string card_id = 1;
+  int32 card_version = 2;
+  string deck_id = 3;
+  string track_id = 4;
+  string text = 5;
+}
+
+message RecordQuestionResponse {
+  Question question = 1;
+}
+
+message ListQuestionsRequest {
+  // Optional: only questions asked in this deck.
+  string deck_id = 1;
+}
+
+message ListQuestionsResponse {
+  repeated Question questions = 1;
+}

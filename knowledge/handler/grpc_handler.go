@@ -247,7 +247,11 @@ func (h *KnowledgeHandler) GetPublishedDeck(ctx context.Context, req *pb.GetPubl
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
 	}
-	return &pb.GetPublishedDeckResponse{Deck: deckVersionToPB(res.Deck), Cards: cardVersionsToPB(res.Cards), Stats: deckStatsToPB(res.Stats)}, nil
+	further := make([]*pb.FurtherReading, len(res.FurtherReading))
+	for i, f := range res.FurtherReading {
+		further[i] = &pb.FurtherReading{CardId: f.CardID, DeckId: f.DeckID, DeckTitle: f.DeckTitle}
+	}
+	return &pb.GetPublishedDeckResponse{Deck: deckVersionToPB(res.Deck), Cards: cardVersionsToPB(res.Cards), Stats: deckStatsToPB(res.Stats), FurtherReading: further}, nil
 }
 
 func (h *KnowledgeHandler) GetPublishedTrack(ctx context.Context, req *pb.GetPublishedTrackRequest) (*pb.GetPublishedTrackResponse, error) {

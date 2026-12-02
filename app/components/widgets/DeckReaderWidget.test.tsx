@@ -69,4 +69,30 @@ describe("DeckReaderWidget", () => {
     render(<DeckReaderWidget widget={widget} />);
     expect(screen.getByRole("link", { name: "Close deck" }).getAttribute("href")).toBe("/");
   });
+
+  it("hides the bottom bar while a question is being written", async () => {
+    const withAsk = create(DeckReaderWidgetSchema, {
+      deckId: widget.deckId, title: widget.title, cards: widget.cards, finish: widget.finish, close: widget.close,
+      ask: { label: "Ask about this card", shareLabel: "Ask in my AI app", maxLength: 500 },
+    });
+    render(<DeckReaderWidget widget={withAsk} />);
+    expect(screen.getByRole("navigation", { name: "Cards" })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Ask about this card" }));
+    expect(screen.queryByRole("navigation", { name: "Cards" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("navigation", { name: "Cards" })).toBeTruthy();
+  });
+
+  it("shows a card's further reading as links to decks", () => {
+    const withLink = create(DeckReaderWidgetSchema, {
+      deckId: widget.deckId, title: widget.title, finish: widget.finish, close: widget.close,
+      cards: [{ ...card("c1", "First idea"), furtherReading: [{ label: "India's 2026 delimitation bills", action: openScreen("deck", { deck_id: "bills" }) }] }],
+    });
+    render(<DeckReaderWidget widget={withLink} />);
+    const nav = screen.getByRole("navigation", { name: "Further reading" });
+    expect(nav.querySelector("a")?.getAttribute("href")).toBe("/decks/bills");
+    expect(nav.textContent).toContain("India's 2026 delimitation bills");
+  });
 });

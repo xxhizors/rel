@@ -172,9 +172,11 @@ func TestHomeGroupsByTrack(t *testing.T) {
 	if a := series.GetAction().GetOpenScreen(); a.GetName() != ScreenTrack || a.GetParams()[ParamTrackID] != "series" {
 		t.Fatalf("the tile opens the track: %+v", a)
 	}
-	seeAll := row.GetMore()
-	if seeAll.GetLabel() != "See all 3 parts" || seeAll.GetAction().GetOpenScreen().GetParams()[ParamTrackID] != "learn" {
-		t.Fatalf("a track row links to the track's list: %+v", seeAll)
+	if row.GetMore() != nil {
+		t.Fatalf("a row that already shows every part has no See all: %+v", row.GetMore())
+	}
+	if p := row.GetTitleAction().GetOpenScreen().GetParams(); p[ParamTrackID] != "learn" {
+		t.Fatalf("the row title opens the track's list: %+v", row.GetTitleAction())
 	}
 	if screen.GetWidgets()[2].GetShelf().GetMore() != nil {
 		t.Fatal("the loose decks row has no list to open")
@@ -208,6 +210,19 @@ func TestTrackScreenListsPartsInOrder(t *testing.T) {
 	missing := get(t, sampleKnowledge(), ScreenTrack, map[string]string{ParamTrackID: "nope"})
 	if missing.GetWidgets()[0].GetEmptyState() == nil {
 		t.Fatal("an unpublished track gets an empty state")
+	}
+}
+
+func TestReaderCardsCarryFurtherReading(t *testing.T) {
+	k := sampleKnowledge()
+	k.deck["r2"].FurtherReading = []*kpb.FurtherReading{{CardId: "c2", DeckId: "intro", DeckTitle: "Why distribute?"}}
+	cards := get(t, k, ScreenDeck, map[string]string{ParamDeckID: "r2"}).GetWidgets()[0].GetDeckReader().GetCards()
+	if len(cards[0].GetFurtherReading()) != 0 {
+		t.Fatal("only the card with a link shows one")
+	}
+	link := cards[1].GetFurtherReading()
+	if len(link) != 1 || link[0].GetLabel() != "Why distribute?" || link[0].GetAction().GetOpenScreen().GetParams()[ParamDeckID] != "intro" {
+		t.Fatalf("further reading = %+v", link)
 	}
 }
 
@@ -335,7 +350,8 @@ func TestHomeRowShowsAFixedNumberOfParts(t *testing.T) {
 			row = w.GetShelf()
 		}
 	}
-	if len(row.GetItems()) != HomeRowLimit || row.GetMore().GetLabel() != fmt.Sprintf("See all %d parts", HomeRowLimit+2) {
+	if len(row.GetItems()) != HomeRowLimit || row.GetMore().GetLabel() != fmt.Sprintf("See all %d parts", HomeRowLimit+2) ||
+		row.GetMore().GetAction().GetOpenScreen().GetParams()[ParamTrackID] == "" {
 		t.Fatalf("row shows %d items, more = %+v", len(row.GetItems()), row.GetMore())
 	}
 }
@@ -376,5 +392,28 @@ func TestCoverImagesAndCardMedia(t *testing.T) {
 	get(t, sampleKnowledge(), ScreenDeck, map[string]string{ParamDeckID: "outro"})
 	if len(k.signed) != before {
 		t.Fatal("no media, no signing call")
+	}
+}
+
+func TestPinnedTracksComeFirstOnHome(t *testing.T) {
+	k := sampleKnowledge()
+	k.decks = append(k.decks, &kpb.PublishedDeckSummary{DeckId: "about", Title: "What REL is", Stats: &kpb.DeckStats{}})
+	k.tracks = append(k.tracks,
+		&kpb.PublishedTrackSummary{Track: &kpb.TrackVersion{TrackId: "intro", Title: "What is REL?", Steps: []*kpb.TrackStep{deckStep("about")}}, Stats: &kpb.TrackStats{}})
+
+	plain, err := NewScreenService(k).GetScreen(context.Background(), Client{Catalogue: 1}, ScreenHome, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(plain); got[1] != "track:learn" || got[2] != "track:intro" {
+		t.Fatalf("without pins, publishing order: %v", got)
+	}
+	pinned, err := NewScreenService(k).WithPinnedTracks([]string{"What is REL?", "Not published"}).
+		GetScreen(context.Background(), Client{Catalogue: 1}, ScreenHome, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(pinned); got[1] != "track:intro" || got[2] != "track:learn" {
+		t.Fatalf("the pinned track comes first; unknown titles are ignored: %v", got)
 	}
 }

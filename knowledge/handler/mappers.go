@@ -40,6 +40,7 @@ var nodeKindToPB = map[domain.NodeKind]pb.NodeKind{
 
 var relationTypeToPB = map[domain.RelationType]pb.RelationType{
 	domain.RelationRequires:    pb.RelationType_RELATION_TYPE_REQUIRES,
+	domain.RelationSeeAlso:     pb.RelationType_RELATION_TYPE_SEE_ALSO,
 	domain.RelationFollows:     pb.RelationType_RELATION_TYPE_FOLLOWS,
 	domain.RelationUpdates:     pb.RelationType_RELATION_TYPE_UPDATES,
 	domain.RelationContradicts: pb.RelationType_RELATION_TYPE_CONTRADICTS,

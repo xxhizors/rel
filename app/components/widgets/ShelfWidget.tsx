@@ -5,13 +5,13 @@ import { SeeAllTile } from "./SeeAllTile";
 import { TrackThumbnail } from "./TrackThumbnail";
 
 export function ShelfWidget({ widget }: { widget: Shelf }) {
-  const { more } = widget;
+  const { more, titleAction } = widget;
   return (
     <section className="mt-8" aria-label={widget.title}>
       <h2 className="mb-3.5 font-serif text-[1.35rem] font-semibold">
-        {more ? (
-          // The title opens the whole collection too.
-          <ActionLink action={more.action} className="group inline-flex items-baseline gap-2 hover:underline hover:underline-offset-4">
+        {titleAction ? (
+          // The title opens the whole collection.
+          <ActionLink action={titleAction} className="group inline-flex items-baseline gap-2 hover:underline hover:underline-offset-4">
             {widget.title}
             <span aria-hidden="true" className="text-muted transition-transform group-hover:translate-x-0.5">
               ›
