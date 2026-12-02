@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -151,10 +152,10 @@ func equal(a, b []string) bool {
 
 func TestHomeGroupsByTrack(t *testing.T) {
 	screen := get(t, sampleKnowledge(), ScreenHome, nil)
-	if got, want := ids(screen), []string{"header", "track:learn", "more"}; !equal(got, want) {
-		t.Fatalf("widgets = %v, want %v (only top-level tracks get a row; decks in no track go last)", got, want)
+	if got, want := ids(screen), []string{"track:learn", "more"}; !equal(got, want) {
+		t.Fatalf("widgets = %v, want %v (no header: the app bar names the app; only top-level tracks get a row; decks in no track go last)", got, want)
 	}
-	row := screen.GetWidgets()[1].GetShelf()
+	row := screen.GetWidgets()[0].GetShelf()
 	if row.GetTitle() != "Learn distributed systems" || len(row.GetItems()) != 3 {
 		t.Fatalf("row = %+v", row)
 	}
@@ -178,10 +179,10 @@ func TestHomeGroupsByTrack(t *testing.T) {
 	if p := row.GetTitleAction().GetOpenScreen().GetParams(); p[ParamTrackID] != "learn" {
 		t.Fatalf("the row title opens the track's list: %+v", row.GetTitleAction())
 	}
-	if screen.GetWidgets()[2].GetShelf().GetMore() != nil {
+	if screen.GetWidgets()[1].GetShelf().GetMore() != nil {
 		t.Fatal("the loose decks row has no list to open")
 	}
-	more := screen.GetWidgets()[2].GetShelf().GetItems()
+	more := screen.GetWidgets()[1].GetShelf().GetItems()
 	if len(more) != 1 || more[0].GetDeck().GetDeckId() != "loose" || more[0].GetDeck().GetFacts()[0] != "2 cards" {
 		t.Fatalf("decks in no track, without part numbers: %+v", more)
 	}
@@ -189,8 +190,8 @@ func TestHomeGroupsByTrack(t *testing.T) {
 
 func TestHomeWithoutDecksShowsEmptyState(t *testing.T) {
 	screen := get(t, &fakeKnowledge{}, ScreenHome, nil)
-	if len(screen.GetWidgets()) != 2 || screen.GetWidgets()[1].GetEmptyState() == nil {
-		t.Fatalf("header then empty state, got %v", ids(screen))
+	if len(screen.GetWidgets()) != 1 || screen.GetWidgets()[0].GetEmptyState() == nil {
+		t.Fatalf("just the empty state, got %v", ids(screen))
 	}
 }
 
@@ -360,7 +361,7 @@ func TestCoverImagesAndCardMedia(t *testing.T) {
 	k := sampleKnowledge()
 	k.decks[0].CoverAssetId = "cover-intro"
 	home := get(t, k, ScreenHome, nil)
-	intro := home.GetWidgets()[1].GetShelf().GetItems()[0].GetDeck()
+	intro := home.GetWidgets()[0].GetShelf().GetItems()[0].GetDeck()
 	if intro.GetCover().GetImageUrl() != "https://media.example/cover-intro?sig" {
 		t.Fatalf("a deck with a cover shows its image: %+v", intro.GetCover())
 	}
@@ -369,11 +370,11 @@ func TestCoverImagesAndCardMedia(t *testing.T) {
 	}
 	k2 := sampleKnowledge()
 	k2.decks[2].CoverAssetId = "cover-r2" // second part of the series
-	series := get(t, k2, ScreenHome, nil).GetWidgets()[1].GetShelf().GetItems()[1].GetTrack()
+	series := get(t, k2, ScreenHome, nil).GetWidgets()[0].GetShelf().GetItems()[1].GetTrack()
 	if series.GetCover().GetImageUrl() != "https://media.example/cover-r2?sig" {
 		t.Fatalf("a track uses its first deck cover: %+v", series.GetCover())
 	}
-	leaders := home.GetWidgets()[1].GetShelf().GetItems()[2].GetDeck()
+	leaders := home.GetWidgets()[0].GetShelf().GetItems()[2].GetDeck()
 	if leaders != nil && leaders.GetCover().GetImageUrl() != "" {
 		t.Fatal("decks without a cover keep the generated one")
 	}
@@ -405,7 +406,7 @@ func TestPinnedTracksComeFirstOnHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ids(plain); got[1] != "track:learn" || got[2] != "track:intro" {
+	if got := ids(plain); got[0] != "track:learn" || got[1] != "track:intro" {
 		t.Fatalf("without pins, publishing order: %v", got)
 	}
 	pinned, err := NewScreenService(k).WithPinnedTracks([]string{"What is REL?", "Not published"}).
@@ -413,7 +414,39 @@ func TestPinnedTracksComeFirstOnHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ids(pinned); got[1] != "track:intro" || got[2] != "track:learn" {
+	if got := ids(pinned); got[0] != "track:intro" || got[1] != "track:learn" {
 		t.Fatalf("the pinned track comes first; unknown titles are ignored: %v", got)
+	}
+}
+
+func TestPickChecksCapsTheFinishScreen(t *testing.T) {
+	mk := func(prefix string, n int) []*pb.FinishCheck {
+		out := make([]*pb.FinishCheck, n)
+		for i := range out {
+			out[i] = &pb.FinishCheck{Id: fmt.Sprintf("%s%d", prefix, i+1)}
+		}
+		return out
+	}
+	idsOf := func(cs []*pb.FinishCheck) string {
+		var out []string
+		for _, c := range cs {
+			out = append(out, c.GetId())
+		}
+		return strings.Join(out, ",")
+	}
+	cases := []struct {
+		cards, deck int
+		want        string
+	}{
+		{8, 1, "c3,c7,d1"}, // a deck question, then cards spread across the deck
+		{8, 0, "c2,c5,c7"}, // only cards: one from each third
+		{2, 1, "c1,c2,d1"}, // few enough: all of them
+		{8, 4, "d1,d2,d3"}, // deck questions fill the room
+		{0, 0, ""},
+	}
+	for _, c := range cases {
+		if got := idsOf(pickChecks(mk("c", c.cards), mk("d", c.deck), FinishCheckLimit)); got != c.want {
+			t.Errorf("%d card and %d deck checks: got %s, want %s", c.cards, c.deck, got, c.want)
+		}
 	}
 }

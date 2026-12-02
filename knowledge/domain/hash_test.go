@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -171,5 +172,27 @@ func TestDeckCoverIsContent(t *testing.T) {
 	}
 	if got := v.Assets(); len(got) != 1 || got[0] != (AssetUse{AssetID: "a1", Type: MediaImage}) {
 		t.Fatalf("the cover must be an image: %v", got)
+	}
+}
+
+func TestMediaCreditIsContent(t *testing.T) {
+	assets := map[string]string{"a1": shaA}
+	card := func(credit string) *CardVersion {
+		return &CardVersion{CardID: "c1", Version: 1, MediaItems: []*MediaItem{
+			{ID: "i1", Type: MediaImage, Image: &ImageContent{AssetID: "a1", Alt: "A portrait", Credit: credit}},
+		}}
+	}
+	none := mustHash(t)(CardContentHash(card(""), assets))
+	if got := mustHash(t)(CardContentHash(card("Wikimedia Commons, public domain"), assets)); got == none {
+		t.Fatal("a credit is part of the content: changing it must change the hash")
+	}
+	// Hash input for an image without a credit is unchanged, so cards
+	// published before credits existed keep their hashes.
+	in, err := (&ImageContent{AssetID: "a1", Alt: "A portrait"}).hashInput(assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := json.Marshal(in); strings.Contains(string(b), "credit") {
+		t.Fatalf("an empty credit is left out of the hash input: %s", b)
 	}
 }

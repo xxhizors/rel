@@ -6,6 +6,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"google.golang.org/grpc"
@@ -105,6 +106,11 @@ func (a *applier) cards(ctx context.Context) error {
 		if !c.Status.Applies() {
 			continue
 		}
+		// Translated first, so a file not yet uploaded stops before any draft exists.
+		items, err := mediaItems(c.Items)
+		if err != nil {
+			return fmt.Errorf("card %s: %w", c.Key, err)
+		}
 		id := c.KnowledgeID
 		if id == "" {
 			created, err := a.s.knowledge.CreateCardDraft(ctx, &kpb.CreateCardDraftRequest{})
@@ -116,7 +122,7 @@ func (a *applier) cards(ctx context.Context) error {
 		// On a published card this starts a new draft version.
 		updated, err := a.s.knowledge.UpdateCardDraft(ctx, &kpb.UpdateCardDraftRequest{
 			CardId:     id,
-			MediaItems: mediaItems(c.Items),
+			MediaItems: items,
 			Tags:       c.Tags,
 			Provenance: &kpb.Provenance{Citations: a.citations(c.Citations), Generation: a.generation()},
 			Checks:     checks(c.Checks),
@@ -324,19 +330,51 @@ func checks(cs []*domain.Check) []*kpb.Check {
 	return out
 }
 
-func mediaItems(items []*domain.ProposedMedia) []*kpb.MediaItem {
+// ErrAssetNotUploaded is returned when a proposed item's file has not been
+// uploaded to Knowledge yet (relify uploads files before applying).
+var ErrAssetNotUploaded = errors.New("file not uploaded to Knowledge yet")
+
+// mediaItems translates a proposed card's items into Knowledge's, in order.
+func mediaItems(items []*domain.ProposedMedia) ([]*kpb.MediaItem, error) {
 	out := make([]*kpb.MediaItem, len(items))
 	for i, m := range items {
-		id := fmt.Sprintf("m%d", i+1)
-		if m.Diagram != nil {
-			out[i] = &kpb.MediaItem{Id: id, Type: kpb.MediaType_MEDIA_TYPE_DIAGRAM, Content: &kpb.MediaItem_Diagram{Diagram: &kpb.DiagramContent{
-				Syntax: diagramSyntax(m.Diagram.Syntax), Source: m.Diagram.Source, Alt: m.Diagram.Alt, Caption: m.Diagram.Caption,
-			}}}
-			continue
+		for _, asset := range m.Assets() {
+			if !asset.Uploaded() {
+				return nil, fmt.Errorf("item %d (%s): %w", i+1, asset.File, ErrAssetNotUploaded)
+			}
 		}
-		out[i] = &kpb.MediaItem{Id: id, Type: kpb.MediaType_MEDIA_TYPE_TEXT, Content: &kpb.MediaItem_Text{Text: &kpb.TextContent{Markdown: m.Text}}}
+		item := &kpb.MediaItem{Id: fmt.Sprintf("m%d", i+1)}
+		switch {
+		case m.Image != nil:
+			item.Type = kpb.MediaType_MEDIA_TYPE_IMAGE
+			item.Content = &kpb.MediaItem_Image{Image: &kpb.ImageContent{
+				AssetId: m.Image.AssetID, Alt: m.Image.Alt, Caption: m.Image.Caption, Credit: m.Image.Credit,
+			}}
+		case m.Video != nil:
+			item.Type = kpb.MediaType_MEDIA_TYPE_VIDEO
+			video := &kpb.VideoContent{AssetId: m.Video.AssetID, Transcript: m.Video.Transcript, Caption: m.Video.Caption, Credit: m.Video.Credit}
+			if m.Video.Poster != nil {
+				video.PosterAssetId = m.Video.Poster.AssetID
+			}
+			item.Content = &kpb.MediaItem_Video{Video: video}
+		case m.Audio != nil:
+			item.Type = kpb.MediaType_MEDIA_TYPE_AUDIO
+			item.Content = &kpb.MediaItem_Audio{Audio: &kpb.AudioContent{AssetId: m.Audio.AssetID, Transcript: m.Audio.Transcript, Credit: m.Audio.Credit}}
+		case m.Interactive != nil:
+			item.Type = kpb.MediaType_MEDIA_TYPE_INTERACTIVE
+			item.Content = &kpb.MediaItem_Interactive{Interactive: &kpb.InteractiveContent{AssetId: m.Interactive.AssetID, Description: m.Interactive.Description}}
+		case m.Diagram != nil:
+			item.Type = kpb.MediaType_MEDIA_TYPE_DIAGRAM
+			item.Content = &kpb.MediaItem_Diagram{Diagram: &kpb.DiagramContent{
+				Syntax: diagramSyntax(m.Diagram.Syntax), Source: m.Diagram.Source, Alt: m.Diagram.Alt, Caption: m.Diagram.Caption,
+			}}
+		default:
+			item.Type = kpb.MediaType_MEDIA_TYPE_TEXT
+			item.Content = &kpb.MediaItem_Text{Text: &kpb.TextContent{Markdown: m.Text}}
+		}
+		out[i] = item
 	}
-	return out
+	return out, nil
 }
 
 func diagramSyntax(s string) kpb.DiagramSyntax {

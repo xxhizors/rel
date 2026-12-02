@@ -13,3 +13,10 @@ next-env.d.ts
 *.tsbuildinfo
 /app/test-results/
 /app/playwright-report/
+
+# Applied proposals: Knowledge ids for the local store only
+research/proposals/.applied/
+
+# Images and media (covers, card pictures) stay local; they reach readers
+# through Knowledge's asset store, not git
+/content/

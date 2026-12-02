@@ -706,10 +706,12 @@ func (x *TextContent) GetMarkdown() string {
 
 // ImageContent: alt is the text equivalent.
 type ImageContent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AssetId       string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
-	Alt           string                 `protobuf:"bytes,2,opt,name=alt,proto3" json:"alt,omitempty"`
-	Caption       string                 `protobuf:"bytes,3,opt,name=caption,proto3" json:"caption,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	AssetId string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	Alt     string                 `protobuf:"bytes,2,opt,name=alt,proto3" json:"alt,omitempty"`
+	Caption string                 `protobuf:"bytes,3,opt,name=caption,proto3" json:"caption,omitempty"`
+	// Who made the file and its licence; shown with the caption. Optional.
+	Credit        string `protobuf:"bytes,4,opt,name=credit,proto3" json:"credit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -765,6 +767,13 @@ func (x *ImageContent) GetCaption() string {
 	return ""
 }
 
+func (x *ImageContent) GetCredit() string {
+	if x != nil {
+		return x.Credit
+	}
+	return ""
+}
+
 // VideoContent: transcript is the text equivalent.
 type VideoContent struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
@@ -773,6 +782,7 @@ type VideoContent struct {
 	Caption         string                 `protobuf:"bytes,3,opt,name=caption,proto3" json:"caption,omitempty"`
 	PosterAssetId   string                 `protobuf:"bytes,4,opt,name=poster_asset_id,json=posterAssetId,proto3" json:"poster_asset_id,omitempty"`
 	DurationSeconds int32                  `protobuf:"varint,5,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
+	Credit          string                 `protobuf:"bytes,6,opt,name=credit,proto3" json:"credit,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -842,12 +852,20 @@ func (x *VideoContent) GetDurationSeconds() int32 {
 	return 0
 }
 
+func (x *VideoContent) GetCredit() string {
+	if x != nil {
+		return x.Credit
+	}
+	return ""
+}
+
 // AudioContent: transcript is the text equivalent.
 type AudioContent struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	AssetId         string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
 	Transcript      string                 `protobuf:"bytes,2,opt,name=transcript,proto3" json:"transcript,omitempty"`
 	DurationSeconds int32                  `protobuf:"varint,3,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
+	Credit          string                 `protobuf:"bytes,4,opt,name=credit,proto3" json:"credit,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -901,6 +919,13 @@ func (x *AudioContent) GetDurationSeconds() int32 {
 		return x.DurationSeconds
 	}
 	return 0
+}
+
+func (x *AudioContent) GetCredit() string {
+	if x != nil {
+		return x.Credit
+	}
+	return ""
 }
 
 // InteractiveContent: description is the text equivalent.
@@ -5190,11 +5215,12 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\adiagram\x18\x0f \x01(\v2 .rel.knowledge.v1.DiagramContentH\x00R\adiagramB\t\n" +
 	"\acontent\")\n" +
 	"\vTextContent\x12\x1a\n" +
-	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\"U\n" +
+	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\"m\n" +
 	"\fImageContent\x12\x19\n" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12\x10\n" +
 	"\x03alt\x18\x02 \x01(\tR\x03alt\x12\x18\n" +
-	"\acaption\x18\x03 \x01(\tR\acaption\"\xb6\x01\n" +
+	"\acaption\x18\x03 \x01(\tR\acaption\x12\x16\n" +
+	"\x06credit\x18\x04 \x01(\tR\x06credit\"\xce\x01\n" +
 	"\fVideoContent\x12\x19\n" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12\x1e\n" +
 	"\n" +
@@ -5202,13 +5228,15 @@ const file_rel_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"transcript\x12\x18\n" +
 	"\acaption\x18\x03 \x01(\tR\acaption\x12&\n" +
 	"\x0fposter_asset_id\x18\x04 \x01(\tR\rposterAssetId\x12)\n" +
-	"\x10duration_seconds\x18\x05 \x01(\x05R\x0fdurationSeconds\"t\n" +
+	"\x10duration_seconds\x18\x05 \x01(\x05R\x0fdurationSeconds\x12\x16\n" +
+	"\x06credit\x18\x06 \x01(\tR\x06credit\"\x8c\x01\n" +
 	"\fAudioContent\x12\x19\n" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12\x1e\n" +
 	"\n" +
 	"transcript\x18\x02 \x01(\tR\n" +
 	"transcript\x12)\n" +
-	"\x10duration_seconds\x18\x03 \x01(\x05R\x0fdurationSeconds\"Q\n" +
+	"\x10duration_seconds\x18\x03 \x01(\x05R\x0fdurationSeconds\x12\x16\n" +
+	"\x06credit\x18\x04 \x01(\tR\x06credit\"Q\n" +
 	"\x12InteractiveContent\x12\x19\n" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\"\x8d\x01\n" +

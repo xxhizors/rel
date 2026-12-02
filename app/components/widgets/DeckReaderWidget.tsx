@@ -3,17 +3,27 @@
 import { cardIndexFromParam, cardParam, resolveAction } from "@rel/core";
 import type { DeckReaderWidget as Reader, ReaderCard } from "@rel/contracts/gateway/v1/screens_pb";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MediaItemView } from "../media/MediaItemView";
 import { ActionLink } from "../screen/ActionLink";
-import { buttonClass } from "../ui/Button";
+import { AppHeader } from "../ui/AppHeader";
 import { AskPanel } from "./AskPanel";
 
 const SWIPE_PX = 60;
+/** A press that moves further than this is a drag (selecting text), not a tap. */
+const DRAG_PX = 8;
+/** The left part of the screen goes back; the rest goes forward. */
+const BACK_ZONE = 0.35;
+/** Taps on these never turn the page. */
+const INTERACTIVE = "a, button, input, textarea, select, summary, details, label, video, audio, iframe, [role='button']";
 
 /**
- * Reads a deck card by card. The position lives in the URL (?card=3) so
- * reloads and shared links land on the same card.
+ * Reads a deck one card per screen; a card is written to about fill a phone
+ * screen (relify spec), and its visuals are height-capped so it rarely
+ * scrolls. Tapping the right of the screen
+ * goes forward, the left goes back; swipes and arrow keys work too. The
+ * position lives in the URL (?card=3) so reloads and shared links land
+ * on the same screen.
  */
 export function DeckReaderWidget({ widget }: { widget: Reader }) {
   const router = useRouter();
@@ -21,11 +31,22 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
   const count = widget.cards.length;
   const index = cardIndexFromParam(params.get("card"), count);
   const card = widget.cards[index];
-  const last = index === count - 1;
   const finish = resolveAction(widget.finish);
+  const atEnd = index === count - 1;
+  const atStart = index === 0;
+  // While a question is being written, taps and keys don't turn the page.
+  const [composing, setComposing] = useState(false);
+
+  // The card on screen, updated as soon as the page turns: a key pressed right
+  // after a tap can arrive before React re-renders with the new card.
+  const pos = useRef(index);
+  useLayoutEffect(() => {
+    pos.current = index;
+  }, [index]);
 
   const go = useCallback(
-    (to: number) => {
+    (by: 1 | -1) => {
+      const to = pos.current + by;
       if (to < 0) return;
       if (to >= count) {
         if (finish.kind === "path") router.push(finish.path);
@@ -34,6 +55,7 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
       const url = new URL(window.location.href);
       url.searchParams.set("card", cardParam(to));
       window.history.replaceState(null, "", url);
+      pos.current = to;
       window.scrollTo({ top: 0 });
     },
     [count, finish, router],
@@ -41,92 +63,126 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (composing || e.altKey || e.metaKey || e.ctrlKey) return;
       // Media controls and fields use the arrow keys themselves.
       if (e.target instanceof Element && e.target.closest("input, textarea, video, audio, iframe")) return;
-      if (e.key === "ArrowRight") go(index + 1);
-      if (e.key === "ArrowLeft") go(index - 1);
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index]);
+  }, [go, composing]);
 
   const start = useRef<{ x: number; y: number } | null>(null);
-  // While a question is being written the bottom bar is hidden (see AskPanel).
-  const [composing, setComposing] = useState(false);
+  const swiped = useRef(false);
 
   if (!card) {
     return <p className="mt-16 text-center text-muted">This deck has no cards.</p>;
   }
 
+  function onTap(e: React.MouseEvent) {
+    if (swiped.current) {
+      swiped.current = false;
+      return;
+    }
+    if (composing) return;
+    if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
+    // A press that moved was a drag to select text, not a tap.
+    const s = start.current;
+    if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > DRAG_PX) return;
+    go(e.clientX < window.innerWidth * BACK_ZONE ? -1 : 1);
+  }
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/75">
-        <div className="mx-auto flex max-w-[42rem] items-center gap-3 px-4 pt-3 pb-2.5">
-          <ActionLink
-            action={widget.close}
-            label="Close deck"
-            className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[1.4rem] text-muted hover:text-ink"
-          >
-            <span aria-hidden="true">×</span>
-          </ActionLink>
-          <h1 className="min-w-0 flex-1 truncate font-serif text-[1.05rem] font-semibold">{widget.title}</h1>
-          <p className="shrink-0 text-[0.95rem] text-muted tabular-nums" aria-live="polite">
+      <AppHeader
+        end={
+          <p className="text-[0.9rem] text-muted tabular-nums" aria-live="polite">
             {index + 1} of {count}
           </p>
-        </div>
-        <Progress index={index} count={count} />
-      </header>
+        }
+        below={<Progress index={index} count={count} />}
+      >
+        {/* Up to where the deck was opened from: its track, or home. */}
+        <ActionLink action={widget.close} label="Close deck" className="block truncate border-l border-line pl-3 font-serif text-[1rem] font-semibold hover:text-signal">
+          <span aria-hidden="true">{widget.title}</span>
+        </ActionLink>
+        <h1 className="sr-only">{widget.title}</h1>
+      </AppHeader>
 
       <main
-        className="flex-1 touch-pan-y px-4 pt-5 pb-32"
+        className="relative flex-1 cursor-pointer touch-pan-y select-text px-4 pt-4 pb-10"
+        onClick={onTap}
+        // Quick taps are page turns, not double-clicks that select a word.
+        onMouseDown={(e) => e.detail > 1 && !(e.target instanceof Element && e.target.closest(INTERACTIVE)) && e.preventDefault()}
         onPointerDown={(e) => (start.current = { x: e.clientX, y: e.clientY })}
         onPointerUp={(e) => {
           const s = start.current;
-          start.current = null;
-          if (!s || e.pointerType === "mouse") return;
+          if (!s || e.pointerType === "mouse" || composing) return;
           const dx = e.clientX - s.x;
-          if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5) go(dx < 0 ? index + 1 : index - 1);
+          if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5) {
+            swiped.current = true;
+            go(dx < 0 ? 1 : -1);
+          }
         }}
       >
-        <CardView key={card.cardId + ":" + index} card={card} assetUrls={widget.assetUrls}>
-          {widget.ask && (
-            <AskPanel
-              config={widget.ask}
-              card={card}
-              deckId={widget.deckId}
-              deckTitle={widget.title}
-              trackId={params.get("track") ?? ""}
-              position={index + 1}
-              total={count}
-              onComposingChange={setComposing}
-            />
+        <article key={`${card.cardId}:${index}`} className="mx-auto max-w-[38rem] cursor-auto">
+          <div className="animate-[card-in_200ms_ease-out] space-y-5">
+            {card.mediaItems.map((m) => (
+              <MediaItemView key={m.id} item={m} assetUrls={widget.assetUrls} />
+            ))}
+          </div>
+          {index === 0 && (
+            <p className="mt-6 text-[0.85rem] text-muted">Tap the right side for next, the left to go back.</p>
           )}
-        </CardView>
-      </main>
+          <CardFooter card={card}>
+            {widget.ask && (
+              <AskPanel
+                config={widget.ask}
+                card={card}
+                deckId={widget.deckId}
+                deckTitle={widget.title}
+                trackId={params.get("track") ?? ""}
+                position={index + 1}
+                total={count}
+                onComposingChange={setComposing}
+              />
+            )}
+          </CardFooter>
+        </article>
 
-      <nav
-        hidden={composing}
-        aria-label="Cards"
-        className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="mx-auto flex max-w-[42rem] items-center justify-between gap-3 px-4 py-3">
-          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} className={`shrink-0 ${buttonClass("quiet", "compact")}`}>
-            Back
-          </button>
-          {/* The main action takes the room that is left on narrow phones. */}
-          {last ? (
-            <ActionLink action={widget.finish} className={`min-w-0 flex-1 sm:flex-none ${buttonClass("primary", "compact")}`}>
-              Finish deck
-            </ActionLink>
-          ) : (
-            <button type="button" onClick={() => go(index + 1)} className={`min-w-0 flex-1 sm:flex-none ${buttonClass("primary", "compact")}`}>
-              Next card
-            </button>
-          )}
-        </div>
-      </nav>
+        <EdgeButton side="left" label="Back" disabled={atStart || composing} onClick={() => go(-1)} />
+        {atEnd ? (
+          <ActionLink
+            action={widget.finish}
+            label="Finish deck"
+            className="fixed top-1/2 right-1 -translate-y-1/2 sr-only focus:not-sr-only focus:inline-flex focus:size-11 focus:items-center focus:justify-center focus:rounded-full focus:bg-sheet"
+          >
+            <span aria-hidden="true">›</span>
+          </ActionLink>
+        ) : (
+          <EdgeButton side="right" label="Next" disabled={composing} onClick={() => go(1)} />
+        )}
+      </main>
     </div>
+  );
+}
+
+/**
+ * Page turning for screen readers and keyboards; nothing on screen. Everyone
+ * else taps the sides of the screen, swipes, or uses the arrow keys.
+ */
+function EdgeButton({ side, label, disabled, onClick }: { side: "left" | "right"; label: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`fixed top-1/2 -translate-y-1/2 ${side === "left" ? "left-1" : "right-1"} sr-only focus:not-sr-only focus:inline-flex focus:size-11 focus:items-center focus:justify-center focus:rounded-full focus:bg-sheet`}
+    >
+      <span aria-hidden="true">{side === "left" ? "‹" : "›"}</span>
+    </button>
   );
 }
 
@@ -142,44 +198,28 @@ function Progress({ index, count }: { index: number; count: number }) {
       className="mx-auto flex max-w-[42rem] gap-1 px-4 pb-2"
     >
       {Array.from({ length: count }, (_, i) => (
-        <span
-          key={i}
-          className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= index ? "bg-signal" : "bg-line"}`}
-        />
+        <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+          <span
+            className="block h-full rounded-full bg-signal transition-[width] duration-300"
+            style={{ width: i <= index ? "100%" : "0%" }}
+          />
+        </span>
       ))}
     </div>
   );
 }
 
-function CardView({ card, assetUrls, children }: { card: ReaderCard; assetUrls: Record<string, string>; children?: React.ReactNode }) {
+/**
+ * Sources (folded away), further reading, and Ask.
+ * Quiet, so the idea on the screen stays the focus.
+ */
+function CardFooter({ card, children }: { card: ReaderCard; children?: React.ReactNode }) {
   return (
-    <article className="animate-[card-in_220ms_ease-out] mx-auto max-w-[38rem] rounded-2xl border border-line bg-sheet px-5 py-7 shadow-[0_1px_0_var(--color-line),0_12px_32px_-24px_rgb(30_42_38/0.35)] sm:px-9 sm:py-10">
-      <div className="space-y-6">
-        {card.mediaItems.map((m) => (
-          <MediaItemView key={m.id} item={m} assetUrls={assetUrls} />
-        ))}
-      </div>
-      {card.citations.length > 0 && (
-        <footer className="mt-8 border-t border-line pt-4 text-[0.88rem] leading-relaxed text-muted [overflow-wrap:anywhere]">
-          {card.citations.map((c, i) => (
-            <p key={i}>
-              Source:{" "}
-              {c.sourceUrl ? (
-                <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                  {c.sourceTitle || c.sourceUrl}
-                </a>
-              ) : (
-                c.sourceTitle || c.sourceId
-              )}
-              {c.locator && `, ${c.locator}`}
-            </p>
-          ))}
-        </footer>
-      )}
+    <div className="mt-8 space-y-3 text-[0.9rem] text-muted">
       {card.furtherReading.length > 0 && (
-        <nav aria-label="Further reading" className="mt-6 border-t border-line pt-4">
-          <h3 className="text-[0.95rem] font-semibold">Further reading</h3>
-          <ul className="mt-2 space-y-1">
+        <nav aria-label="Further reading">
+          <h3 className="text-[0.9rem] font-semibold text-ink">Further reading</h3>
+          <ul className="mt-1 space-y-1">
             {card.furtherReading.map((link) => (
               <li key={link.label}>
                 <ActionLink
@@ -194,7 +234,29 @@ function CardView({ card, assetUrls, children }: { card: ReaderCard; assetUrls: 
           </ul>
         </nav>
       )}
+      {card.citations.length > 0 && (
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span>
+            Sources ({card.citations.length})
+          </summary>
+          <div className="mt-1 space-y-1 leading-relaxed [overflow-wrap:anywhere]">
+            {card.citations.map((c, i) => (
+              <p key={i}>
+                {c.sourceUrl ? (
+                  <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                    {c.sourceTitle || c.sourceUrl}
+                  </a>
+                ) : (
+                  c.sourceTitle || c.sourceId
+                )}
+                {c.locator && `, ${c.locator}`}
+              </p>
+            ))}
+          </div>
+        </details>
+      )}
       {children}
-    </article>
+    </div>
   );
 }

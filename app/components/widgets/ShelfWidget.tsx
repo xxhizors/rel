@@ -7,8 +7,8 @@ import { TrackThumbnail } from "./TrackThumbnail";
 export function ShelfWidget({ widget }: { widget: Shelf }) {
   const { more, titleAction } = widget;
   return (
-    <section className="mt-8" aria-label={widget.title}>
-      <h2 className="mb-3.5 font-serif text-[1.35rem] font-semibold">
+    <section className="mt-5 first-of-type:mt-1" aria-label={widget.title}>
+      <h2 className="mb-3 font-serif text-[1.35rem] font-semibold">
         {titleAction ? (
           // The title opens the whole collection.
           <ActionLink action={titleAction} className="group inline-flex items-baseline gap-2 hover:underline hover:underline-offset-4">

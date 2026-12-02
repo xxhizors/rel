@@ -100,14 +100,14 @@ message Widget {
 
 | Widget | Shows | Used on |
 |---|---|---|
-| `HeaderWidget` | Title, optional subtitle, optional back action | home, finish |
+| `HeaderWidget` | Title, optional subtitle, optional back action | track, finish (home has none: the app bar says REL) |
 | `ShelfWidget` | Shelf title, a row of `DeckThumbnail`s and `TrackThumbnail`s scrolling sideways, an optional **title_action** (the title opens the collection, e.g. the track's list), and an optional **more** button ("See all 5 parts") drawn as the row's last tile, sent only when the row doesn't already show every part | home |
 | `TrackThumbnail` (inside a shelf) | A track as one tile: title, deeper stacked cover, facts ("Part 2", "2 decks", "10 min"), action | home |
 | `StepListWidget` | A track's parts, numbered, each with facts and an action; nested tracks marked | track |
 | `DeckThumbnail` (inside a shelf) | Title, cover (generated colour or image URL), a list of short facts (e.g. "6 cards", "9 min"), tags, and an action | home |
 | `TextWidget` | A block of restricted Markdown | anywhere (e.g. an announcement) |
 | `DeckReaderWidget` | The whole deck: title, cards in order (media items, with media URLs). The app runs card-by-card reading inside it (position, progress, next/back, swipe). Optional **ask** config: each card offers "Ask about this card"; the question is recorded and the card's text plus the question is shared to the reader's own AI app (share sheet, or copied). The wording comes from the server. | deck |
-| `FinishWidget` | "You finished …", the deck's checks as optional "Test yourself" questions, next actions | deck_finish |
+| `FinishWidget` | "You finished …", up to 3 optional "Test yourself" questions (the deck's own first, then card checks spread across the deck), next actions | deck_finish |
 | `EmptyStateWidget` | A message and an optional action | any screen with nothing to show |
 
 **Thumbnail facts are a list of strings**, not fixed fields, so what a thumbnail shows (estimated time, progress "3 of 6", "Part 2 of Distributed systems", "New") can change on the server alone.
@@ -131,13 +131,14 @@ App routes map one-to-one to screens: `/` → `home`, `/tracks/[trackId]` → `t
 
 ### Where screens are defined
 
-- **Now:** in gateway code (one builder per screen: `home` builds a header, one row per top-level track showing its first 4 parts, a title linking to the track's list and, past 4 parts, a "See all" tile, then decks in no track). A layout change is a backend deploy, never an app release.
+- **Now:** in gateway code (one builder per screen: `home` builds one row per top-level track showing its first 4 parts, a title linking to the track's list and, past 4 parts, a "See all" tile, then decks in no track). A layout change is a backend deploy, never an app release.
 - **Later:** screen definitions stored as data and edited from the dashboard (e.g. curated shelves, banners), so many changes need no deploy at all.
 
 ### What stays in the app
 
 - **Card content** is not laid out by widgets: a card is its media items, rendered by the media components (below). Card content is already data.
 - **Reading mechanics** inside `DeckReaderWidget`: position, progress bar, next/back, swipe, keyboard.
+- **The app bar** (`AppHeader`) on every screen: REL on the left goes home; the middle and right are the screen's own (the reader puts the deck title, "3 of 8" and its progress bar there). It is chrome, not a widget, so it has room for app-wide features later (search, profile).
 - **Design tokens** (colours, spacing, type scale) live in the app, so every widget looks consistent; the server says *what*, not *how it looks*.
 
 ---
@@ -217,7 +218,7 @@ Study cards on a desk: cool grey-green paper, pine ink, one signal blue for prog
 
 ```
 ┌──────────────────────────────┐
-│ REL                          │   HeaderWidget
+│ REL                          │   app bar (no HeaderWidget)
 │                              │
 │ Learn the REL frontend       │   ShelfWidget (one per top-level track)
 │ ┌──────┐ ┌──────┐┐┐ ┌──────┐ │   parts in order, scrolling sideways

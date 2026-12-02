@@ -43,7 +43,28 @@ func TestProposalValidate(t *testing.T) {
 		{"card without citations", func(p *Proposal) { p.Cards[0].Citations = nil }, "cites at least one source"},
 		{"citation of unknown source", func(p *Proposal) { p.Cards[0].Citations[0].SourceID = "blog" }, "unknown source"},
 		{"citation without locator", func(p *Proposal) { p.Cards[0].Citations[0].Locator = "" }, "needs a locator"},
-		{"media item with both text and diagram", func(p *Proposal) { p.Cards[1].Items[0].Text = "x" }, "not both"},
+		{"media item with both text and diagram", func(p *Proposal) { p.Cards[1].Items[0].Text = "x" }, "exactly one of text, image"},
+		{"image without credit", func(p *Proposal) {
+			p.Cards[0].Items = append(p.Cards[0].Items, &ProposedMedia{Image: &ProposedImage{ProposedAsset: ProposedAsset{File: "a.png"}, Alt: "A"}})
+		}, "credit is required"},
+		{"image without alt text", func(p *Proposal) {
+			p.Cards[0].Items = append(p.Cards[0].Items, &ProposedMedia{Image: &ProposedImage{ProposedAsset: ProposedAsset{File: "a.png"}, Credit: "REL"}})
+		}, "alt text is required"},
+		{"image without a file", func(p *Proposal) {
+			p.Cards[0].Items = append(p.Cards[0].Items, &ProposedMedia{Image: &ProposedImage{Alt: "A", Credit: "REL"}})
+		}, "a file (or the asset id"},
+		{"video without transcript", func(p *Proposal) {
+			p.Cards[0].Items = append(p.Cards[0].Items, &ProposedMedia{Video: &ProposedVideo{ProposedAsset: ProposedAsset{File: "v.mp4"}, Credit: "REL"}})
+		}, "transcript is required"},
+		{"items of every kind, in any order", func(p *Proposal) {
+			p.Cards[0].Items = []*ProposedMedia{
+				{Image: &ProposedImage{ProposedAsset: ProposedAsset{File: "a.png"}, Alt: "A", Credit: "REL"}},
+				{Text: "Body"},
+				{Audio: &ProposedAudio{ProposedAsset: ProposedAsset{AssetID: "as1"}, Transcript: "Hi", Credit: "REL"}},
+				{Interactive: &ProposedInteractive{ProposedAsset: ProposedAsset{File: "sim.zip"}, Description: "A slider"}},
+				{Text: "More"},
+			}
+		}, ""},
 		{"diagram without alt", func(p *Proposal) { p.Cards[1].Items[0].Diagram.Alt = "" }, "alt text"},
 		{"deck with unknown card", func(p *Proposal) { p.Decks[0].Cards = []string{"zzz"} }, "unknown card"},
 		{"check without answer", func(p *Proposal) { p.Decks[1].Checks[0].Answer = "" }, "a prompt and an answer"},
@@ -126,5 +147,29 @@ func TestValidateApplyNeedsNestedTracksAccepted(t *testing.T) {
 	p.Tracks[1].Status = ItemDiscarded
 	if err := p.ValidateApply(); err == nil || !strings.Contains(err.Error(), "track t1 uses track series") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestUploadedFilesAreRecordedOnACopy(t *testing.T) {
+	p := validProposal()
+	p.Cards[0].Items = append(p.Cards[0].Items,
+		&ProposedMedia{Image: &ProposedImage{ProposedAsset: ProposedAsset{File: "a.png"}, Alt: "A", Credit: "REL"}},
+		&ProposedMedia{Video: &ProposedVideo{ProposedAsset: ProposedAsset{File: "v.mp4"}, Poster: &ProposedAsset{File: "a.png"}, Transcript: "T", Credit: "REL"}},
+		&ProposedMedia{Image: &ProposedImage{ProposedAsset: ProposedAsset{File: "done.png", AssetID: "old"}, Alt: "B", Credit: "REL"}},
+	)
+	if got := p.PendingFiles(); strings.Join(got, ",") != "a.png,v.mp4" {
+		t.Fatalf("pending files = %v (each once, uploaded ones left out)", got)
+	}
+	up := p.WithUploadedFiles(map[string]string{"a.png": "as1", "v.mp4": "as2", "done.png": "new"})
+	n := len(up.Cards[0].Items)
+	img, video, done := up.Cards[0].Items[n-3].Image, up.Cards[0].Items[n-2].Video, up.Cards[0].Items[n-1].Image
+	if img.AssetID != "as1" || video.AssetID != "as2" || video.Poster.AssetID != "as1" || done.AssetID != "old" {
+		t.Fatalf("ids = %q %q %q %q", img.AssetID, video.AssetID, video.Poster.AssetID, done.AssetID)
+	}
+	if len(up.PendingFiles()) != 0 {
+		t.Fatal("nothing left to upload")
+	}
+	if p.Cards[0].Items[n-3].Image.AssetID != "" || p.Cards[0].Items[n-2].Video.Poster.AssetID != "" {
+		t.Fatal("the original proposal is unchanged")
 	}
 }

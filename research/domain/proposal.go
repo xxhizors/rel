@@ -64,11 +64,85 @@ type ProposedCard struct {
 	Checks []*Check `yaml:"checks,omitempty" json:"checks,omitempty" bson:"checks,omitempty"`
 }
 
-// ProposedMedia is one media item. Exactly one field is set. Text and
-// diagrams first; other media need uploaded assets.
+// ProposedMedia is one media item of a proposed card. It has the same shape
+// as a Knowledge card's media item: exactly one template is set, and a card
+// holds any number of items in any order. Research keeps its own copy of the
+// shape; applying a proposal translates it into Knowledge's.
 type ProposedMedia struct {
-	Text    string           `yaml:"text,omitempty" json:"text,omitempty" bson:"text,omitempty"` // restricted Markdown
-	Diagram *ProposedDiagram `yaml:"diagram,omitempty" json:"diagram,omitempty" bson:"diagram,omitempty"`
+	Text        string               `yaml:"text,omitempty" json:"text,omitempty" bson:"text,omitempty"` // restricted Markdown
+	Image       *ProposedImage       `yaml:"image,omitempty" json:"image,omitempty" bson:"image,omitempty"`
+	Video       *ProposedVideo       `yaml:"video,omitempty" json:"video,omitempty" bson:"video,omitempty"`
+	Audio       *ProposedAudio       `yaml:"audio,omitempty" json:"audio,omitempty" bson:"audio,omitempty"`
+	Interactive *ProposedInteractive `yaml:"interactive,omitempty" json:"interactive,omitempty" bson:"interactive,omitempty"`
+	Diagram     *ProposedDiagram     `yaml:"diagram,omitempty" json:"diagram,omitempty" bson:"diagram,omitempty"`
+}
+
+// ProposedAsset is a file the proposal brings in. File is where it comes
+// from (a path in the repo); AssetID is set once it has been uploaded to
+// Knowledge, which happens outside Research (relify uploads, Research never
+// reads files).
+type ProposedAsset struct {
+	File    string `yaml:"file,omitempty" json:"file,omitempty" bson:"file,omitempty"`
+	AssetID string `yaml:"asset_id,omitempty" json:"assetId,omitempty" bson:"assetId,omitempty"`
+}
+
+// Uploaded reports whether the file is in Knowledge.
+func (a *ProposedAsset) Uploaded() bool { return a != nil && a.AssetID != "" }
+
+func (a *ProposedAsset) validate() error {
+	if a.File == "" && a.AssetID == "" {
+		return errors.New("a file (or the asset id of an uploaded one) is required")
+	}
+	return nil
+}
+
+// ProposedImage: Alt is the text equivalent; Credit names who made the file
+// and its licence, and is required in a proposal (a picture brought in from
+// elsewhere must say where it is from).
+type ProposedImage struct {
+	ProposedAsset `yaml:",inline" json:",inline" bson:",inline"`
+	Alt           string `yaml:"alt" json:"alt" bson:"alt"`
+	Caption       string `yaml:"caption,omitempty" json:"caption,omitempty" bson:"caption,omitempty"`
+	Credit        string `yaml:"credit" json:"credit" bson:"credit"`
+}
+
+// ProposedVideo: Transcript is the text equivalent.
+type ProposedVideo struct {
+	ProposedAsset `yaml:",inline" json:",inline" bson:",inline"`
+	Transcript    string         `yaml:"transcript" json:"transcript" bson:"transcript"`
+	Caption       string         `yaml:"caption,omitempty" json:"caption,omitempty" bson:"caption,omitempty"`
+	Poster        *ProposedAsset `yaml:"poster,omitempty" json:"poster,omitempty" bson:"poster,omitempty"`
+	Credit        string         `yaml:"credit" json:"credit" bson:"credit"`
+}
+
+// ProposedAudio: Transcript is the text equivalent.
+type ProposedAudio struct {
+	ProposedAsset `yaml:",inline" json:",inline" bson:",inline"`
+	Transcript    string `yaml:"transcript" json:"transcript" bson:"transcript"`
+	Credit        string `yaml:"credit" json:"credit" bson:"credit"`
+}
+
+// ProposedInteractive: Description is the text equivalent.
+type ProposedInteractive struct {
+	ProposedAsset `yaml:",inline" json:",inline" bson:",inline"`
+	Description   string `yaml:"description" json:"description" bson:"description"`
+}
+
+// Assets lists the files the item brings in, so relify can upload them.
+func (m *ProposedMedia) Assets() []*ProposedAsset {
+	switch {
+	case m.Image != nil:
+		return []*ProposedAsset{&m.Image.ProposedAsset}
+	case m.Video != nil && m.Video.Poster != nil:
+		return []*ProposedAsset{&m.Video.ProposedAsset, m.Video.Poster}
+	case m.Video != nil:
+		return []*ProposedAsset{&m.Video.ProposedAsset}
+	case m.Audio != nil:
+		return []*ProposedAsset{&m.Audio.ProposedAsset}
+	case m.Interactive != nil:
+		return []*ProposedAsset{&m.Interactive.ProposedAsset}
+	}
+	return nil
 }
 
 type ProposedDiagram struct {
@@ -463,6 +537,72 @@ func (p *Proposal) Clone() *Proposal {
 	return &c
 }
 
+// PendingFiles lists, once each and in order, the files that cards bring in
+// and that are not uploaded to Knowledge yet.
+func (p *Proposal) PendingFiles() []string {
+	var files []string
+	seen := map[string]bool{}
+	for _, c := range p.Cards {
+		for _, m := range c.Items {
+			for _, a := range m.Assets() {
+				if !a.Uploaded() && a.File != "" && !seen[a.File] {
+					seen[a.File] = true
+					files = append(files, a.File)
+				}
+			}
+		}
+	}
+	return files
+}
+
+// WithUploadedFiles returns a copy in which every file named in assetIDs
+// (file → Knowledge asset id) is marked uploaded. The original is unchanged.
+func (p *Proposal) WithUploadedFiles(assetIDs map[string]string) *Proposal {
+	c := p.Clone()
+	for _, card := range c.Cards {
+		items := make([]*ProposedMedia, len(card.Items))
+		for i, m := range card.Items {
+			items[i] = m.withUploadedFiles(assetIDs)
+		}
+		card.Items = items
+	}
+	return c
+}
+
+// withUploadedFiles copies the item and its template, filling in asset ids.
+func (m *ProposedMedia) withUploadedFiles(assetIDs map[string]string) *ProposedMedia {
+	c := *m
+	set := func(a ProposedAsset) ProposedAsset {
+		if id, ok := assetIDs[a.File]; ok && a.AssetID == "" {
+			a.AssetID = id
+		}
+		return a
+	}
+	switch {
+	case m.Image != nil:
+		img := *m.Image
+		img.ProposedAsset = set(img.ProposedAsset)
+		c.Image = &img
+	case m.Video != nil:
+		v := *m.Video
+		v.ProposedAsset = set(v.ProposedAsset)
+		if v.Poster != nil {
+			poster := set(*v.Poster)
+			v.Poster = &poster
+		}
+		c.Video = &v
+	case m.Audio != nil:
+		a := *m.Audio
+		a.ProposedAsset = set(a.ProposedAsset)
+		c.Audio = &a
+	case m.Interactive != nil:
+		it := *m.Interactive
+		it.ProposedAsset = set(it.ProposedAsset)
+		c.Interactive = &it
+	}
+	return &c
+}
+
 func cloneAll[T any](in []*T) []*T {
 	if in == nil {
 		return nil
@@ -491,15 +631,49 @@ func validateChecks(checks []*Check) error {
 }
 
 func (m *ProposedMedia) validate() error {
-	switch {
-	case m == nil:
+	if m == nil {
 		return errors.New("missing")
-	case m.Text != "" && m.Diagram != nil:
-		return errors.New("set either text or diagram, not both")
-	case m.Text == "" && m.Diagram == nil:
-		return errors.New("text or diagram is required")
+	}
+	set := 0
+	for _, isSet := range []bool{m.Text != "", m.Image != nil, m.Video != nil, m.Audio != nil, m.Interactive != nil, m.Diagram != nil} {
+		if isSet {
+			set++
+		}
+	}
+	if set != 1 {
+		return fmt.Errorf("exactly one of text, image, video, audio, interactive or diagram must be set, found %d", set)
+	}
+	switch {
+	case m.Image != nil:
+		return firstError(m.Image.validate(), required("alt text", m.Image.Alt), required("credit", m.Image.Credit))
+	case m.Video != nil:
+		var poster error
+		if m.Video.Poster != nil {
+			poster = m.Video.Poster.validate()
+		}
+		return firstError(m.Video.validate(), poster, required("transcript", m.Video.Transcript), required("credit", m.Video.Credit))
+	case m.Audio != nil:
+		return firstError(m.Audio.validate(), required("transcript", m.Audio.Transcript), required("credit", m.Audio.Credit))
+	case m.Interactive != nil:
+		return firstError(m.Interactive.validate(), required("description", m.Interactive.Description))
 	case m.Diagram != nil && (m.Diagram.Syntax == "" || m.Diagram.Source == "" || m.Diagram.Alt == ""):
 		return errors.New("a diagram needs syntax, source and alt text")
+	}
+	return nil
+}
+
+func required(what, value string) error {
+	if strings.TrimSpace(value) == "" {
+		return fmt.Errorf("%s is required", what)
+	}
+	return nil
+}
+
+func firstError(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }

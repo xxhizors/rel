@@ -21,8 +21,15 @@ function Missing({ text }: { text: string }) {
   );
 }
 
-function Caption({ children }: { children: ReactNode }) {
-  return <figcaption className="mt-2 text-[0.9rem] text-muted">{children}</figcaption>;
+/** The caption, then who made the file and its licence, in small print. */
+function Caption({ children, credit }: { children?: ReactNode; credit?: string }) {
+  if (!children && !credit) return null;
+  return (
+    <figcaption className="mt-2 text-[0.9rem] text-muted">
+      {children}
+      {credit && <span className={`text-[0.8rem] ${children ? "ml-1.5" : ""}`}>{credit}</span>}
+    </figcaption>
+  );
 }
 
 /** One media item, drawn by its template. */
@@ -37,12 +44,13 @@ export function MediaItemView({ item, assetUrls }: { item: MediaItem; assetUrls:
       return (
         <figure>
           {url ? (
+            // Capped so a tall picture leaves room for the rest of the card.
             // eslint-disable-next-line @next/next/no-img-element -- presigned URL, unknown size
-            <img src={url} alt={c.alt} loading="lazy" decoding="async" className="w-full rounded-lg" />
+            <img src={url} alt={c.alt} loading="lazy" decoding="async" className="mx-auto max-h-[36vh] w-auto max-w-full rounded-lg object-contain" />
           ) : (
             <Missing text={c.alt} />
           )}
-          {c.caption && <Caption>{c.caption}</Caption>}
+          <Caption credit={c.credit}>{c.caption}</Caption>
         </figure>
       );
     }
@@ -57,7 +65,7 @@ export function MediaItemView({ item, assetUrls }: { item: MediaItem; assetUrls:
           ) : (
             <Missing text={c.caption} />
           )}
-          {c.caption && <Caption>{c.caption}</Caption>}
+          <Caption credit={c.credit}>{c.caption}</Caption>
           <Transcript text={c.transcript} />
         </figure>
       );
@@ -68,6 +76,7 @@ export function MediaItemView({ item, assetUrls }: { item: MediaItem; assetUrls:
       return (
         <figure>
           {url ? <audio controls preload="metadata" src={url} className="w-full" /> : <Missing text="" />}
+          <Caption credit={c.credit} />
           <Transcript text={c.transcript} />
         </figure>
       );

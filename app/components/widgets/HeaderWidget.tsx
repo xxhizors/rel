@@ -3,7 +3,7 @@ import { ActionLink } from "../screen/ActionLink";
 
 export function HeaderWidget({ widget }: { widget: Header }) {
   return (
-    <header className="pt-10 pb-6 sm:pt-14">
+    <header className="pt-4 pb-6 sm:pt-8">
       {widget.back && (
         <ActionLink
           action={widget.back}

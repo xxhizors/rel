@@ -105,14 +105,14 @@ func mediaItemsToPB(items []*domain.MediaItem) []*pb.MediaItem {
 		case m.Text != nil:
 			item.Content = &pb.MediaItem_Text{Text: &pb.TextContent{Markdown: m.Text.Markdown}}
 		case m.Image != nil:
-			item.Content = &pb.MediaItem_Image{Image: &pb.ImageContent{AssetId: m.Image.AssetID, Alt: m.Image.Alt, Caption: m.Image.Caption}}
+			item.Content = &pb.MediaItem_Image{Image: &pb.ImageContent{AssetId: m.Image.AssetID, Alt: m.Image.Alt, Caption: m.Image.Caption, Credit: m.Image.Credit}}
 		case m.Video != nil:
 			item.Content = &pb.MediaItem_Video{Video: &pb.VideoContent{
 				AssetId: m.Video.AssetID, Transcript: m.Video.Transcript, Caption: m.Video.Caption,
-				PosterAssetId: m.Video.PosterAssetID, DurationSeconds: int32(m.Video.DurationSeconds),
+				PosterAssetId: m.Video.PosterAssetID, DurationSeconds: int32(m.Video.DurationSeconds), Credit: m.Video.Credit,
 			}}
 		case m.Audio != nil:
-			item.Content = &pb.MediaItem_Audio{Audio: &pb.AudioContent{AssetId: m.Audio.AssetID, Transcript: m.Audio.Transcript, DurationSeconds: int32(m.Audio.DurationSeconds)}}
+			item.Content = &pb.MediaItem_Audio{Audio: &pb.AudioContent{AssetId: m.Audio.AssetID, Transcript: m.Audio.Transcript, DurationSeconds: int32(m.Audio.DurationSeconds), Credit: m.Audio.Credit}}
 		case m.Interactive != nil:
 			item.Content = &pb.MediaItem_Interactive{Interactive: &pb.InteractiveContent{AssetId: m.Interactive.AssetID, Description: m.Interactive.Description}}
 		case m.Diagram != nil:
@@ -369,14 +369,14 @@ func mediaItemsFromPB(items []*pb.MediaItem) []*domain.MediaItem {
 		case *pb.MediaItem_Text:
 			item.Text = &domain.TextContent{Markdown: c.Text.GetMarkdown()}
 		case *pb.MediaItem_Image:
-			item.Image = &domain.ImageContent{AssetID: c.Image.GetAssetId(), Alt: c.Image.GetAlt(), Caption: c.Image.GetCaption()}
+			item.Image = &domain.ImageContent{AssetID: c.Image.GetAssetId(), Alt: c.Image.GetAlt(), Caption: c.Image.GetCaption(), Credit: c.Image.GetCredit()}
 		case *pb.MediaItem_Video:
 			item.Video = &domain.VideoContent{
 				AssetID: c.Video.GetAssetId(), Transcript: c.Video.GetTranscript(), Caption: c.Video.GetCaption(),
-				PosterAssetID: c.Video.GetPosterAssetId(), DurationSeconds: int(c.Video.GetDurationSeconds()),
+				PosterAssetID: c.Video.GetPosterAssetId(), DurationSeconds: int(c.Video.GetDurationSeconds()), Credit: c.Video.GetCredit(),
 			}
 		case *pb.MediaItem_Audio:
-			item.Audio = &domain.AudioContent{AssetID: c.Audio.GetAssetId(), Transcript: c.Audio.GetTranscript(), DurationSeconds: int(c.Audio.GetDurationSeconds())}
+			item.Audio = &domain.AudioContent{AssetID: c.Audio.GetAssetId(), Transcript: c.Audio.GetTranscript(), DurationSeconds: int(c.Audio.GetDurationSeconds()), Credit: c.Audio.GetCredit()}
 		case *pb.MediaItem_Interactive:
 			item.Interactive = &domain.InteractiveContent{AssetID: c.Interactive.GetAssetId(), Description: c.Interactive.GetDescription()}
 		case *pb.MediaItem_Diagram:

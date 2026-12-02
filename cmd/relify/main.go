@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
+	"rel/cmd/internal/assets"
 	kpb "rel/contracts/gen/go/rel/knowledge/v1"
 	"rel/research/domain"
 	"rel/research/repository"
@@ -58,6 +59,7 @@ func main() {
 	ctx = metadata.AppendToOutgoingContext(ctx, "x-user-id", *creator)
 
 	refuseDuplicates(ctx, knowledge, p)
+	p = uploadFiles(ctx, knowledge, p)
 
 	fmt.Printf("Applying proposal %s (spec %s, %s) as drafts\n", p.ID, p.SpecVersion, p.Model)
 	applied, err := service.NewApplyService(knowledge).Apply(ctx, p)
@@ -75,6 +77,26 @@ func main() {
 	if *publish {
 		publishAll(ctx, knowledge, p, applied)
 	}
+}
+
+// uploadFiles uploads the files cards bring in (images, video, …) that are not
+// in Knowledge yet, and returns the proposal with their asset ids. Paths are
+// relative to the working directory (run relify from the repo root). Already
+// uploaded files keep their ids in the applied file, so a re-run uploads
+// nothing twice.
+func uploadFiles(ctx context.Context, k kpb.KnowledgeServiceClient, p *domain.Proposal) *domain.Proposal {
+	files := p.PendingFiles()
+	if len(files) == 0 {
+		return p
+	}
+	ids := make(map[string]string, len(files))
+	for _, f := range files {
+		id, err := assets.Upload(ctx, k, f)
+		must(err, "upload")
+		ids[f] = id
+	}
+	fmt.Printf("  uploaded %d files\n", len(files))
+	return p.WithUploadedFiles(ids)
 }
 
 // refuseDuplicates stops before writing anything when a deck with the same

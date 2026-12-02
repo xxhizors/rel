@@ -1,12 +1,25 @@
 # Relify spec
 
-**Version 0.2.** The rules a model follows when it relifies sources into a proposal.
+**Version 0.4.** The rules a model follows when it relifies sources into a proposal.
 
 One living document while the rules are being refined: edit it in place, raise the version when the rules change, and record why under "Changes". Earlier versions are in git history. Every proposal records the version it was generated against (`spec_version`).
 
 Terms come from [project.md](../../project.md). The proposal format is `research/domain` (YAML files in `research/proposals/` for now).
 
 ## Changes
+
+**0.4** — depth is never traded for fit. Compressing 0.2 cards to one screen each (0.3) silently dropped facts, names and quotes, which is the surface knowledge REL exists to avoid. So:
+
+- **Fitting a screen never removes a fact.** A card that overflows becomes a better visual, two cards, or, past a sitting, a track of parts.
+- **Relifying is now a defined process** ("The process" below), and a deck must form a natural learning path that explains its concept completely, with no gaps a newcomer would fall into: inventory the source, group into ideas, order them as a learning path, check for gaps, choose the representation, fit without cutting, check coverage, account for anything left out. Reworking existing cards follows the same steps.
+- **Deck size is time, not a card count**: with cards of about a minute, a 10–15 minute deck is roughly 8–14 cards (0.3 still said 5–8).
+
+**0.3** — cards are read one per screen on a phone, tapping through, so:
+
+- **A card fills about one phone screen**: full, but scrolling little if at all. Text is shorter; visuals carry the rest.
+- **Show before telling**: a visual replaces text wherever it carries the point (timeline, chart, flow, picture), instead of illustrating text that already says it.
+- **At most 3 questions on the finish screen**, so a deck has one synthesis check, two at most.
+- **Proposals have the card's shape**: items of any media type (text, image, video, audio, interactive, diagram) in any order. Files brought in from elsewhere carry a credit.
 
 **0.2** — learned from the first proposal (`frontend-stack`) and the model changes it led to:
 
@@ -15,13 +28,45 @@ Terms come from [project.md](../../project.md). The proposal format is `research
 - **Checks belong to cards or decks**: recall checks on cards, synthesis checks on decks (0.1 said nothing about where checks go).
 - **Diagrams are drawn for phones**: top to bottom.
 
+## The process
+
+Relifying follows these steps, in order. The rules they protect: **REL never gives surface knowledge**, and **a deck explains its concept completely, as a natural learning path**. Short cards are a way of presenting depth, never a reason to have less of it. Depth is kept by **better representation, more cards, or splitting into a track**, and never by cutting.
+
+1. **Inventory the source.** Before writing a card, list what the source teaches: every fact, number, name, date, quote, attribution, caveat and worked example that matters to the subject, each with its locator. This list is the depth the proposal must carry. (Leave out only what is off the subject; say so in step 8.)
+2. **Group into ideas.** One idea per card. Each inventory item belongs to exactly one card (a fact a later card needs is repeated in it, but has one home).
+3. **Order them as a learning path.** Sequence the cards the way a good teacher would explain the subject to a newcomer, not the way the source happens to be organised:
+   - start from what the reader already knows, and from why the question matters;
+   - **every term and idea is explained before a card relies on it**; a card only builds on cards before it, or on decks the deck requires;
+   - the concrete comes before the abstract, the mechanism before the history of who found it, and the established before the new;
+   - each card answers a question the previous one raised, so the deck reads as one line of thought, ending with what it all adds up to (and what is still open).
+4. **Check for gaps.** Read the ordered cards as a newcomer: list every term, symbol, step or background idea a card uses but no earlier card (or required deck) explains, such as "complex number" in a deck about the Riemann hypothesis. Each gap gets a card, a line in the card that uses it, or a `requires` relation to a deck that explains it. A concept explained with gaps is surface knowledge too.
+5. **Choose the representation.** For each card, decide what is shown and what is told (see "Show before telling"): a sequence becomes a timeline, compared numbers a chart, a mechanism a flow, a person or place a picture. A visual carries its facts in its labels, alt text or caption, so they are not lost from the text.
+6. **Fit each card to one screen without cutting.** If a card overflows, in this order:
+   1. **represent it better**: move a list into a visual, merge repeated words, tighten phrasing (wording, never content);
+   2. **split it into two cards**, each one idea, each with its own `##` question;
+   3. **split the deck**: when the cards no longer fit 10–15 minutes, the deck becomes a **track of parts** (see "Depth and tracks").
+   Removing an inventory item is never one of the options.
+7. **Check coverage.** Walk the inventory: every item is in a card (text, visual, alt text or caption). An item with no home goes back to step 2. A split or a new card goes back through steps 3 and 4.
+8. **Account for what is left out.** Anything deliberately not carried (off the subject, unverifiable, contradicted by a better source) is listed in the proposal's header comment with the reason, so the reviewer sees what was dropped and can disagree.
+
+**Reworking existing cards** (re-sizing for a new layout, re-representing, splitting) is the same process with the old cards as the source: their facts are the inventory, step 4 looks for gaps they left, and step 7 compares the new deck against them.
+
 ## Cards
 
-- **One idea per card**, readable in **1–2 minutes**: roughly 120–300 words, plus at most one diagram.
+- **One idea per card, sized to fill about one phone screen** (a 390 × 844 screen, below the reader's header): the `##` question, **roughly 80–150 words**, and **one main visual**, or two small ones. A card that needs more is two cards, never a shorter card: **fitting the screen never removes a fact**, a name, a number, a quote or an attribution that the idea needs. A card with much less leaves the screen empty, so merge it or add the example that makes the idea concrete. Pictures and diagrams are shown at most about 40% of the screen high.
 - **Open with a `##` question** the card answers ("Why does React ask for a key on every list item?"). The question gives the reader a reason to read the card; the rest of the card answers it.
 - **Explain in plain words first**, then name the term. Define every term the first time it appears in a deck.
 - **End with something concrete**: a worked example, a code snippet, or `**In REL:**` pointing at the exact file or behaviour in the reader's own context.
+- **Short items.** Each text item makes one point in **at most about 60 words**; prefer a short list over a paragraph when the point has parts.
+- **Show before telling.** Use a visual wherever it carries the point better than words, and then cut the words it replaces:
+  - **timeline** (Mermaid `timeline`) for events in order;
+  - **chart** (Mermaid `xychart-beta` bars, or `pie`) for numbers that are compared;
+  - **flow** (Mermaid `graph TD`) for mechanisms and cause and effect;
+  - **picture** (an `image` item) for people, places, objects and anything that is easier seen than described: a photo, a map, an annotated illustration.
+  Never add a visual that only decorates, or one that repeats the text next to it.
+- **Concrete before abstract**: open the answer with an example, a number, a person or a scene, then generalise.
 - **Restricted Markdown only** (the Knowledge allowlist): paragraphs, `##`/`###`, emphasis, inline and fenced code, lists at most two deep, blockquotes, http(s) links. No HTML, no images inside text. JSX and tags always go inside backticks or code blocks.
+- **Media items** have the shape of a Knowledge card's items: exactly one of `text`, `image`, `video`, `audio`, `interactive` or `diagram` per item, any number of items, in any order. A file brought in (`image`, `video`, `audio`, `interactive`) names its `file` (a local path, e.g. `content/images/<deck>/<name>.png`; `content/` is kept out of git, and readers get files from Knowledge's asset store) and its text equivalent (`alt`, `transcript` or `description`), and a **`credit`**: who made it and its licence (e.g. `"Wikimedia Commons, public domain"`, `"REL, CC BY 4.0"` for pictures drawn for REL). Use only files whose licence allows reuse, and say so in the credit.
 - **Diagrams** in Mermaid when structure is the point (flows, layers, sequences), always with alt text that says what the diagram shows. **Draw flows top to bottom** (`graph TD`): phones are narrow, and a left-to-right flow of more than three boxes does not fit. Keep labels short.
 - **Cite every card**: at least one source with a locator (a section, page, or file path). Only claim what the cited sources support.
 - **At most one recall check per card**, and only for an idea worth recalling days later: a question about *why* or *how*, answered in one or two sentences. The check travels with the card into every deck that reuses it, so it must make sense outside any one deck.
@@ -29,9 +74,9 @@ Terms come from [project.md](../../project.md). The proposal format is `research
 
 ## Decks
 
-- **5–8 cards**, aimed at 10–15 minutes, finished in one sitting.
+- **10–15 minutes**, finished in one sitting. With cards sized to one screen (about a minute each) that is **roughly 8–14 cards**; past that, the deck is a track of parts, not a deck with less in it.
 - **Ordered** so each card builds only on cards before it (or on decks the deck requires).
-- **1–2 synthesis checks** at most: questions that connect several of the deck's cards ("You press Next card. What happens, in React terms?"). A question about one card's idea belongs on that card.
+- **The finish screen asks at most 3 questions**: the deck's synthesis checks first, then card checks spread across the deck (the rest stay for spaced reminders later). So write **one synthesis check**, two at most: questions that connect several of the deck's cards ("You press Next card. What happens, in React terms?"). A question about one card's idea belongs on that card.
 - **Tags** from the reviewed tag list; propose a new tag only when no existing tag fits.
 
 ## Depth and tracks
@@ -55,4 +100,4 @@ Terms come from [project.md](../../project.md). The proposal format is `research
 
 ## Open
 
-- **Cover images:** propose one illustration per deck (a simple motif for the subject, upper part of a 4:5 image, no text: the app sets the title over the lower part). Today covers are drawn by hand (`content/covers/`) and set with `cmd/covers`.
+- **Cover images:** propose one illustration per deck (a simple motif for the subject, upper part of a 4:5 image, no text: the app sets the title over the lower part). Today covers are drawn by hand (`content/covers/`, local only, not in git) and set with `cmd/covers`.
