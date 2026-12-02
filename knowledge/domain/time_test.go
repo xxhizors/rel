@@ -123,3 +123,19 @@ func TestCardChecks(t *testing.T) {
 		t.Fatal("readers see checks, so they change the content hash")
 	}
 }
+
+func TestSeeAlsoLinksACardToADeck(t *testing.T) {
+	rel := func(from, to NodeRef) *Relation {
+		return &Relation{ID: "r1", From: from, To: to, Type: RelationSeeAlso, Status: StatusDraft}
+	}
+	if err := rel(CardNode("c1"), DeckNode("d1")).Validate(); err != nil {
+		t.Fatalf("card see_also deck is allowed: %v", err)
+	}
+	if rel(CardNode("c1"), CardNode("c2")).Validate() == nil || rel(DeckNode("d1"), DeckNode("d2")).Validate() == nil {
+		t.Fatal("see_also goes from a card to a deck only")
+	}
+	def, _ := RelationSeeAlso.Def()
+	if def.OrdersReading || def.Acyclic {
+		t.Fatal("further reading neither orders reading nor forbids cycles")
+	}
+}

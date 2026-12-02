@@ -4,6 +4,7 @@ import (
 	"rel/knowledge/domain"
 	"rel/knowledge/repository"
 	"rel/pkg/lib"
+	"sort"
 )
 
 //go:generate go run github.com/petergtz/pegomock/v4/pegomock generate --output=mock_base_reading_service.go --package=service --self_package=rel/knowledge/service BaseReadingService
@@ -19,11 +20,19 @@ func deckStats(cards []*domain.CardVersion) DeckStats {
 }
 
 // PublishedDeck is the latest published version of a deck with its cards, in
-// reading order.
+// reading order, and the decks its cards point to as further reading.
 type PublishedDeck struct {
-	Deck  *domain.DeckVersion
-	Cards []*domain.CardVersion
-	Stats DeckStats
+	Deck           *domain.DeckVersion
+	Cards          []*domain.CardVersion
+	Stats          DeckStats
+	FurtherReading []*FurtherReading
+}
+
+// FurtherReading is a card's published see_also link to a published deck.
+type FurtherReading struct {
+	CardID    string
+	DeckID    string
+	DeckTitle string
 }
 
 // PublishedDeckSummary is what lists of decks show: the latest published
@@ -99,7 +108,11 @@ func (s *ReadingService) GetPublishedDeck(ctx lib.CustomContext, deckID string) 
 	if len(cards) != len(dv.Cards) {
 		return nil, lib.NewCustomErrorWithError(ctx, lib.ErrorCodeInternalServerError, "deck "+deckID+" pins cards that do not exist")
 	}
-	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards), Stats: deckStats(cards)}, lib.EmptyCustomError()
+	further, cerr := s.furtherReading(ctx, dv)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards), Stats: deckStats(cards), FurtherReading: further}, lib.EmptyCustomError()
 }
 
 func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError) {
@@ -251,4 +264,52 @@ func forReaderCards(cards []*domain.CardVersion) []*domain.CardVersion {
 		out[i] = &c
 	}
 	return out
+}
+
+// furtherReading returns the published see_also links from the deck's cards
+// to other published decks, in card order. Drafts, links to unpublished decks
+// and links back to this deck are left out.
+func (s *ReadingService) furtherReading(ctx lib.CustomContext, dv *domain.DeckVersion) ([]*FurtherReading, lib.CustomError) {
+	nodes := make([]domain.NodeRef, len(dv.Cards))
+	for i, c := range dv.Cards {
+		nodes[i] = domain.CardNode(c.CardID)
+	}
+	if len(nodes) == 0 {
+		return nil, lib.EmptyCustomError()
+	}
+	rels, cerr := s.d.Relations.ListFrom(ctx, nodes)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	var links []*domain.Relation
+	var targets []string
+	for _, r := range rels {
+		if r.Type == domain.RelationSeeAlso && r.Status == domain.StatusPublished && r.To.Kind == domain.NodeDeck && r.To.ID != dv.DeckID {
+			links = append(links, r)
+			targets = append(targets, r.To.ID)
+		}
+	}
+	if len(links) == 0 {
+		return nil, lib.EmptyCustomError()
+	}
+	decks, cerr := s.d.Decks.ListLatestPublishedDeckVersions(ctx, &repository.PublishedDeckFilter{DeckIDs: targets})
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	titles := make(map[string]string, len(decks))
+	for _, d := range decks {
+		titles[d.DeckID] = d.Title
+	}
+	order := make(map[string]int, len(dv.Cards))
+	for i, c := range dv.Cards {
+		order[c.CardID] = i
+	}
+	sort.SliceStable(links, func(i, j int) bool { return order[links[i].From.ID] < order[links[j].From.ID] })
+	var out []*FurtherReading
+	for _, r := range links {
+		if title, ok := titles[r.To.ID]; ok {
+			out = append(out, &FurtherReading{CardID: r.From.ID, DeckID: r.To.ID, DeckTitle: title})
+		}
+	}
+	return out, lib.EmptyCustomError()
 }

@@ -50,6 +50,7 @@ const (
 	RelationFollows     RelationType = "follows"     // B follows A: B is the next development after A in a story
 	RelationUpdates     RelationType = "updates"     // B updates A: B revises A
 	RelationContradicts RelationType = "contradicts" // B contradicts A: B corrects A
+	RelationSeeAlso     RelationType = "see_also"    // card see_also deck: the deck is further reading for the card
 )
 
 // EndpointPair is one allowed combination of node kinds for a relation type.
@@ -80,6 +81,7 @@ type RelationTypeDef struct {
 var (
 	cardToCard = EndpointPair{From: NodeCard, To: NodeCard}
 	deckToDeck = EndpointPair{From: NodeDeck, To: NodeDeck}
+	cardToDeck = EndpointPair{From: NodeCard, To: NodeDeck}
 )
 
 // relationTypes is the single place relation types are defined.
@@ -99,6 +101,12 @@ var relationTypes = map[RelationType]*RelationTypeDef{
 	RelationContradicts: {
 		Endpoints: []EndpointPair{cardToCard},
 		DataKeys:  []DataKey{{Name: "reason", Required: true}, {Name: "source"}},
+	},
+	// Further reading: shown at the end of the card as a link to the deck.
+	// It does not order reading, and two cards may point at each other's
+	// decks.
+	RelationSeeAlso: {
+		Endpoints: []EndpointPair{cardToDeck},
 	},
 }
 

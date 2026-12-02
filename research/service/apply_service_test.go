@@ -51,7 +51,14 @@ func (f *fakeKnowledge) CreateCardDraft(context.Context, *kpb.CreateCardDraftReq
 }
 func (f *fakeKnowledge) UpdateCardDraft(_ context.Context, in *kpb.UpdateCardDraftRequest, _ ...grpc.CallOption) (*kpb.UpdateCardDraftResponse, error) {
 	f.cards[in.GetCardId()] = in
-	return &kpb.UpdateCardDraftResponse{}, f.call("UpdateCardDraft")
+	version := int32(1)
+	if strings.HasPrefix(in.GetCardId(), "existing-") {
+		version = 4 // a published card gets a new draft version
+	}
+	return &kpb.UpdateCardDraftResponse{Version: &kpb.CardVersion{Version: version}}, f.call("UpdateCardDraft")
+}
+func (f *fakeKnowledge) GetDeck(_ context.Context, in *kpb.GetDeckRequest, _ ...grpc.CallOption) (*kpb.GetDeckResponse, error) {
+	return &kpb.GetDeckResponse{Versions: []*kpb.DeckVersion{{Version: 1}, {Version: 2, CoverAssetId: "cover-1"}}}, f.call("GetDeck")
 }
 func (f *fakeKnowledge) GetCard(_ context.Context, in *kpb.GetCardRequest, _ ...grpc.CallOption) (*kpb.GetCardResponse, error) {
 	return &kpb.GetCardResponse{Versions: []*kpb.CardVersion{{Version: 1}, {Version: 3}}}, f.call("GetCard")
@@ -237,5 +244,49 @@ func TestApplyReversionsAnEditedTrack(t *testing.T) {
 	}
 	if strings.Count(strings.Join(f.calls, ","), "CreateTrackDraft") != 1 {
 		t.Fatalf("only the new series is created: %v", f.calls)
+	}
+}
+
+func TestApplyEditsPublishedCardsAndDecks(t *testing.T) {
+	f := newFake()
+	p := proposal()
+	for _, c := range p.Cards {
+		c.KnowledgeID = "existing-" + c.Key
+	}
+	p.Cards[0].Status = domain.ItemEdited // card a is rewritten
+	for _, d := range p.Decks {
+		d.KnowledgeID = "existing-" + d.Key
+	}
+	p.Decks[0].Status = domain.ItemEdited // deck d1 re-pins card a's new version
+	for _, r := range p.Relations {
+		r.KnowledgeID = "existing-" + r.Key
+	}
+	for _, tr := range p.Tracks {
+		tr.KnowledgeID = "existing-" + tr.Key
+	}
+	p.Relations = append(p.Relations, &domain.ProposedRelation{Key: "more", Status: domain.ItemAccepted, Type: "see_also",
+		From: domain.NodeRef{Kind: domain.NodeCard, Key: "a"}, To: domain.NodeRef{Kind: domain.NodeDeck, ExistingID: "other-deck"}})
+
+	got, err := NewApplyService(f).Apply(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := strings.Join(f.calls, ",")
+	if strings.Contains(calls, "CreateCardDraft") || strings.Contains(calls, "CreateDeckDraft") {
+		t.Fatalf("edits create no new cards or decks: %v", f.calls)
+	}
+	if f.cards["existing-a"] == nil || f.cards["existing-b"] != nil {
+		t.Fatalf("only the edited card gets a new version: %v", f.calls)
+	}
+	deck := f.decks["existing-d1"]
+	if deck.GetCards()[0].GetVersion() != 4 || deck.GetCoverAssetId() != "cover-1" {
+		t.Fatalf("the edited deck pins the card's new version and keeps its cover: %v", deck)
+	}
+	r := f.relations[len(f.relations)-1]
+	if r.GetType() != kpb.RelationType_RELATION_TYPE_SEE_ALSO || r.GetFrom().GetId() != "existing-a" || r.GetTo().GetId() != "other-deck" {
+		t.Fatalf("see_also relation = %v", r)
+	}
+	if got.Relations[len(got.Relations)-1].KnowledgeID == "" {
+		t.Fatal("the new relation records its Knowledge id")
 	}
 }

@@ -95,13 +95,13 @@ func refuseDuplicates(ctx context.Context, k kpb.KnowledgeServiceClient, p *doma
 }
 
 // publishAll submits what this run created or changed (before → p): each new
-// deck in proposal order with the relations that start from it or its cards,
+// or edited deck in proposal order with the relations that start from it or its cards,
 // then new or edited tracks, nested tracks first. It stands in for the
 // creator (Submit) and the Review service (ApplyDecision).
 func publishAll(ctx context.Context, k kpb.KnowledgeServiceClient, before, p *domain.Proposal) {
 	wasApplied := map[string]bool{}
 	for _, d := range before.Decks {
-		wasApplied["deck:"+d.Key] = d.KnowledgeID != ""
+		wasApplied["deck:"+d.Key] = d.KnowledgeID != "" && d.Status != domain.ItemEdited
 	}
 	for _, r := range before.Relations {
 		wasApplied["relation:"+r.Key] = r.KnowledgeID != ""

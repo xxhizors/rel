@@ -139,7 +139,7 @@ func run() error {
 	}
 	defer conn.Close()
 	reader := gatewayhandler.NewReaderHandler(
-		gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)),
+		gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)).WithPinnedTracks(cfg.HomePinnedTracks),
 		gatewayservice.NewQuestionService(researchpb.NewResearchServiceClient(conn)),
 	)
 	protocols := new(http.Protocols)

@@ -42,7 +42,7 @@ The shared vocabulary for REL. Use these terms, and only these, in conversation,
 | Term | Definition | Notes |
 |---|---|---|
 | **Relation** | A directed, typed link between two cards or two decks, read as a sentence: *From* <type> *To* (e.g. "B requires A"). Can carry **relation data**: properties whose allowed keys are set by the type (e.g. a reason). | Optional: authors add one only for a real connection; deck order is the main thing they write. Reviewed as part of the submission that adds it. |
-| **Relation type** | The meaning of a relation. A closed list; each type defines which nodes it may connect, whether it sets reading order, whether it must stay acyclic, and which data keys it allows. | New types are added in one place, by code change. |
+| **Relation type** | The meaning of a relation. A closed list; each type defines which nodes it may connect, whether it sets reading order, whether it must stay acyclic, and which data keys it allows. | New types are added in one place, by code change. Today: requires, follows, updates, contradicts, and **see also** (a card's further reading: a deck to read next for more). |
 | **Knowledge graph** | All cards and decks plus all relations between them. | The core asset. Decks and tracks are views over it. |
 
 **Relation types (draft):**

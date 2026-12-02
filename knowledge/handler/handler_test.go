@@ -87,7 +87,7 @@ func TestCardVersionRoundTrip(t *testing.T) {
 }
 
 func TestEnumMapsAreComplete(t *testing.T) {
-	if len(statusToPB) != 3 || len(mediaTypeToPB) != 6 || len(diagramSyntaxToPB) != 1 || len(nodeKindToPB) != 2 || len(relationTypeToPB) != 4 || len(subjectKindToPB) != 3 {
+	if len(statusToPB) != 3 || len(mediaTypeToPB) != 6 || len(diagramSyntaxToPB) != 1 || len(nodeKindToPB) != 2 || len(relationTypeToPB) != 5 || len(subjectKindToPB) != 3 {
 		t.Fatal("an enum value is missing a proto mapping")
 	}
 	if relationTypeFromPB[pb.RelationType_RELATION_TYPE_UNSPECIFIED] != "" {

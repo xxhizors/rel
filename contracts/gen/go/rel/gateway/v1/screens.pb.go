@@ -772,9 +772,12 @@ type ShelfWidget struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	Items []*ShelfItem           `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
-	// Optional: where the whole collection lives (e.g. a track's list of
-	// parts). Apps show it as a last tile in the row and make the title open it.
-	More          *Button `protobuf:"bytes,4,opt,name=more,proto3" json:"more,omitempty"`
+	// Optional: a "See all" tile at the end of the row, sent only when the row
+	// does not already show the whole collection.
+	More *Button `protobuf:"bytes,4,opt,name=more,proto3" json:"more,omitempty"`
+	// Optional: what the shelf title opens (e.g. a track's list of parts), sent
+	// whether or not the row shows everything.
+	TitleAction   *Action `protobuf:"bytes,5,opt,name=title_action,json=titleAction,proto3" json:"title_action,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -826,6 +829,13 @@ func (x *ShelfWidget) GetItems() []*ShelfItem {
 func (x *ShelfWidget) GetMore() *Button {
 	if x != nil {
 		return x.More
+	}
+	return nil
+}
+
+func (x *ShelfWidget) GetTitleAction() *Action {
+	if x != nil {
+		return x.TitleAction
 	}
 	return nil
 }
@@ -1384,13 +1394,15 @@ func (x *AskConfig) GetMaxLength() int32 {
 }
 
 type ReaderCard struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CardId        string                 `protobuf:"bytes,1,opt,name=card_id,json=cardId,proto3" json:"card_id,omitempty"`
-	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	MediaItems    []*v1.MediaItem        `protobuf:"bytes,3,rep,name=media_items,json=mediaItems,proto3" json:"media_items,omitempty"`
-	Citations     []*v1.Citation         `protobuf:"bytes,4,rep,name=citations,proto3" json:"citations,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	CardId     string                 `protobuf:"bytes,1,opt,name=card_id,json=cardId,proto3" json:"card_id,omitempty"`
+	Version    int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	MediaItems []*v1.MediaItem        `protobuf:"bytes,3,rep,name=media_items,json=mediaItems,proto3" json:"media_items,omitempty"`
+	Citations  []*v1.Citation         `protobuf:"bytes,4,rep,name=citations,proto3" json:"citations,omitempty"`
+	// Decks to read next for more on this card; each opens a deck.
+	FurtherReading []*Button `protobuf:"bytes,5,rep,name=further_reading,json=furtherReading,proto3" json:"further_reading,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ReaderCard) Reset() {
@@ -1447,6 +1459,13 @@ func (x *ReaderCard) GetMediaItems() []*v1.MediaItem {
 func (x *ReaderCard) GetCitations() []*v1.Citation {
 	if x != nil {
 		return x.Citations
+	}
+	return nil
+}
+
+func (x *ReaderCard) GetFurtherReading() []*Button {
+	if x != nil {
+		return x.FurtherReading
 	}
 	return nil
 }
@@ -1826,11 +1845,12 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\fHeaderWidget\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1a\n" +
 	"\bsubtitle\x18\x02 \x01(\tR\bsubtitle\x12*\n" +
-	"\x04back\x18\x03 \x01(\v2\x16.rel.gateway.v1.ActionR\x04back\"\x8d\x01\n" +
+	"\x04back\x18\x03 \x01(\v2\x16.rel.gateway.v1.ActionR\x04back\"\xc8\x01\n" +
 	"\vShelfWidget\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12/\n" +
 	"\x05items\x18\x03 \x03(\v2\x19.rel.gateway.v1.ShelfItemR\x05items\x12*\n" +
-	"\x04more\x18\x04 \x01(\v2\x16.rel.gateway.v1.ButtonR\x04moreJ\x04\b\x02\x10\x03R\x05decks\"\x80\x01\n" +
+	"\x04more\x18\x04 \x01(\v2\x16.rel.gateway.v1.ButtonR\x04more\x129\n" +
+	"\ftitle_action\x18\x05 \x01(\v2\x16.rel.gateway.v1.ActionR\vtitleActionJ\x04\b\x02\x10\x03R\x05decks\"\x80\x01\n" +
 	"\tShelfItem\x123\n" +
 	"\x04deck\x18\x01 \x01(\v2\x1d.rel.gateway.v1.DeckThumbnailH\x00R\x04deck\x126\n" +
 	"\x05track\x18\x02 \x01(\v2\x1e.rel.gateway.v1.TrackThumbnailH\x00R\x05trackB\x06\n" +
@@ -1877,14 +1897,15 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"shareIntro\x12\x16\n" +
 	"\x06thanks\x18\x05 \x01(\tR\x06thanks\x12\x1d\n" +
 	"\n" +
-	"max_length\x18\x06 \x01(\x05R\tmaxLength\"\xb7\x01\n" +
+	"max_length\x18\x06 \x01(\x05R\tmaxLength\"\xf8\x01\n" +
 	"\n" +
 	"ReaderCard\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x12<\n" +
 	"\vmedia_items\x18\x03 \x03(\v2\x1b.rel.knowledge.v1.MediaItemR\n" +
 	"mediaItems\x128\n" +
-	"\tcitations\x18\x04 \x03(\v2\x1a.rel.knowledge.v1.CitationR\tcitations\"\xbe\x01\n" +
+	"\tcitations\x18\x04 \x03(\v2\x1a.rel.knowledge.v1.CitationR\tcitations\x12?\n" +
+	"\x0ffurther_reading\x18\x05 \x03(\v2\x16.rel.gateway.v1.ButtonR\x0efurtherReading\"\xbe\x01\n" +
 	"\fFinishWidget\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -1973,33 +1994,35 @@ var file_rel_gateway_v1_screens_proto_depIdxs = []int32{
 	6,  // 14: rel.gateway.v1.HeaderWidget.back:type_name -> rel.gateway.v1.Action
 	12, // 15: rel.gateway.v1.ShelfWidget.items:type_name -> rel.gateway.v1.ShelfItem
 	9,  // 16: rel.gateway.v1.ShelfWidget.more:type_name -> rel.gateway.v1.Button
-	13, // 17: rel.gateway.v1.ShelfItem.deck:type_name -> rel.gateway.v1.DeckThumbnail
-	14, // 18: rel.gateway.v1.ShelfItem.track:type_name -> rel.gateway.v1.TrackThumbnail
-	15, // 19: rel.gateway.v1.DeckThumbnail.cover:type_name -> rel.gateway.v1.Cover
-	6,  // 20: rel.gateway.v1.DeckThumbnail.action:type_name -> rel.gateway.v1.Action
-	15, // 21: rel.gateway.v1.TrackThumbnail.cover:type_name -> rel.gateway.v1.Cover
-	6,  // 22: rel.gateway.v1.TrackThumbnail.action:type_name -> rel.gateway.v1.Action
-	19, // 23: rel.gateway.v1.DeckReaderWidget.cards:type_name -> rel.gateway.v1.ReaderCard
-	27, // 24: rel.gateway.v1.DeckReaderWidget.asset_urls:type_name -> rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
-	6,  // 25: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
-	6,  // 26: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
-	18, // 27: rel.gateway.v1.DeckReaderWidget.ask:type_name -> rel.gateway.v1.AskConfig
-	28, // 28: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
-	29, // 29: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
-	21, // 30: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
-	9,  // 31: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
-	23, // 32: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
-	6,  // 33: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
-	9,  // 34: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
-	2,  // 35: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
-	0,  // 36: rel.gateway.v1.ReaderService.RecordQuestion:input_type -> rel.gateway.v1.RecordQuestionRequest
-	3,  // 37: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
-	1,  // 38: rel.gateway.v1.ReaderService.RecordQuestion:output_type -> rel.gateway.v1.RecordQuestionResponse
-	37, // [37:39] is the sub-list for method output_type
-	35, // [35:37] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	6,  // 17: rel.gateway.v1.ShelfWidget.title_action:type_name -> rel.gateway.v1.Action
+	13, // 18: rel.gateway.v1.ShelfItem.deck:type_name -> rel.gateway.v1.DeckThumbnail
+	14, // 19: rel.gateway.v1.ShelfItem.track:type_name -> rel.gateway.v1.TrackThumbnail
+	15, // 20: rel.gateway.v1.DeckThumbnail.cover:type_name -> rel.gateway.v1.Cover
+	6,  // 21: rel.gateway.v1.DeckThumbnail.action:type_name -> rel.gateway.v1.Action
+	15, // 22: rel.gateway.v1.TrackThumbnail.cover:type_name -> rel.gateway.v1.Cover
+	6,  // 23: rel.gateway.v1.TrackThumbnail.action:type_name -> rel.gateway.v1.Action
+	19, // 24: rel.gateway.v1.DeckReaderWidget.cards:type_name -> rel.gateway.v1.ReaderCard
+	27, // 25: rel.gateway.v1.DeckReaderWidget.asset_urls:type_name -> rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
+	6,  // 26: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
+	6,  // 27: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
+	18, // 28: rel.gateway.v1.DeckReaderWidget.ask:type_name -> rel.gateway.v1.AskConfig
+	28, // 29: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
+	29, // 30: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
+	9,  // 31: rel.gateway.v1.ReaderCard.further_reading:type_name -> rel.gateway.v1.Button
+	21, // 32: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
+	9,  // 33: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
+	23, // 34: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
+	6,  // 35: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
+	9,  // 36: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
+	2,  // 37: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
+	0,  // 38: rel.gateway.v1.ReaderService.RecordQuestion:input_type -> rel.gateway.v1.RecordQuestionRequest
+	3,  // 39: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
+	1,  // 40: rel.gateway.v1.ReaderService.RecordQuestion:output_type -> rel.gateway.v1.RecordQuestionResponse
+	39, // [39:41] is the sub-list for method output_type
+	37, // [37:39] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_rel_gateway_v1_screens_proto_init() }

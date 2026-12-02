@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+  <rect width="400" height="500" fill="#1f2a44"/>
+  <rect x="110" y="0" width="180" height="500" fill="#f1f3f0" opacity="0.06"/>
+  <path d="M110 0 V500 M290 0 V500" stroke="#f1f3f0" stroke-width="1.5" opacity="0.25" stroke-dasharray="4 6"/>
+  <path d="M200 0 V500" stroke="#f1f3f0" stroke-width="2" opacity="0.55"/>
+  <circle cx="200" cy="390.9" r="6" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="352.3" r="6" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="329.9" r="6" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="299.6" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="285.5" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="259.5" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="240.8" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="227.4" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="201.1" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="191.3" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="173.4" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="153.9" r="4.5" fill="#f2c879" opacity="1"/>
+  <circle cx="200" cy="137.6" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="129.4" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="105.4" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="94.4" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="80.5" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="66.4" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="46.1" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="200" cy="38.0" r="4.5" fill="#f2c879" opacity="0.55"/>
+  <circle cx="70" cy="452" r="4.5" fill="#f1f3f0" opacity="0.35"/>
+  <circle cx="40" cy="452" r="4.5" fill="#f1f3f0" opacity="0.25"/>
+  <circle cx="10" cy="452" r="4.5" fill="#f1f3f0" opacity="0.15"/>
+</svg>

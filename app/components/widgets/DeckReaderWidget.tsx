@@ -176,6 +176,24 @@ function CardView({ card, assetUrls, children }: { card: ReaderCard; assetUrls: 
           ))}
         </footer>
       )}
+      {card.furtherReading.length > 0 && (
+        <nav aria-label="Further reading" className="mt-6 border-t border-line pt-4">
+          <h3 className="text-[0.95rem] font-semibold">Further reading</h3>
+          <ul className="mt-2 space-y-1">
+            {card.furtherReading.map((link) => (
+              <li key={link.label}>
+                <ActionLink
+                  action={link.action}
+                  className="inline-flex min-h-11 items-center gap-2 font-serif text-[1.05rem] text-signal underline underline-offset-4"
+                >
+                  <span aria-hidden="true">›</span>
+                  {link.label}
+                </ActionLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       {children}
     </article>
   );

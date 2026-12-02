@@ -119,9 +119,12 @@ message ShelfWidget {
   reserved 2;
   reserved "decks";
   repeated ShelfItem items = 3;
-  // Optional: where the whole collection lives (e.g. a track's list of
-  // parts). Apps show it as a last tile in the row and make the title open it.
+  // Optional: a "See all" tile at the end of the row, sent only when the row
+  // does not already show the whole collection.
   Button more = 4;
+  // Optional: what the shelf title opens (e.g. a track's list of parts), sent
+  // whether or not the row shows everything.
+  Action title_action = 5;
 }
 
 message ShelfItem {
@@ -206,6 +209,8 @@ message ReaderCard {
   int32 version = 2;
   repeated rel.knowledge.v1.MediaItem media_items = 3;
   repeated rel.knowledge.v1.Citation citations = 4;
+  // Decks to read next for more on this card; each opens a deck.
+  repeated Button further_reading = 5;
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional

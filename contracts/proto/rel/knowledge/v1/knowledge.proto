@@ -118,6 +118,8 @@ enum RelationType {
   RELATION_TYPE_FOLLOWS = 2;
   RELATION_TYPE_UPDATES = 3;
   RELATION_TYPE_CONTRADICTS = 4;
+  // card see_also deck: the deck is further reading for the card.
+  RELATION_TYPE_SEE_ALSO = 5;
 }
 
 enum SubjectKind {
@@ -625,6 +627,16 @@ message GetPublishedDeckResponse {
   // The pinned card versions, in reading order.
   repeated CardVersion cards = 2;
   DeckStats stats = 3;
+  // Published decks that cards of this deck point to as further reading.
+  repeated FurtherReading further_reading = 4;
+}
+
+// FurtherReading is a card's link to a deck (a published see_also relation).
+message FurtherReading {
+  string card_id = 1;
+  string deck_id = 2;
+  // The target deck's title (latest published version).
+  string deck_title = 3;
 }
 
 message GetPublishedTrackRequest {
