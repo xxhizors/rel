@@ -168,6 +168,8 @@ message ImageContent {
   string asset_id = 1;
   string alt = 2;
   string caption = 3;
+  // Who made the file and its licence; shown with the caption. Optional.
+  string credit = 4;
 }
 
 // VideoContent: transcript is the text equivalent.
@@ -177,6 +179,7 @@ message VideoContent {
   string caption = 3;
   string poster_asset_id = 4;
   int32 duration_seconds = 5;
+  string credit = 6;
 }
 
 // AudioContent: transcript is the text equivalent.
@@ -184,6 +187,7 @@ message AudioContent {
   string asset_id = 1;
   string transcript = 2;
   int32 duration_seconds = 3;
+  string credit = 4;
 }
 
 // InteractiveContent: description is the text equivalent.

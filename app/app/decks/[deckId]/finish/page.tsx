@@ -1,3 +1,4 @@
+import { AppHeader } from "@/components/ui/AppHeader";
 import { ScreenView } from "@/components/screen/ScreenView";
 import { loadScreen } from "@/lib/screens";
 import { Screens } from "@rel/core";
@@ -16,8 +17,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function DeckFinishPage(props: Props) {
   return (
-    <main className="mx-auto max-w-[42rem] px-4 pt-12 pb-20 sm:px-8 sm:pt-16">
-      <ScreenView screen={await loadScreen(Screens.deckFinish, await screenParams(props))} />
-    </main>
+    <>
+      <AppHeader />
+      <main className="mx-auto max-w-[42rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
+        <ScreenView screen={await loadScreen(Screens.deckFinish, await screenParams(props))} />
+      </main>
+    </>
   );
 }

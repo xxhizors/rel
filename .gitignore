@@ -13,3 +13,6 @@ next-env.d.ts
 *.tsbuildinfo
 /app/test-results/
 /app/playwright-report/
+
+# Applied proposals: Knowledge ids for the local store only
+research/proposals/.applied/

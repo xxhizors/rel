@@ -33,6 +33,28 @@ const (
 	ParamTrackID = "track_id"
 )
 
+// FinishCheckLimit is how many questions the finish screen asks at most:
+// enough to recall the deck, few enough to stay optional.
+const FinishCheckLimit = 3
+
+// pickChecks chooses at most limit questions for the finish screen. The
+// deck's synthesis checks come first (they connect the whole deck); the rest
+// of the room goes to card checks spread evenly across the deck. They are
+// shown as card checks in reading order, then deck checks.
+func pickChecks(cardChecks, deckChecks []*pb.FinishCheck, limit int) []*pb.FinishCheck {
+	deck := deckChecks[:min(len(deckChecks), limit)]
+	room := limit - len(deck)
+	cards := cardChecks
+	if len(cards) > room {
+		cards = make([]*pb.FinishCheck, room)
+		for i := range room {
+			// The middle of each of room equal slices of the deck.
+			cards[i] = cardChecks[(2*i+1)*len(cardChecks)/(2*room)]
+		}
+	}
+	return append(slices.Clone(cards), deck...)
+}
+
 // HomeRowLimit is how many parts of a track a home row shows; a track with
 // more gets a "See all" tile.
 const HomeRowLimit = 4
@@ -101,7 +123,7 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 	return screen, nil
 }
 
-// home: a header, then one shelf per top-level track (a track no other track
+// home: one shelf per top-level track (a track no other track
 // contains) with its first parts in order, a title that opens the track and,
 // when it has more parts than the row shows, a "See all" tile,
 // then a shelf of decks that are in no track. A nested track shows as one
@@ -111,9 +133,8 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 	if err != nil {
 		return nil, err
 	}
-	screen := &pb.Screen{Name: ScreenHome, Title: "REL", Widgets: []*pb.Widget{
-		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{Title: "REL", Subtitle: "Read, evaluate, learn"}}},
-	}}
+	// No header widget: the app's own bar already says REL.
+	screen := &pb.Screen{Name: ScreenHome, Title: "REL"}
 	for _, t := range pinnedFirst(cat.topLevel(), s.pinned) {
 		trackID := t.GetTrack().GetTrackId()
 		var items []*pb.ShelfItem
@@ -143,7 +164,7 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 	if len(loose) > 0 {
 		screen.Widgets = append(screen.Widgets, shelf("more", "More decks", loose))
 	}
-	if len(screen.Widgets) == 1 {
+	if len(screen.Widgets) == 0 {
 		screen.Widgets = append(screen.Widgets, &pb.Widget{Id: "empty", Kind: &pb.Widget_EmptyState{EmptyState: &pb.EmptyStateWidget{
 			Message: "No decks yet. Check back soon.",
 		}}})
@@ -250,17 +271,17 @@ func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string) 
 		return screen, err
 	}
 	d := res.GetDeck()
-	// Each card's recall checks in reading order, then the deck's own
-	// synthesis checks. Ids are unique only within their card or deck.
-	var checks []*pb.FinishCheck
+	// Ids are unique only within their card or deck.
+	var cardChecks, deckChecks []*pb.FinishCheck
 	for _, card := range res.GetCards() {
 		for _, c := range card.GetChecks() {
-			checks = append(checks, &pb.FinishCheck{Id: card.GetCardId() + ":" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
+			cardChecks = append(cardChecks, &pb.FinishCheck{Id: card.GetCardId() + ":" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
 		}
 	}
 	for _, c := range d.GetChecks() {
-		checks = append(checks, &pb.FinishCheck{Id: "deck:" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
+		deckChecks = append(deckChecks, &pb.FinishCheck{Id: "deck:" + c.GetId(), Prompt: c.GetPrompt(), Answer: c.GetAnswer()})
 	}
+	checks := pickChecks(cardChecks, deckChecks, FinishCheckLimit)
 
 	message := plural(int(res.GetStats().GetCardCount()), "card") + " · " + minutes(res.GetStats().GetEstimatedMinutes())
 	again := openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID))

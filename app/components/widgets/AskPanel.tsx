@@ -15,8 +15,7 @@ type Props = {
   total: number;
   /**
    * Called with true while the reader is writing a question. The reader
-   * hides its fixed bottom bar meanwhile: on phones the keyboard pushes fixed
-   * bars up over the question box.
+   * stops turning pages on taps and arrow keys meanwhile.
    */
   onComposingChange?: (composing: boolean) => void;
 };
@@ -37,7 +36,7 @@ export function AskPanel({ config, card, deckId, deckTitle, trackId, position, t
   useEffect(() => {
     onComposingChange?.(composing);
   }, [composing, onComposingChange]);
-  // Leaving the card (unmount) always gives the bar back.
+  // Leaving the card (unmount) always ends composing.
   useEffect(() => () => onComposingChange?.(false), [onComposingChange]);
   const fieldId = useId();
   const max = config.maxLength || 500;

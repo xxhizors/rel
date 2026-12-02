@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { DeckReaderWidgetSchema } from "@rel/contracts/gateway/v1/screens_pb";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openScreen } from "../test-helpers";
@@ -21,12 +21,22 @@ const card = (id: string, text: string) => ({
   mediaItems: [{ id: "t", content: { case: "text" as const, value: { markdown: text } } }],
 });
 
-const widget = create(DeckReaderWidgetSchema, {
+const text = (id: string, markdown: string) => ({ id, content: { case: "text" as const, value: { markdown } } });
+
+const base = {
   deckId: "d1",
   title: "Replication basics",
-  cards: [card("c1", "First idea"), card("c2", "Second idea"), card("c3", "Third idea")],
   finish: openScreen("deck_finish", { deck_id: "d1" }),
   close: openScreen("home"),
+};
+const widget = create(DeckReaderWidgetSchema, {
+  ...base,
+  cards: [card("c1", "First idea"), card("c2", "Second idea"), card("c3", "Third idea")],
+});
+const withAsk = create(DeckReaderWidgetSchema, {
+  ...base,
+  cards: widget.cards,
+  ask: { label: "Ask about this card", shareLabel: "Ask in my AI app", maxLength: 500 },
 });
 
 describe("DeckReaderWidget", () => {
@@ -44,11 +54,22 @@ describe("DeckReaderWidget", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
   });
 
-  it("Next card moves the position in the URL", async () => {
-    render(<DeckReaderWidget widget={widget} />);
-    expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Next card" }));
+  it("tapping the right side goes forward, the left side back", () => {
+    const { unmount } = render(<DeckReaderWidget widget={widget} />);
+    fireEvent.click(screen.getByRole("main"), { clientX: window.innerWidth - 10, clientY: 200 });
     expect(window.location.search).toBe("?card=2");
+    unmount();
+
+    search = new URLSearchParams("card=2");
+    render(<DeckReaderWidget widget={widget} />);
+    fireEvent.click(screen.getByRole("main"), { clientX: 5, clientY: 200 });
+    expect(window.location.search).toBe("?card=1");
+  });
+
+  it("taps on links and buttons don't turn the page", async () => {
+    render(<DeckReaderWidget widget={withAsk} />);
+    await userEvent.click(screen.getByRole("button", { name: "Ask about this card" }));
+    expect(window.location.search).toBe("");
   });
 
   it("arrow keys move between cards", () => {
@@ -58,31 +79,44 @@ describe("DeckReaderWidget", () => {
     expect(window.location.search).toBe("?card=1");
   });
 
-  it("the last card offers Finish deck", () => {
+  it("the first screen has no Back", () => {
+    render(<DeckReaderWidget widget={widget} />);
+    expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("the last screen offers Finish deck", () => {
     search = new URLSearchParams("card=3");
     render(<DeckReaderWidget widget={widget} />);
-    expect(screen.queryByRole("button", { name: "Next card" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
     expect(screen.getByRole("link", { name: "Finish deck" }).getAttribute("href")).toBe("/decks/d1/finish");
   });
 
-  it("close goes home", () => {
-    render(<DeckReaderWidget widget={widget} />);
-    expect(screen.getByRole("link", { name: "Close deck" }).getAttribute("href")).toBe("/");
+  it("the header goes home, and the deck title closes the deck", () => {
+    render(<DeckReaderWidget widget={{ ...widget, close: openScreen("track", { track_id: "t1" }) } as typeof widget} />);
+    expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Close deck" }).getAttribute("href")).toBe("/tracks/t1");
+    expect(screen.getByRole("heading", { level: 1, name: "Replication basics" })).toBeTruthy();
   });
 
-  it("hides the bottom bar while a question is being written", async () => {
-    const withAsk = create(DeckReaderWidgetSchema, {
-      deckId: widget.deckId, title: widget.title, cards: widget.cards, finish: widget.finish, close: widget.close,
-      ask: { label: "Ask about this card", shareLabel: "Ask in my AI app", maxLength: 500 },
+  it("keeps sources folded away until asked", async () => {
+    const cited = create(DeckReaderWidgetSchema, {
+      ...base,
+      cards: [{ ...card("c1", "First idea"), citations: [{ sourceId: "s", sourceTitle: "PRS", locator: "Clause 3" }] }],
     });
+    render(<DeckReaderWidget widget={cited} />);
+    const details = screen.getByText("Sources (1)").closest("details")!;
+    expect(details.open).toBe(false);
+    await userEvent.click(screen.getByText("Sources (1)"));
+    expect(details.open).toBe(true);
+    expect(window.location.search).toBe("");
+  });
+
+  it("doesn't turn the page while a question is being written", async () => {
     render(<DeckReaderWidget widget={withAsk} />);
-    expect(screen.getByRole("navigation", { name: "Cards" })).toBeTruthy();
-
     await userEvent.click(screen.getByRole("button", { name: "Ask about this card" }));
-    expect(screen.queryByRole("navigation", { name: "Cards" })).toBeNull();
-
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("navigation", { name: "Cards" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })));
+    expect(window.location.search).toBe("");
   });
 
   it("shows a card's further reading as links to decks", () => {

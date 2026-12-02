@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -288,5 +289,45 @@ func TestApplyEditsPublishedCardsAndDecks(t *testing.T) {
 	}
 	if got.Relations[len(got.Relations)-1].KnowledgeID == "" {
 		t.Fatal("the new relation records its Knowledge id")
+	}
+}
+
+func TestApplyTranslatesEveryMediaKindInOrder(t *testing.T) {
+	f := newFake()
+	in := proposal()
+	in.Cards[0].Items = []*domain.ProposedMedia{
+		{Text: "## A"},
+		{Image: &domain.ProposedImage{ProposedAsset: domain.ProposedAsset{File: "a.png", AssetID: "img1"}, Alt: "A portrait", Caption: "Riemann", Credit: "Wikimedia Commons, public domain"}},
+		{Video: &domain.ProposedVideo{ProposedAsset: domain.ProposedAsset{AssetID: "vid1"}, Transcript: "Hello", Poster: &domain.ProposedAsset{AssetID: "img2"}, Credit: "REL"}},
+		{Text: "Body"},
+	}
+	if _, err := NewApplyService(f).Apply(context.Background(), in); err != nil {
+		t.Fatal(err)
+	}
+	items := f.cards["c1"].GetMediaItems()
+	if len(items) != 4 || items[0].GetText().GetMarkdown() != "## A" || items[3].GetText().GetMarkdown() != "Body" {
+		t.Fatalf("items keep their order: %v", items)
+	}
+	img := items[1].GetImage()
+	if items[1].GetType() != kpb.MediaType_MEDIA_TYPE_IMAGE || img.GetAssetId() != "img1" || img.GetAlt() != "A portrait" || img.GetCredit() != "Wikimedia Commons, public domain" {
+		t.Fatalf("image = %v", items[1])
+	}
+	if v := items[2].GetVideo(); items[2].GetType() != kpb.MediaType_MEDIA_TYPE_VIDEO || v.GetPosterAssetId() != "img2" || v.GetCredit() != "REL" {
+		t.Fatalf("video = %v", items[2])
+	}
+}
+
+func TestApplyStopsBeforeDraftingWhenAFileIsNotUploaded(t *testing.T) {
+	f := newFake()
+	in := proposal()
+	in.Cards[0].Items = append(in.Cards[0].Items, &domain.ProposedMedia{Image: &domain.ProposedImage{ProposedAsset: domain.ProposedAsset{File: "a.png"}, Alt: "A", Credit: "REL"}})
+	_, err := NewApplyService(f).Apply(context.Background(), in)
+	if !errors.Is(err, ErrAssetNotUploaded) || !strings.Contains(err.Error(), "a.png") {
+		t.Fatalf("err = %v", err)
+	}
+	for _, c := range f.calls {
+		if c == "CreateCardDraft" {
+			t.Fatalf("no draft is created for the card: %v", f.calls)
+		}
 	}
 }

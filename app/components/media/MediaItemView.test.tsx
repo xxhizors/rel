@@ -17,6 +17,11 @@ describe("MediaItemView", () => {
     expect(screen.getByText("Figure 1")).toBeTruthy();
   });
 
+  it("image: shows who made it after the caption", () => {
+    render(<MediaItemView item={item({ content: { case: "image", value: { assetId: "a1", alt: "Portrait", caption: "Bernhard Riemann", credit: "Wikimedia Commons, public domain" } } })} assetUrls={{ a1: "https://cdn/x.png" }} />);
+    expect(screen.getByRole("figure").querySelector("figcaption")?.textContent).toBe("Bernhard RiemannWikimedia Commons, public domain");
+  });
+
   it("image without a URL shows its text equivalent", () => {
     render(<MediaItemView item={item({ content: { case: "image", value: { assetId: "a1", alt: "A ring of nodes" } } })} assetUrls={{}} />);
     expect(screen.getByText("A ring of nodes")).toBeTruthy();

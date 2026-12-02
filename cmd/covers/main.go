@@ -11,14 +11,10 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"flag"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,6 +25,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
+	"rel/cmd/internal/assets"
 	kpb "rel/contracts/gen/go/rel/knowledge/v1"
 )
 
@@ -58,36 +55,11 @@ func main() {
 			fmt.Printf("  %-45q no image at %s\n", d.GetTitle(), path)
 			continue
 		}
-		assetID := upload(ctx, k, path)
+		assetID, err := assets.Upload(ctx, k, path)
+		must(err, "upload "+path)
 		version := setCover(ctx, k, d.GetDeckId(), assetID)
 		fmt.Printf("  %-45q cover %s, published v%d\n", d.GetTitle(), assetID, version)
 	}
-}
-
-// upload records the image as an asset and PUTs the file to the presigned
-// URL, which only accepts exactly this type, size and SHA-256.
-func upload(ctx context.Context, k kpb.KnowledgeServiceClient, path string) string {
-	data, err := os.ReadFile(path)
-	must(err, "read "+path)
-	sum := sha256.Sum256(data)
-	res, err := k.CreateAssetUpload(ctx, &kpb.CreateAssetUploadRequest{
-		Type: kpb.MediaType_MEDIA_TYPE_IMAGE, MimeType: "image/png",
-		SizeBytes: int64(len(data)), Sha256: hex.EncodeToString(sum[:]),
-	})
-	must(err, "create upload for "+path)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, res.GetUploadUrl(), bytes.NewReader(data))
-	must(err, "build upload")
-	for name, value := range res.GetUploadHeaders() {
-		req.Header.Set(name, value)
-	}
-	req.ContentLength = int64(len(data))
-	resp, err := http.DefaultClient.Do(req)
-	must(err, "upload "+path)
-	resp.Body.Close()
-	if resp.StatusCode/100 != 2 {
-		log.Fatalf("upload %s: storage answered %s", path, resp.Status)
-	}
-	return res.GetAsset().GetId()
 }
 
 // setCover saves a new deck version that only adds the cover, then submits

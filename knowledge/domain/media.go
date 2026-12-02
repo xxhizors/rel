@@ -251,6 +251,10 @@ type ImageContent struct {
 	AssetID string `json:"assetId" bson:"assetId"`
 	Alt     string `json:"alt" bson:"alt"`
 	Caption string `json:"caption,omitempty" bson:"caption,omitempty"`
+	// Credit names who made the file and its licence (e.g. "Wikimedia
+	// Commons, public domain"), shown to readers with the caption. Optional:
+	// a creator's own work needs none.
+	Credit string `json:"credit,omitempty" bson:"credit,omitempty"`
 }
 
 func (c *ImageContent) validateDraft() error { return nil }
@@ -275,7 +279,8 @@ func (c *ImageContent) hashInput(assetSHA map[string]string) (any, error) {
 		AssetSHA256 string `json:"assetSha256"`
 		Alt         string `json:"alt"`
 		Caption     string `json:"caption,omitempty"`
-	}{s, c.Alt, c.Caption}, nil
+		Credit      string `json:"credit,omitempty"`
+	}{s, c.Alt, c.Caption, c.Credit}, nil
 }
 
 // VideoContent is a stored video. Transcript is its text equivalent.
@@ -285,6 +290,10 @@ type VideoContent struct {
 	Caption         string `json:"caption,omitempty" bson:"caption,omitempty"`
 	PosterAssetID   string `json:"posterAssetId,omitempty" bson:"posterAssetId,omitempty"`
 	DurationSeconds int    `json:"durationSeconds,omitempty" bson:"durationSeconds,omitempty"`
+	// Credit names who made the file and its licence (e.g. "Wikimedia
+	// Commons, public domain"), shown to readers with the caption. Optional:
+	// a creator's own work needs none.
+	Credit string `json:"credit,omitempty" bson:"credit,omitempty"`
 }
 
 func (c *VideoContent) validateDraft() error { return nonNegative("duration", c.DurationSeconds) }
@@ -313,7 +322,8 @@ func (c *VideoContent) hashInput(assetSHA map[string]string) (any, error) {
 		Caption           string `json:"caption,omitempty"`
 		PosterAssetSHA256 string `json:"posterAssetSha256,omitempty"`
 		DurationSeconds   int    `json:"durationSeconds,omitempty"`
-	}{video, c.Transcript, c.Caption, poster, c.DurationSeconds}, nil
+		Credit            string `json:"credit,omitempty"`
+	}{video, c.Transcript, c.Caption, poster, c.DurationSeconds, c.Credit}, nil
 }
 
 // AudioContent is a stored audio clip. Transcript is its text equivalent.
@@ -321,6 +331,10 @@ type AudioContent struct {
 	AssetID         string `json:"assetId" bson:"assetId"`
 	Transcript      string `json:"transcript" bson:"transcript"`
 	DurationSeconds int    `json:"durationSeconds,omitempty" bson:"durationSeconds,omitempty"`
+	// Credit names who made the file and its licence (e.g. "Wikimedia
+	// Commons, public domain"), shown to readers with the caption. Optional:
+	// a creator's own work needs none.
+	Credit string `json:"credit,omitempty" bson:"credit,omitempty"`
 }
 
 func (c *AudioContent) validateDraft() error { return nonNegative("duration", c.DurationSeconds) }
@@ -343,7 +357,8 @@ func (c *AudioContent) hashInput(assetSHA map[string]string) (any, error) {
 		AssetSHA256     string `json:"assetSha256"`
 		Transcript      string `json:"transcript"`
 		DurationSeconds int    `json:"durationSeconds,omitempty"`
-	}{s, c.Transcript, c.DurationSeconds}, nil
+		Credit          string `json:"credit,omitempty"`
+	}{s, c.Transcript, c.DurationSeconds, c.Credit}, nil
 }
 
 // InteractiveContent is a stored interactive bundle. Description is its text

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 640" width="600" height="640" font-family="Helvetica, Arial, sans-serif">
+<rect width="600" height="640" fill="#f6f5f0"/>
+<rect x="150" y="70" width="300" height="500" fill="#1f2a44" opacity="0.07"/>
+<rect x="175.0" y="70" width="250.0" height="500" fill="#2f5d50" opacity="0.18"/>
+<text x="179.0" y="92" font-size="17" fill="#2f5d50">1/12 to 11/12</text>
+<path d="M150 70 V570 M450 70 V570" stroke="#1f2a44" stroke-width="2" stroke-dasharray="6 6" opacity="0.6"/>
+<path d="M300.0 70 V570" stroke="#c98a1b" stroke-width="3"/>
+<path d="M20 570 H580" stroke="#1f2a44" stroke-width="1.5" opacity="0.5"/>
+<circle cx="300.0" cy="458" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="409" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="380" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="341" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="323" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="289" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="265" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="248" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="214" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="202" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="179" r="7" fill="#c98a1b"/>
+<circle cx="300.0" cy="154" r="7" fill="#c98a1b"/>
+<circle cx="110" cy="570" r="6" fill="#1f2a44" opacity="0.55"/><circle cx="70" cy="570" r="6" fill="#1f2a44" opacity="0.55"/><circle cx="30" cy="570" r="6" fill="#1f2a44" opacity="0.55"/>
+<text x="150" y="600" font-size="20" text-anchor="middle" fill="#1f2a44">0</text>
+<text x="300.0" y="600" font-size="20" text-anchor="middle" fill="#c98a1b" font-weight="bold">½</text>
+<text x="450" y="600" font-size="20" text-anchor="middle" fill="#1f2a44">1</text>
+<text x="70" y="600" font-size="16" text-anchor="middle" fill="#1f2a44" opacity="0.8">−2, −4, −6 …</text>
+<text x="300" y="40" font-size="22" text-anchor="middle" fill="#1f2a44" font-weight="bold">Quasi-RH: a narrower band</text>
+<text x="314.0" y="140" font-size="17" fill="#c98a1b">critical line</text>
+<text x="460" y="320" font-size="16" fill="#1f2a44" opacity="0.8">strip</text>
+<text x="460" y="340" font-size="16" fill="#1f2a44" opacity="0.8">0 to 1</text>
+<text x="20" y="625" font-size="15" fill="#1f2a44" opacity="0.7">real part →</text>
+</svg>
