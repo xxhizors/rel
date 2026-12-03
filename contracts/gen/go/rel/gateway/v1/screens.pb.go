@@ -22,6 +22,213 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type RecordProgressRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	DeckId string                 `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	// The deck version on screen and its cards in order.
+	DeckVersion int32    `protobuf:"varint,2,opt,name=deck_version,json=deckVersion,proto3" json:"deck_version,omitempty"`
+	CardIds     []string `protobuf:"bytes,3,rep,name=card_ids,json=cardIds,proto3" json:"card_ids,omitempty"`
+	// The card the reader is now on.
+	CardId string `protobuf:"bytes,4,opt,name=card_id,json=cardId,proto3" json:"card_id,omitempty"`
+	// Seconds on the card just left (with finish: on this last card).
+	SecondsOnCard int64 `protobuf:"varint,5,opt,name=seconds_on_card,json=secondsOnCard,proto3" json:"seconds_on_card,omitempty"`
+	// The reader finished the deck from its last card.
+	Finish        bool `protobuf:"varint,6,opt,name=finish,proto3" json:"finish,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordProgressRequest) Reset() {
+	*x = RecordProgressRequest{}
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordProgressRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordProgressRequest) ProtoMessage() {}
+
+func (x *RecordProgressRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordProgressRequest.ProtoReflect.Descriptor instead.
+func (*RecordProgressRequest) Descriptor() ([]byte, []int) {
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *RecordProgressRequest) GetDeckId() string {
+	if x != nil {
+		return x.DeckId
+	}
+	return ""
+}
+
+func (x *RecordProgressRequest) GetDeckVersion() int32 {
+	if x != nil {
+		return x.DeckVersion
+	}
+	return 0
+}
+
+func (x *RecordProgressRequest) GetCardIds() []string {
+	if x != nil {
+		return x.CardIds
+	}
+	return nil
+}
+
+func (x *RecordProgressRequest) GetCardId() string {
+	if x != nil {
+		return x.CardId
+	}
+	return ""
+}
+
+func (x *RecordProgressRequest) GetSecondsOnCard() int64 {
+	if x != nil {
+		return x.SecondsOnCard
+	}
+	return 0
+}
+
+func (x *RecordProgressRequest) GetFinish() bool {
+	if x != nil {
+		return x.Finish
+	}
+	return false
+}
+
+type RecordProgressResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordProgressResponse) Reset() {
+	*x = RecordProgressResponse{}
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordProgressResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordProgressResponse) ProtoMessage() {}
+
+func (x *RecordProgressResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordProgressResponse.ProtoReflect.Descriptor instead.
+func (*RecordProgressResponse) Descriptor() ([]byte, []int) {
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{1}
+}
+
+// ReadState is where the reader is with a deck or a track. Absent when they
+// have not opened it, or when the gateway does not know the reader.
+type ReadState struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A deck finished at least once; a track whose decks are all read.
+	Read bool `protobuf:"varint,1,opt,name=read,proto3" json:"read,omitempty"`
+	// Opened and not yet read; for a read deck, a new reading under way.
+	InProgress bool `protobuf:"varint,2,opt,name=in_progress,json=inProgress,proto3" json:"in_progress,omitempty"`
+	// How far: cards completed of the deck's (in progress), or decks read of
+	// the track's.
+	Done  int32 `protobuf:"varint,3,opt,name=done,proto3" json:"done,omitempty"`
+	Total int32 `protobuf:"varint,4,opt,name=total,proto3" json:"total,omitempty"`
+	// What to say, e.g. "Read", "3 of 8 read", "2 of 5 decks read".
+	Label         string `protobuf:"bytes,5,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadState) Reset() {
+	*x = ReadState{}
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadState) ProtoMessage() {}
+
+func (x *ReadState) ProtoReflect() protoreflect.Message {
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadState.ProtoReflect.Descriptor instead.
+func (*ReadState) Descriptor() ([]byte, []int) {
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ReadState) GetRead() bool {
+	if x != nil {
+		return x.Read
+	}
+	return false
+}
+
+func (x *ReadState) GetInProgress() bool {
+	if x != nil {
+		return x.InProgress
+	}
+	return false
+}
+
+func (x *ReadState) GetDone() int32 {
+	if x != nil {
+		return x.Done
+	}
+	return 0
+}
+
+func (x *ReadState) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ReadState) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
 type RecordQuestionRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	CardId      string                 `protobuf:"bytes,1,opt,name=card_id,json=cardId,proto3" json:"card_id,omitempty"`
@@ -37,7 +244,7 @@ type RecordQuestionRequest struct {
 
 func (x *RecordQuestionRequest) Reset() {
 	*x = RecordQuestionRequest{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[0]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -49,7 +256,7 @@ func (x *RecordQuestionRequest) String() string {
 func (*RecordQuestionRequest) ProtoMessage() {}
 
 func (x *RecordQuestionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[0]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -62,7 +269,7 @@ func (x *RecordQuestionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordQuestionRequest.ProtoReflect.Descriptor instead.
 func (*RecordQuestionRequest) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{0}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RecordQuestionRequest) GetCardId() string {
@@ -108,7 +315,7 @@ type RecordQuestionResponse struct {
 
 func (x *RecordQuestionResponse) Reset() {
 	*x = RecordQuestionResponse{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[1]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -120,7 +327,7 @@ func (x *RecordQuestionResponse) String() string {
 func (*RecordQuestionResponse) ProtoMessage() {}
 
 func (x *RecordQuestionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[1]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -133,7 +340,7 @@ func (x *RecordQuestionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordQuestionResponse.ProtoReflect.Descriptor instead.
 func (*RecordQuestionResponse) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{1}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{4}
 }
 
 type GetScreenRequest struct {
@@ -146,7 +353,7 @@ type GetScreenRequest struct {
 
 func (x *GetScreenRequest) Reset() {
 	*x = GetScreenRequest{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[2]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -158,7 +365,7 @@ func (x *GetScreenRequest) String() string {
 func (*GetScreenRequest) ProtoMessage() {}
 
 func (x *GetScreenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[2]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -171,7 +378,7 @@ func (x *GetScreenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScreenRequest.ProtoReflect.Descriptor instead.
 func (*GetScreenRequest) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{2}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetScreenRequest) GetName() string {
@@ -197,7 +404,7 @@ type GetScreenResponse struct {
 
 func (x *GetScreenResponse) Reset() {
 	*x = GetScreenResponse{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[3]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -209,7 +416,7 @@ func (x *GetScreenResponse) String() string {
 func (*GetScreenResponse) ProtoMessage() {}
 
 func (x *GetScreenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[3]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -222,7 +429,7 @@ func (x *GetScreenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScreenResponse.ProtoReflect.Descriptor instead.
 func (*GetScreenResponse) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{3}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetScreenResponse) GetScreen() *Screen {
@@ -245,7 +452,7 @@ type Screen struct {
 
 func (x *Screen) Reset() {
 	*x = Screen{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[4]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +464,7 @@ func (x *Screen) String() string {
 func (*Screen) ProtoMessage() {}
 
 func (x *Screen) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[4]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +477,7 @@ func (x *Screen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Screen.ProtoReflect.Descriptor instead.
 func (*Screen) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{4}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Screen) GetName() string {
@@ -317,7 +524,7 @@ type Widget struct {
 
 func (x *Widget) Reset() {
 	*x = Widget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[5]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -329,7 +536,7 @@ func (x *Widget) String() string {
 func (*Widget) ProtoMessage() {}
 
 func (x *Widget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[5]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -342,7 +549,7 @@ func (x *Widget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Widget.ProtoReflect.Descriptor instead.
 func (*Widget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{5}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Widget) GetId() string {
@@ -483,7 +690,7 @@ type Action struct {
 
 func (x *Action) Reset() {
 	*x = Action{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[6]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -495,7 +702,7 @@ func (x *Action) String() string {
 func (*Action) ProtoMessage() {}
 
 func (x *Action) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[6]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -508,7 +715,7 @@ func (x *Action) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Action.ProtoReflect.Descriptor instead.
 func (*Action) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{6}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Action) GetKind() isAction_Kind {
@@ -563,7 +770,7 @@ type OpenScreen struct {
 
 func (x *OpenScreen) Reset() {
 	*x = OpenScreen{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[7]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -575,7 +782,7 @@ func (x *OpenScreen) String() string {
 func (*OpenScreen) ProtoMessage() {}
 
 func (x *OpenScreen) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[7]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -588,7 +795,7 @@ func (x *OpenScreen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenScreen.ProtoReflect.Descriptor instead.
 func (*OpenScreen) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{7}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *OpenScreen) GetName() string {
@@ -615,7 +822,7 @@ type OpenURL struct {
 
 func (x *OpenURL) Reset() {
 	*x = OpenURL{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[8]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -627,7 +834,7 @@ func (x *OpenURL) String() string {
 func (*OpenURL) ProtoMessage() {}
 
 func (x *OpenURL) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[8]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -640,7 +847,7 @@ func (x *OpenURL) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenURL.ProtoReflect.Descriptor instead.
 func (*OpenURL) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{8}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *OpenURL) GetUrl() string {
@@ -661,7 +868,7 @@ type Button struct {
 
 func (x *Button) Reset() {
 	*x = Button{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[9]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +880,7 @@ func (x *Button) String() string {
 func (*Button) ProtoMessage() {}
 
 func (x *Button) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[9]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +893,7 @@ func (x *Button) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Button.ProtoReflect.Descriptor instead.
 func (*Button) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{9}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Button) GetLabel() string {
@@ -708,14 +915,16 @@ type HeaderWidget struct {
 	Title    string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	Subtitle string                 `protobuf:"bytes,2,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
 	// Optional: shown as a back control.
-	Back          *Action `protobuf:"bytes,3,opt,name=back,proto3" json:"back,omitempty"`
+	Back *Action `protobuf:"bytes,3,opt,name=back,proto3" json:"back,omitempty"`
+	// Optional: the screen's main action, e.g. "Continue: Part 3".
+	Action        *Button `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HeaderWidget) Reset() {
 	*x = HeaderWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[10]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -727,7 +936,7 @@ func (x *HeaderWidget) String() string {
 func (*HeaderWidget) ProtoMessage() {}
 
 func (x *HeaderWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[10]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -740,7 +949,7 @@ func (x *HeaderWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeaderWidget.ProtoReflect.Descriptor instead.
 func (*HeaderWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{10}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *HeaderWidget) GetTitle() string {
@@ -760,6 +969,13 @@ func (x *HeaderWidget) GetSubtitle() string {
 func (x *HeaderWidget) GetBack() *Action {
 	if x != nil {
 		return x.Back
+	}
+	return nil
+}
+
+func (x *HeaderWidget) GetAction() *Button {
+	if x != nil {
+		return x.Action
 	}
 	return nil
 }
@@ -784,7 +1000,7 @@ type ShelfWidget struct {
 
 func (x *ShelfWidget) Reset() {
 	*x = ShelfWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[11]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -796,7 +1012,7 @@ func (x *ShelfWidget) String() string {
 func (*ShelfWidget) ProtoMessage() {}
 
 func (x *ShelfWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[11]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -809,7 +1025,7 @@ func (x *ShelfWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShelfWidget.ProtoReflect.Descriptor instead.
 func (*ShelfWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{11}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ShelfWidget) GetTitle() string {
@@ -853,7 +1069,7 @@ type ShelfItem struct {
 
 func (x *ShelfItem) Reset() {
 	*x = ShelfItem{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[12]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -865,7 +1081,7 @@ func (x *ShelfItem) String() string {
 func (*ShelfItem) ProtoMessage() {}
 
 func (x *ShelfItem) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[12]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -878,7 +1094,7 @@ func (x *ShelfItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShelfItem.ProtoReflect.Descriptor instead.
 func (*ShelfItem) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{12}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ShelfItem) GetKind() isShelfItem_Kind {
@@ -929,16 +1145,17 @@ type DeckThumbnail struct {
 	Cover  *Cover                 `protobuf:"bytes,3,opt,name=cover,proto3" json:"cover,omitempty"`
 	// Short facts shown under the title, e.g. "6 cards", "9 min". What a
 	// thumbnail shows is decided here, not in the app.
-	Facts         []string `protobuf:"bytes,4,rep,name=facts,proto3" json:"facts,omitempty"`
-	Tags          []string `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
-	Action        *Action  `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`
+	Facts         []string   `protobuf:"bytes,4,rep,name=facts,proto3" json:"facts,omitempty"`
+	Tags          []string   `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
+	Action        *Action    `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`
+	ReadState     *ReadState `protobuf:"bytes,7,opt,name=read_state,json=readState,proto3" json:"read_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeckThumbnail) Reset() {
 	*x = DeckThumbnail{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[13]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -950,7 +1167,7 @@ func (x *DeckThumbnail) String() string {
 func (*DeckThumbnail) ProtoMessage() {}
 
 func (x *DeckThumbnail) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[13]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -963,7 +1180,7 @@ func (x *DeckThumbnail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeckThumbnail.ProtoReflect.Descriptor instead.
 func (*DeckThumbnail) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{13}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeckThumbnail) GetDeckId() string {
@@ -1008,6 +1225,13 @@ func (x *DeckThumbnail) GetAction() *Action {
 	return nil
 }
 
+func (x *DeckThumbnail) GetReadState() *ReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
+}
+
 // TrackThumbnail is a track shown as one tile, e.g. a series of parts.
 type TrackThumbnail struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -1015,15 +1239,16 @@ type TrackThumbnail struct {
 	Title   string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Cover   *Cover                 `protobuf:"bytes,3,opt,name=cover,proto3" json:"cover,omitempty"`
 	// e.g. "Part 2", "3 decks", "13 min".
-	Facts         []string `protobuf:"bytes,4,rep,name=facts,proto3" json:"facts,omitempty"`
-	Action        *Action  `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	Facts         []string   `protobuf:"bytes,4,rep,name=facts,proto3" json:"facts,omitempty"`
+	Action        *Action    `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	ReadState     *ReadState `protobuf:"bytes,6,opt,name=read_state,json=readState,proto3" json:"read_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TrackThumbnail) Reset() {
 	*x = TrackThumbnail{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[14]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1035,7 +1260,7 @@ func (x *TrackThumbnail) String() string {
 func (*TrackThumbnail) ProtoMessage() {}
 
 func (x *TrackThumbnail) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[14]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1048,7 +1273,7 @@ func (x *TrackThumbnail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackThumbnail.ProtoReflect.Descriptor instead.
 func (*TrackThumbnail) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{14}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *TrackThumbnail) GetTrackId() string {
@@ -1086,6 +1311,13 @@ func (x *TrackThumbnail) GetAction() *Action {
 	return nil
 }
 
+func (x *TrackThumbnail) GetReadState() *ReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
+}
+
 // Cover is a deck's cover: an image when it has one, otherwise a generated
 // one drawn from the title and a tone.
 type Cover struct {
@@ -1101,7 +1333,7 @@ type Cover struct {
 
 func (x *Cover) Reset() {
 	*x = Cover{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[15]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1113,7 +1345,7 @@ func (x *Cover) String() string {
 func (*Cover) ProtoMessage() {}
 
 func (x *Cover) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[15]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1126,7 +1358,7 @@ func (x *Cover) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Cover.ProtoReflect.Descriptor instead.
 func (*Cover) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{15}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Cover) GetTone() int32 {
@@ -1153,7 +1385,7 @@ type TextWidget struct {
 
 func (x *TextWidget) Reset() {
 	*x = TextWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[16]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1165,7 +1397,7 @@ func (x *TextWidget) String() string {
 func (*TextWidget) ProtoMessage() {}
 
 func (x *TextWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[16]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1178,7 +1410,7 @@ func (x *TextWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TextWidget.ProtoReflect.Descriptor instead.
 func (*TextWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{16}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *TextWidget) GetMarkdown() string {
@@ -1204,14 +1436,17 @@ type DeckReaderWidget struct {
 	// Where "close" goes.
 	Close *Action `protobuf:"bytes,8,opt,name=close,proto3" json:"close,omitempty"`
 	// Optional: lets the reader ask about a card. Absent means no Ask.
-	Ask           *AskConfig `protobuf:"bytes,9,opt,name=ask,proto3" json:"ask,omitempty"`
+	Ask *AskConfig `protobuf:"bytes,9,opt,name=ask,proto3" json:"ask,omitempty"`
+	// Where to open when the URL names no card: the card the reader left off
+	// on, 0-based. 0 for a deck not in progress.
+	StartIndex    int32 `protobuf:"varint,10,opt,name=start_index,json=startIndex,proto3" json:"start_index,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeckReaderWidget) Reset() {
 	*x = DeckReaderWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[17]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1223,7 +1458,7 @@ func (x *DeckReaderWidget) String() string {
 func (*DeckReaderWidget) ProtoMessage() {}
 
 func (x *DeckReaderWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[17]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1236,7 +1471,7 @@ func (x *DeckReaderWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeckReaderWidget.ProtoReflect.Descriptor instead.
 func (*DeckReaderWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{17}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeckReaderWidget) GetDeckId() string {
@@ -1302,6 +1537,13 @@ func (x *DeckReaderWidget) GetAsk() *AskConfig {
 	return nil
 }
 
+func (x *DeckReaderWidget) GetStartIndex() int32 {
+	if x != nil {
+		return x.StartIndex
+	}
+	return 0
+}
+
 // AskConfig is the wording of a card's Ask feature: the reader writes a
 // question, it is recorded, and the card's text plus the question is shared
 // to the reader's own AI app (or copied).
@@ -1323,7 +1565,7 @@ type AskConfig struct {
 
 func (x *AskConfig) Reset() {
 	*x = AskConfig{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[18]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1335,7 +1577,7 @@ func (x *AskConfig) String() string {
 func (*AskConfig) ProtoMessage() {}
 
 func (x *AskConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[18]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1348,7 +1590,7 @@ func (x *AskConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AskConfig.ProtoReflect.Descriptor instead.
 func (*AskConfig) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{18}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AskConfig) GetLabel() string {
@@ -1411,7 +1653,7 @@ type ReaderCard struct {
 
 func (x *ReaderCard) Reset() {
 	*x = ReaderCard{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[19]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1423,7 +1665,7 @@ func (x *ReaderCard) String() string {
 func (*ReaderCard) ProtoMessage() {}
 
 func (x *ReaderCard) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[19]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1436,7 +1678,7 @@ func (x *ReaderCard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReaderCard.ProtoReflect.Descriptor instead.
 func (*ReaderCard) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{19}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ReaderCard) GetCardId() string {
@@ -1503,7 +1745,7 @@ type FinishWidget struct {
 
 func (x *FinishWidget) Reset() {
 	*x = FinishWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[20]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1515,7 +1757,7 @@ func (x *FinishWidget) String() string {
 func (*FinishWidget) ProtoMessage() {}
 
 func (x *FinishWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[20]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1528,7 +1770,7 @@ func (x *FinishWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishWidget.ProtoReflect.Descriptor instead.
 func (*FinishWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{20}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *FinishWidget) GetDeckId() string {
@@ -1578,7 +1820,7 @@ type FinishCheck struct {
 
 func (x *FinishCheck) Reset() {
 	*x = FinishCheck{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[21]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1590,7 +1832,7 @@ func (x *FinishCheck) String() string {
 func (*FinishCheck) ProtoMessage() {}
 
 func (x *FinishCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[21]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1603,7 +1845,7 @@ func (x *FinishCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishCheck.ProtoReflect.Descriptor instead.
 func (*FinishCheck) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{21}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *FinishCheck) GetId() string {
@@ -1638,7 +1880,7 @@ type StepListWidget struct {
 
 func (x *StepListWidget) Reset() {
 	*x = StepListWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[22]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1650,7 +1892,7 @@ func (x *StepListWidget) String() string {
 func (*StepListWidget) ProtoMessage() {}
 
 func (x *StepListWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[22]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1663,7 +1905,7 @@ func (x *StepListWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepListWidget.ProtoReflect.Descriptor instead.
 func (*StepListWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{22}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *StepListWidget) GetSteps() []*Step {
@@ -1681,15 +1923,16 @@ type Step struct {
 	// e.g. "6 cards", "4 min", or "3 decks" for a nested track.
 	Facts []string `protobuf:"bytes,3,rep,name=facts,proto3" json:"facts,omitempty"`
 	// True when the step is itself a track (it opens a list, not a reader).
-	IsTrack       bool    `protobuf:"varint,4,opt,name=is_track,json=isTrack,proto3" json:"is_track,omitempty"`
-	Action        *Action `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	IsTrack       bool       `protobuf:"varint,4,opt,name=is_track,json=isTrack,proto3" json:"is_track,omitempty"`
+	Action        *Action    `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	ReadState     *ReadState `protobuf:"bytes,6,opt,name=read_state,json=readState,proto3" json:"read_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Step) Reset() {
 	*x = Step{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[23]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1701,7 +1944,7 @@ func (x *Step) String() string {
 func (*Step) ProtoMessage() {}
 
 func (x *Step) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[23]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1714,7 +1957,7 @@ func (x *Step) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Step.ProtoReflect.Descriptor instead.
 func (*Step) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{23}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Step) GetNumber() int32 {
@@ -1752,6 +1995,13 @@ func (x *Step) GetAction() *Action {
 	return nil
 }
 
+func (x *Step) GetReadState() *ReadState {
+	if x != nil {
+		return x.ReadState
+	}
+	return nil
+}
+
 // EmptyStateWidget is shown when a screen has nothing to show.
 type EmptyStateWidget struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -1764,7 +2014,7 @@ type EmptyStateWidget struct {
 
 func (x *EmptyStateWidget) Reset() {
 	*x = EmptyStateWidget{}
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[24]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1776,7 +2026,7 @@ func (x *EmptyStateWidget) String() string {
 func (*EmptyStateWidget) ProtoMessage() {}
 
 func (x *EmptyStateWidget) ProtoReflect() protoreflect.Message {
-	mi := &file_rel_gateway_v1_screens_proto_msgTypes[24]
+	mi := &file_rel_gateway_v1_screens_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1789,7 +2039,7 @@ func (x *EmptyStateWidget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyStateWidget.ProtoReflect.Descriptor instead.
 func (*EmptyStateWidget) Descriptor() ([]byte, []int) {
-	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{24}
+	return file_rel_gateway_v1_screens_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *EmptyStateWidget) GetMessage() string {
@@ -1810,7 +2060,22 @@ var File_rel_gateway_v1_screens_proto protoreflect.FileDescriptor
 
 const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\n" +
-	"\x1crel/gateway/v1/screens.proto\x12\x0erel.gateway.v1\x1a rel/knowledge/v1/knowledge.proto\"\xa3\x01\n" +
+	"\x1crel/gateway/v1/screens.proto\x12\x0erel.gateway.v1\x1a rel/knowledge/v1/knowledge.proto\"\xc7\x01\n" +
+	"\x15RecordProgressRequest\x12\x17\n" +
+	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12!\n" +
+	"\fdeck_version\x18\x02 \x01(\x05R\vdeckVersion\x12\x19\n" +
+	"\bcard_ids\x18\x03 \x03(\tR\acardIds\x12\x17\n" +
+	"\acard_id\x18\x04 \x01(\tR\x06cardId\x12&\n" +
+	"\x0fseconds_on_card\x18\x05 \x01(\x03R\rsecondsOnCard\x12\x16\n" +
+	"\x06finish\x18\x06 \x01(\bR\x06finish\"\x18\n" +
+	"\x16RecordProgressResponse\"\x80\x01\n" +
+	"\tReadState\x12\x12\n" +
+	"\x04read\x18\x01 \x01(\bR\x04read\x12\x1f\n" +
+	"\vin_progress\x18\x02 \x01(\bR\n" +
+	"inProgress\x12\x12\n" +
+	"\x04done\x18\x03 \x01(\x05R\x04done\x12\x14\n" +
+	"\x05total\x18\x04 \x01(\x05R\x05total\x12\x14\n" +
+	"\x05label\x18\x05 \x01(\tR\x05label\"\xa3\x01\n" +
 	"\x15RecordQuestionRequest\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12!\n" +
 	"\fcard_version\x18\x02 \x01(\x05R\vcardVersion\x12\x17\n" +
@@ -1859,11 +2124,12 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\x03url\x18\x01 \x01(\tR\x03url\"N\n" +
 	"\x06Button\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12.\n" +
-	"\x06action\x18\x02 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\"l\n" +
+	"\x06action\x18\x02 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\"\x9c\x01\n" +
 	"\fHeaderWidget\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1a\n" +
 	"\bsubtitle\x18\x02 \x01(\tR\bsubtitle\x12*\n" +
-	"\x04back\x18\x03 \x01(\v2\x16.rel.gateway.v1.ActionR\x04back\"\xc8\x01\n" +
+	"\x04back\x18\x03 \x01(\v2\x16.rel.gateway.v1.ActionR\x04back\x12.\n" +
+	"\x06action\x18\x04 \x01(\v2\x16.rel.gateway.v1.ButtonR\x06action\"\xc8\x01\n" +
 	"\vShelfWidget\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12/\n" +
 	"\x05items\x18\x03 \x03(\v2\x19.rel.gateway.v1.ShelfItemR\x05items\x12*\n" +
@@ -1872,26 +2138,30 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\tShelfItem\x123\n" +
 	"\x04deck\x18\x01 \x01(\v2\x1d.rel.gateway.v1.DeckThumbnailH\x00R\x04deck\x126\n" +
 	"\x05track\x18\x02 \x01(\v2\x1e.rel.gateway.v1.TrackThumbnailH\x00R\x05trackB\x06\n" +
-	"\x04kind\"\xc5\x01\n" +
+	"\x04kind\"\xff\x01\n" +
 	"\rDeckThumbnail\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12+\n" +
 	"\x05cover\x18\x03 \x01(\v2\x15.rel.gateway.v1.CoverR\x05cover\x12\x14\n" +
 	"\x05facts\x18\x04 \x03(\tR\x05facts\x12\x12\n" +
 	"\x04tags\x18\x05 \x03(\tR\x04tags\x12.\n" +
-	"\x06action\x18\x06 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\"\xb4\x01\n" +
+	"\x06action\x18\x06 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\x128\n" +
+	"\n" +
+	"read_state\x18\a \x01(\v2\x19.rel.gateway.v1.ReadStateR\treadState\"\xee\x01\n" +
 	"\x0eTrackThumbnail\x12\x19\n" +
 	"\btrack_id\x18\x01 \x01(\tR\atrackId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12+\n" +
 	"\x05cover\x18\x03 \x01(\v2\x15.rel.gateway.v1.CoverR\x05cover\x12\x14\n" +
 	"\x05facts\x18\x04 \x03(\tR\x05facts\x12.\n" +
-	"\x06action\x18\x05 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\"8\n" +
+	"\x06action\x18\x05 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\x128\n" +
+	"\n" +
+	"read_state\x18\x06 \x01(\v2\x19.rel.gateway.v1.ReadStateR\treadState\"8\n" +
 	"\x05Cover\x12\x12\n" +
 	"\x04tone\x18\x01 \x01(\x05R\x04tone\x12\x1b\n" +
 	"\timage_url\x18\x02 \x01(\tR\bimageUrl\"(\n" +
 	"\n" +
 	"TextWidget\x12\x1a\n" +
-	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\"\xd3\x03\n" +
+	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\"\xf4\x03\n" +
 	"\x10DeckReaderWidget\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x14\n" +
@@ -1902,7 +2172,10 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\x11estimated_minutes\x18\x06 \x01(\x05R\x10estimatedMinutes\x12.\n" +
 	"\x06finish\x18\a \x01(\v2\x16.rel.gateway.v1.ActionR\x06finish\x12,\n" +
 	"\x05close\x18\b \x01(\v2\x16.rel.gateway.v1.ActionR\x05close\x12+\n" +
-	"\x03ask\x18\t \x01(\v2\x19.rel.gateway.v1.AskConfigR\x03ask\x1a<\n" +
+	"\x03ask\x18\t \x01(\v2\x19.rel.gateway.v1.AskConfigR\x03ask\x12\x1f\n" +
+	"\vstart_index\x18\n" +
+	" \x01(\x05R\n" +
+	"startIndex\x1a<\n" +
 	"\x0eAssetUrlsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xbc\x01\n" +
@@ -1937,19 +2210,22 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\x06prompt\x18\x02 \x01(\tR\x06prompt\x12\x16\n" +
 	"\x06answer\x18\x03 \x01(\tR\x06answer\"<\n" +
 	"\x0eStepListWidget\x12*\n" +
-	"\x05steps\x18\x01 \x03(\v2\x14.rel.gateway.v1.StepR\x05steps\"\x95\x01\n" +
+	"\x05steps\x18\x01 \x03(\v2\x14.rel.gateway.v1.StepR\x05steps\"\xcf\x01\n" +
 	"\x04Step\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
 	"\x05facts\x18\x03 \x03(\tR\x05facts\x12\x19\n" +
 	"\bis_track\x18\x04 \x01(\bR\aisTrack\x12.\n" +
-	"\x06action\x18\x05 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\"\\\n" +
+	"\x06action\x18\x05 \x01(\v2\x16.rel.gateway.v1.ActionR\x06action\x128\n" +
+	"\n" +
+	"read_state\x18\x06 \x01(\v2\x19.rel.gateway.v1.ReadStateR\treadState\"\\\n" +
 	"\x10EmptyStateWidget\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12.\n" +
-	"\x06action\x18\x02 \x01(\v2\x16.rel.gateway.v1.ButtonR\x06action2\xc2\x01\n" +
+	"\x06action\x18\x02 \x01(\v2\x16.rel.gateway.v1.ButtonR\x06action2\xa3\x02\n" +
 	"\rReaderService\x12P\n" +
 	"\tGetScreen\x12 .rel.gateway.v1.GetScreenRequest\x1a!.rel.gateway.v1.GetScreenResponse\x12_\n" +
-	"\x0eRecordQuestion\x12%.rel.gateway.v1.RecordQuestionRequest\x1a&.rel.gateway.v1.RecordQuestionResponseB/Z-rel/contracts/gen/go/rel/gateway/v1;gatewayv1b\x06proto3"
+	"\x0eRecordQuestion\x12%.rel.gateway.v1.RecordQuestionRequest\x1a&.rel.gateway.v1.RecordQuestionResponse\x12_\n" +
+	"\x0eRecordProgress\x12%.rel.gateway.v1.RecordProgressRequest\x1a&.rel.gateway.v1.RecordProgressResponseB/Z-rel/contracts/gen/go/rel/gateway/v1;gatewayv1b\x06proto3"
 
 var (
 	file_rel_gateway_v1_screens_proto_rawDescOnce sync.Once
@@ -1963,86 +2239,95 @@ func file_rel_gateway_v1_screens_proto_rawDescGZIP() []byte {
 	return file_rel_gateway_v1_screens_proto_rawDescData
 }
 
-var file_rel_gateway_v1_screens_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_rel_gateway_v1_screens_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_rel_gateway_v1_screens_proto_goTypes = []any{
-	(*RecordQuestionRequest)(nil),  // 0: rel.gateway.v1.RecordQuestionRequest
-	(*RecordQuestionResponse)(nil), // 1: rel.gateway.v1.RecordQuestionResponse
-	(*GetScreenRequest)(nil),       // 2: rel.gateway.v1.GetScreenRequest
-	(*GetScreenResponse)(nil),      // 3: rel.gateway.v1.GetScreenResponse
-	(*Screen)(nil),                 // 4: rel.gateway.v1.Screen
-	(*Widget)(nil),                 // 5: rel.gateway.v1.Widget
-	(*Action)(nil),                 // 6: rel.gateway.v1.Action
-	(*OpenScreen)(nil),             // 7: rel.gateway.v1.OpenScreen
-	(*OpenURL)(nil),                // 8: rel.gateway.v1.OpenURL
-	(*Button)(nil),                 // 9: rel.gateway.v1.Button
-	(*HeaderWidget)(nil),           // 10: rel.gateway.v1.HeaderWidget
-	(*ShelfWidget)(nil),            // 11: rel.gateway.v1.ShelfWidget
-	(*ShelfItem)(nil),              // 12: rel.gateway.v1.ShelfItem
-	(*DeckThumbnail)(nil),          // 13: rel.gateway.v1.DeckThumbnail
-	(*TrackThumbnail)(nil),         // 14: rel.gateway.v1.TrackThumbnail
-	(*Cover)(nil),                  // 15: rel.gateway.v1.Cover
-	(*TextWidget)(nil),             // 16: rel.gateway.v1.TextWidget
-	(*DeckReaderWidget)(nil),       // 17: rel.gateway.v1.DeckReaderWidget
-	(*AskConfig)(nil),              // 18: rel.gateway.v1.AskConfig
-	(*ReaderCard)(nil),             // 19: rel.gateway.v1.ReaderCard
-	(*FinishWidget)(nil),           // 20: rel.gateway.v1.FinishWidget
-	(*FinishCheck)(nil),            // 21: rel.gateway.v1.FinishCheck
-	(*StepListWidget)(nil),         // 22: rel.gateway.v1.StepListWidget
-	(*Step)(nil),                   // 23: rel.gateway.v1.Step
-	(*EmptyStateWidget)(nil),       // 24: rel.gateway.v1.EmptyStateWidget
-	nil,                            // 25: rel.gateway.v1.GetScreenRequest.ParamsEntry
-	nil,                            // 26: rel.gateway.v1.OpenScreen.ParamsEntry
-	nil,                            // 27: rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
-	(*v1.MediaItem)(nil),           // 28: rel.knowledge.v1.MediaItem
-	(*v1.Citation)(nil),            // 29: rel.knowledge.v1.Citation
+	(*RecordProgressRequest)(nil),  // 0: rel.gateway.v1.RecordProgressRequest
+	(*RecordProgressResponse)(nil), // 1: rel.gateway.v1.RecordProgressResponse
+	(*ReadState)(nil),              // 2: rel.gateway.v1.ReadState
+	(*RecordQuestionRequest)(nil),  // 3: rel.gateway.v1.RecordQuestionRequest
+	(*RecordQuestionResponse)(nil), // 4: rel.gateway.v1.RecordQuestionResponse
+	(*GetScreenRequest)(nil),       // 5: rel.gateway.v1.GetScreenRequest
+	(*GetScreenResponse)(nil),      // 6: rel.gateway.v1.GetScreenResponse
+	(*Screen)(nil),                 // 7: rel.gateway.v1.Screen
+	(*Widget)(nil),                 // 8: rel.gateway.v1.Widget
+	(*Action)(nil),                 // 9: rel.gateway.v1.Action
+	(*OpenScreen)(nil),             // 10: rel.gateway.v1.OpenScreen
+	(*OpenURL)(nil),                // 11: rel.gateway.v1.OpenURL
+	(*Button)(nil),                 // 12: rel.gateway.v1.Button
+	(*HeaderWidget)(nil),           // 13: rel.gateway.v1.HeaderWidget
+	(*ShelfWidget)(nil),            // 14: rel.gateway.v1.ShelfWidget
+	(*ShelfItem)(nil),              // 15: rel.gateway.v1.ShelfItem
+	(*DeckThumbnail)(nil),          // 16: rel.gateway.v1.DeckThumbnail
+	(*TrackThumbnail)(nil),         // 17: rel.gateway.v1.TrackThumbnail
+	(*Cover)(nil),                  // 18: rel.gateway.v1.Cover
+	(*TextWidget)(nil),             // 19: rel.gateway.v1.TextWidget
+	(*DeckReaderWidget)(nil),       // 20: rel.gateway.v1.DeckReaderWidget
+	(*AskConfig)(nil),              // 21: rel.gateway.v1.AskConfig
+	(*ReaderCard)(nil),             // 22: rel.gateway.v1.ReaderCard
+	(*FinishWidget)(nil),           // 23: rel.gateway.v1.FinishWidget
+	(*FinishCheck)(nil),            // 24: rel.gateway.v1.FinishCheck
+	(*StepListWidget)(nil),         // 25: rel.gateway.v1.StepListWidget
+	(*Step)(nil),                   // 26: rel.gateway.v1.Step
+	(*EmptyStateWidget)(nil),       // 27: rel.gateway.v1.EmptyStateWidget
+	nil,                            // 28: rel.gateway.v1.GetScreenRequest.ParamsEntry
+	nil,                            // 29: rel.gateway.v1.OpenScreen.ParamsEntry
+	nil,                            // 30: rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
+	(*v1.MediaItem)(nil),           // 31: rel.knowledge.v1.MediaItem
+	(*v1.Citation)(nil),            // 32: rel.knowledge.v1.Citation
 }
 var file_rel_gateway_v1_screens_proto_depIdxs = []int32{
-	25, // 0: rel.gateway.v1.GetScreenRequest.params:type_name -> rel.gateway.v1.GetScreenRequest.ParamsEntry
-	4,  // 1: rel.gateway.v1.GetScreenResponse.screen:type_name -> rel.gateway.v1.Screen
-	5,  // 2: rel.gateway.v1.Screen.widgets:type_name -> rel.gateway.v1.Widget
-	10, // 3: rel.gateway.v1.Widget.header:type_name -> rel.gateway.v1.HeaderWidget
-	11, // 4: rel.gateway.v1.Widget.shelf:type_name -> rel.gateway.v1.ShelfWidget
-	16, // 5: rel.gateway.v1.Widget.text:type_name -> rel.gateway.v1.TextWidget
-	17, // 6: rel.gateway.v1.Widget.deck_reader:type_name -> rel.gateway.v1.DeckReaderWidget
-	20, // 7: rel.gateway.v1.Widget.finish:type_name -> rel.gateway.v1.FinishWidget
-	24, // 8: rel.gateway.v1.Widget.empty_state:type_name -> rel.gateway.v1.EmptyStateWidget
-	22, // 9: rel.gateway.v1.Widget.step_list:type_name -> rel.gateway.v1.StepListWidget
-	7,  // 10: rel.gateway.v1.Action.open_screen:type_name -> rel.gateway.v1.OpenScreen
-	8,  // 11: rel.gateway.v1.Action.open_url:type_name -> rel.gateway.v1.OpenURL
-	26, // 12: rel.gateway.v1.OpenScreen.params:type_name -> rel.gateway.v1.OpenScreen.ParamsEntry
-	6,  // 13: rel.gateway.v1.Button.action:type_name -> rel.gateway.v1.Action
-	6,  // 14: rel.gateway.v1.HeaderWidget.back:type_name -> rel.gateway.v1.Action
-	12, // 15: rel.gateway.v1.ShelfWidget.items:type_name -> rel.gateway.v1.ShelfItem
-	9,  // 16: rel.gateway.v1.ShelfWidget.more:type_name -> rel.gateway.v1.Button
-	6,  // 17: rel.gateway.v1.ShelfWidget.title_action:type_name -> rel.gateway.v1.Action
-	13, // 18: rel.gateway.v1.ShelfItem.deck:type_name -> rel.gateway.v1.DeckThumbnail
-	14, // 19: rel.gateway.v1.ShelfItem.track:type_name -> rel.gateway.v1.TrackThumbnail
-	15, // 20: rel.gateway.v1.DeckThumbnail.cover:type_name -> rel.gateway.v1.Cover
-	6,  // 21: rel.gateway.v1.DeckThumbnail.action:type_name -> rel.gateway.v1.Action
-	15, // 22: rel.gateway.v1.TrackThumbnail.cover:type_name -> rel.gateway.v1.Cover
-	6,  // 23: rel.gateway.v1.TrackThumbnail.action:type_name -> rel.gateway.v1.Action
-	19, // 24: rel.gateway.v1.DeckReaderWidget.cards:type_name -> rel.gateway.v1.ReaderCard
-	27, // 25: rel.gateway.v1.DeckReaderWidget.asset_urls:type_name -> rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
-	6,  // 26: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
-	6,  // 27: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
-	18, // 28: rel.gateway.v1.DeckReaderWidget.ask:type_name -> rel.gateway.v1.AskConfig
-	28, // 29: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
-	29, // 30: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
-	9,  // 31: rel.gateway.v1.ReaderCard.further_reading:type_name -> rel.gateway.v1.Button
-	21, // 32: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
-	9,  // 33: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
-	23, // 34: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
-	6,  // 35: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
-	9,  // 36: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
-	2,  // 37: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
-	0,  // 38: rel.gateway.v1.ReaderService.RecordQuestion:input_type -> rel.gateway.v1.RecordQuestionRequest
-	3,  // 39: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
-	1,  // 40: rel.gateway.v1.ReaderService.RecordQuestion:output_type -> rel.gateway.v1.RecordQuestionResponse
-	39, // [39:41] is the sub-list for method output_type
-	37, // [37:39] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	28, // 0: rel.gateway.v1.GetScreenRequest.params:type_name -> rel.gateway.v1.GetScreenRequest.ParamsEntry
+	7,  // 1: rel.gateway.v1.GetScreenResponse.screen:type_name -> rel.gateway.v1.Screen
+	8,  // 2: rel.gateway.v1.Screen.widgets:type_name -> rel.gateway.v1.Widget
+	13, // 3: rel.gateway.v1.Widget.header:type_name -> rel.gateway.v1.HeaderWidget
+	14, // 4: rel.gateway.v1.Widget.shelf:type_name -> rel.gateway.v1.ShelfWidget
+	19, // 5: rel.gateway.v1.Widget.text:type_name -> rel.gateway.v1.TextWidget
+	20, // 6: rel.gateway.v1.Widget.deck_reader:type_name -> rel.gateway.v1.DeckReaderWidget
+	23, // 7: rel.gateway.v1.Widget.finish:type_name -> rel.gateway.v1.FinishWidget
+	27, // 8: rel.gateway.v1.Widget.empty_state:type_name -> rel.gateway.v1.EmptyStateWidget
+	25, // 9: rel.gateway.v1.Widget.step_list:type_name -> rel.gateway.v1.StepListWidget
+	10, // 10: rel.gateway.v1.Action.open_screen:type_name -> rel.gateway.v1.OpenScreen
+	11, // 11: rel.gateway.v1.Action.open_url:type_name -> rel.gateway.v1.OpenURL
+	29, // 12: rel.gateway.v1.OpenScreen.params:type_name -> rel.gateway.v1.OpenScreen.ParamsEntry
+	9,  // 13: rel.gateway.v1.Button.action:type_name -> rel.gateway.v1.Action
+	9,  // 14: rel.gateway.v1.HeaderWidget.back:type_name -> rel.gateway.v1.Action
+	12, // 15: rel.gateway.v1.HeaderWidget.action:type_name -> rel.gateway.v1.Button
+	15, // 16: rel.gateway.v1.ShelfWidget.items:type_name -> rel.gateway.v1.ShelfItem
+	12, // 17: rel.gateway.v1.ShelfWidget.more:type_name -> rel.gateway.v1.Button
+	9,  // 18: rel.gateway.v1.ShelfWidget.title_action:type_name -> rel.gateway.v1.Action
+	16, // 19: rel.gateway.v1.ShelfItem.deck:type_name -> rel.gateway.v1.DeckThumbnail
+	17, // 20: rel.gateway.v1.ShelfItem.track:type_name -> rel.gateway.v1.TrackThumbnail
+	18, // 21: rel.gateway.v1.DeckThumbnail.cover:type_name -> rel.gateway.v1.Cover
+	9,  // 22: rel.gateway.v1.DeckThumbnail.action:type_name -> rel.gateway.v1.Action
+	2,  // 23: rel.gateway.v1.DeckThumbnail.read_state:type_name -> rel.gateway.v1.ReadState
+	18, // 24: rel.gateway.v1.TrackThumbnail.cover:type_name -> rel.gateway.v1.Cover
+	9,  // 25: rel.gateway.v1.TrackThumbnail.action:type_name -> rel.gateway.v1.Action
+	2,  // 26: rel.gateway.v1.TrackThumbnail.read_state:type_name -> rel.gateway.v1.ReadState
+	22, // 27: rel.gateway.v1.DeckReaderWidget.cards:type_name -> rel.gateway.v1.ReaderCard
+	30, // 28: rel.gateway.v1.DeckReaderWidget.asset_urls:type_name -> rel.gateway.v1.DeckReaderWidget.AssetUrlsEntry
+	9,  // 29: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
+	9,  // 30: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
+	21, // 31: rel.gateway.v1.DeckReaderWidget.ask:type_name -> rel.gateway.v1.AskConfig
+	31, // 32: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
+	32, // 33: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
+	12, // 34: rel.gateway.v1.ReaderCard.further_reading:type_name -> rel.gateway.v1.Button
+	24, // 35: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
+	12, // 36: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
+	26, // 37: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
+	9,  // 38: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
+	2,  // 39: rel.gateway.v1.Step.read_state:type_name -> rel.gateway.v1.ReadState
+	12, // 40: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
+	5,  // 41: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
+	3,  // 42: rel.gateway.v1.ReaderService.RecordQuestion:input_type -> rel.gateway.v1.RecordQuestionRequest
+	0,  // 43: rel.gateway.v1.ReaderService.RecordProgress:input_type -> rel.gateway.v1.RecordProgressRequest
+	6,  // 44: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
+	4,  // 45: rel.gateway.v1.ReaderService.RecordQuestion:output_type -> rel.gateway.v1.RecordQuestionResponse
+	1,  // 46: rel.gateway.v1.ReaderService.RecordProgress:output_type -> rel.gateway.v1.RecordProgressResponse
+	44, // [44:47] is the sub-list for method output_type
+	41, // [41:44] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_rel_gateway_v1_screens_proto_init() }
@@ -2050,7 +2335,7 @@ func file_rel_gateway_v1_screens_proto_init() {
 	if File_rel_gateway_v1_screens_proto != nil {
 		return
 	}
-	file_rel_gateway_v1_screens_proto_msgTypes[5].OneofWrappers = []any{
+	file_rel_gateway_v1_screens_proto_msgTypes[8].OneofWrappers = []any{
 		(*Widget_Header)(nil),
 		(*Widget_Shelf)(nil),
 		(*Widget_Text)(nil),
@@ -2059,11 +2344,11 @@ func file_rel_gateway_v1_screens_proto_init() {
 		(*Widget_EmptyState)(nil),
 		(*Widget_StepList)(nil),
 	}
-	file_rel_gateway_v1_screens_proto_msgTypes[6].OneofWrappers = []any{
+	file_rel_gateway_v1_screens_proto_msgTypes[9].OneofWrappers = []any{
 		(*Action_OpenScreen)(nil),
 		(*Action_OpenUrl)(nil),
 	}
-	file_rel_gateway_v1_screens_proto_msgTypes[12].OneofWrappers = []any{
+	file_rel_gateway_v1_screens_proto_msgTypes[15].OneofWrappers = []any{
 		(*ShelfItem_Deck)(nil),
 		(*ShelfItem_Track)(nil),
 	}
@@ -2073,7 +2358,7 @@ func file_rel_gateway_v1_screens_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rel_gateway_v1_screens_proto_rawDesc), len(file_rel_gateway_v1_screens_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

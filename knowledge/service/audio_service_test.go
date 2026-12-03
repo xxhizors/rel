@@ -73,7 +73,7 @@ func TestPublishedDeckPlaysOnlyCurrentRecordings(t *testing.T) {
 	When(e.audio.ListForCards(anyCtx(), Any[[]domain.CardRef]())).ThenReturn([]*domain.CardAudio{
 		rec("c1", 2, "Current words.", 10),
 		rec("c1", 2, "Current words.", 20), // a newer recording wins
-		rec("c2", 1, "Old words.", 30),      // stale: the words changed
+		rec("c2", 1, "Old words.", 30),     // stale: the words changed
 	}, ok())
 
 	got, cerr := NewReadingService(e.deps).currentAudio(e.ctx, []*domain.CardVersion{c1, c2, c3})

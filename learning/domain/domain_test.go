@@ -170,11 +170,15 @@ func TestComputeTrackProgress(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := ComputeTrackProgress("t1", tt.decks, tt.finished)
-			if p.DecksFinished != tt.wantFinished || p.NextDeckID != tt.wantNext || p.IsComplete() != tt.wantComplete || p.DecksTotal != len(tt.decks) {
+			p := ComputeTrackProgress("t1", tt.decks, tt.finished, nil)
+			if p.DecksFinished != tt.wantFinished || p.DecksStarted != tt.wantFinished || p.NextDeckID != tt.wantNext || p.IsComplete() != tt.wantComplete || p.DecksTotal != len(tt.decks) {
 				t.Fatalf("got %+v", p)
 			}
 		})
+	}
+	started := ComputeTrackProgress("t1", []string{"d1", "d2", "d3"}, map[string]bool{"d1": true}, map[string]bool{"d2": true, "d9": true})
+	if started.DecksStarted != 2 || started.DecksFinished != 1 {
+		t.Fatalf("a deck read or in progress counts as started: %+v", started)
 	}
 }
 

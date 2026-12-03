@@ -31,6 +31,8 @@ type TrackProgress struct {
 	TrackID       string `json:"trackId"`
 	DecksFinished int    `json:"decksFinished"`
 	DecksTotal    int    `json:"decksTotal"`
+	// DecksStarted counts decks opened: read or in progress.
+	DecksStarted int `json:"decksStarted"`
 	// NextDeckID is the first deck in track order the learner has not
 	// finished, or empty when the track is complete.
 	NextDeckID string `json:"nextDeckId,omitempty"`
@@ -41,11 +43,14 @@ func (p *TrackProgress) IsComplete() bool {
 }
 
 // ComputeTrackProgress counts how many of the track's decks the learner has
-// finished (any version of the deck counts). The formula is decks finished /
-// decks in the track; weighting by cards is deferred.
-func ComputeTrackProgress(trackID string, trackDeckIDs []string, finishedDeckIDs map[string]bool) *TrackProgress {
+// finished (any version of the deck counts) and opened. The formula is decks
+// finished / decks in the track; weighting by cards is deferred.
+func ComputeTrackProgress(trackID string, trackDeckIDs []string, finishedDeckIDs, startedDeckIDs map[string]bool) *TrackProgress {
 	p := &TrackProgress{TrackID: trackID, DecksTotal: len(trackDeckIDs)}
 	for _, id := range trackDeckIDs {
+		if startedDeckIDs[id] || finishedDeckIDs[id] {
+			p.DecksStarted++
+		}
 		if finishedDeckIDs[id] {
 			p.DecksFinished++
 		} else if p.NextDeckID == "" {

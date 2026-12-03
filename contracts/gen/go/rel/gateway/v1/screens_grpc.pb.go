@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ReaderService_GetScreen_FullMethodName      = "/rel.gateway.v1.ReaderService/GetScreen"
 	ReaderService_RecordQuestion_FullMethodName = "/rel.gateway.v1.ReaderService/RecordQuestion"
+	ReaderService_RecordProgress_FullMethodName = "/rel.gateway.v1.ReaderService/RecordProgress"
 )
 
 // ReaderServiceClient is the client API for ReaderService service.
@@ -42,6 +43,10 @@ type ReaderServiceClient interface {
 	// RecordQuestion keeps a reader's question about a card, so creators can
 	// improve the deck where readers get stuck. REL does not answer it.
 	RecordQuestion(ctx context.Context, in *RecordQuestionRequest, opts ...grpc.CallOption) (*RecordQuestionResponse, error)
+	// RecordProgress records that the reader is now on a card: on opening a
+	// deck, on every page turn, and with finish on the last card. Needs the
+	// reader header (x-rel-learner); the app calls it without waiting.
+	RecordProgress(ctx context.Context, in *RecordProgressRequest, opts ...grpc.CallOption) (*RecordProgressResponse, error)
 }
 
 type readerServiceClient struct {
@@ -72,6 +77,16 @@ func (c *readerServiceClient) RecordQuestion(ctx context.Context, in *RecordQues
 	return out, nil
 }
 
+func (c *readerServiceClient) RecordProgress(ctx context.Context, in *RecordProgressRequest, opts ...grpc.CallOption) (*RecordProgressResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordProgressResponse)
+	err := c.cc.Invoke(ctx, ReaderService_RecordProgress_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReaderServiceServer is the server API for ReaderService service.
 // All implementations must embed UnimplementedReaderServiceServer
 // for forward compatibility.
@@ -91,6 +106,10 @@ type ReaderServiceServer interface {
 	// RecordQuestion keeps a reader's question about a card, so creators can
 	// improve the deck where readers get stuck. REL does not answer it.
 	RecordQuestion(context.Context, *RecordQuestionRequest) (*RecordQuestionResponse, error)
+	// RecordProgress records that the reader is now on a card: on opening a
+	// deck, on every page turn, and with finish on the last card. Needs the
+	// reader header (x-rel-learner); the app calls it without waiting.
+	RecordProgress(context.Context, *RecordProgressRequest) (*RecordProgressResponse, error)
 	mustEmbedUnimplementedReaderServiceServer()
 }
 
@@ -106,6 +125,9 @@ func (UnimplementedReaderServiceServer) GetScreen(context.Context, *GetScreenReq
 }
 func (UnimplementedReaderServiceServer) RecordQuestion(context.Context, *RecordQuestionRequest) (*RecordQuestionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RecordQuestion not implemented")
+}
+func (UnimplementedReaderServiceServer) RecordProgress(context.Context, *RecordProgressRequest) (*RecordProgressResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RecordProgress not implemented")
 }
 func (UnimplementedReaderServiceServer) mustEmbedUnimplementedReaderServiceServer() {}
 func (UnimplementedReaderServiceServer) testEmbeddedByValue()                       {}
@@ -164,6 +186,24 @@ func _ReaderService_RecordQuestion_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReaderService_RecordProgress_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordProgressRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReaderServiceServer).RecordProgress(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReaderService_RecordProgress_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReaderServiceServer).RecordProgress(ctx, req.(*RecordProgressRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReaderService_ServiceDesc is the grpc.ServiceDesc for ReaderService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -178,6 +218,10 @@ var ReaderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RecordQuestion",
 			Handler:    _ReaderService_RecordQuestion_Handler,
+		},
+		{
+			MethodName: "RecordProgress",
+			Handler:    _ReaderService_RecordProgress_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

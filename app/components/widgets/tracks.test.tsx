@@ -83,3 +83,49 @@ describe("StepListWidget", () => {
     expect(items[0]!.textContent).not.toContain("Track");
   });
 });
+
+describe("read marks", () => {
+  it("says what the reader has read on tiles and steps", () => {
+    render(
+      <ShelfWidget
+        widget={create(ShelfWidgetSchema, {
+          title: "Continue reading",
+          items: [
+            { kind: { case: "deck", value: { deckId: "d1", title: "Overview", facts: ["8 cards"], readState: { inProgress: true, done: 3, total: 8, label: "3 of 8 read" }, action: openScreen("deck", { deck_id: "d1" }) } } },
+            { kind: { case: "deck", value: { deckId: "d2", title: "Basics", facts: ["5 cards"], readState: { read: true, label: "Read" }, action: openScreen("deck", { deck_id: "d2" }) } } },
+            { kind: { case: "deck", value: { deckId: "d3", title: "Next", facts: ["4 cards"], action: openScreen("deck", { deck_id: "d3" }) } } },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Overview, 3 of 8 read, 8 cards" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Basics, Read, 5 cards" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Next, 4 cards" })).toBeTruthy();
+
+    render(
+      <StepListWidget
+        widget={create(StepListWidgetSchema, {
+          steps: [{ number: 1, title: "Overview", facts: ["8 cards"], readState: { read: true, label: "Read" }, action: openScreen("deck", { deck_id: "d1" }) }],
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Part 1, Overview, Read, 8 cards" })).toBeTruthy();
+  });
+});
+
+describe("HeaderWidget action", () => {
+  it("offers the track's next part", async () => {
+    const { HeaderWidget } = await import("./HeaderWidget");
+    const { HeaderWidgetSchema } = await import("@rel/contracts/gateway/v1/screens_pb");
+    render(
+      <HeaderWidget
+        widget={create(HeaderWidgetSchema, {
+          title: "Replication",
+          subtitle: "2 parts · 3 min · 1 of 2 read",
+          action: { label: "Continue: Lag", action: openScreen("deck", { deck_id: "r2", track_id: "series" }) },
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Continue: Lag" }).getAttribute("href")).toBe("/decks/r2?track=series");
+  });
+});

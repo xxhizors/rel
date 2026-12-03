@@ -10,6 +10,11 @@ import { DeckReaderWidget } from "./DeckReaderWidget";
 // they do in the app.
 let search = new URLSearchParams();
 const push = vi.fn();
+const sendProgress = vi.fn(async (_p: unknown) => undefined);
+vi.mock("@/lib/progress", async (original) => ({
+  ...(await original<typeof import("@/lib/progress")>()),
+  sendProgress: (p: unknown) => sendProgress(p),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   useSearchParams: () => search,
@@ -43,7 +48,29 @@ describe("DeckReaderWidget", () => {
   beforeEach(() => {
     search = new URLSearchParams();
     push.mockReset();
+    sendProgress.mockClear();
     window.history.replaceState(null, "", "/decks/d1");
+  });
+
+  it("without a card in the URL, opens where the reader left off", () => {
+    render(<DeckReaderWidget widget={create(DeckReaderWidgetSchema, { ...base, cards: widget.cards, startIndex: 1 })} />);
+    expect(screen.getByText("Second idea")).toBeTruthy();
+    expect(sendProgress).toHaveBeenCalledWith(expect.objectContaining({ deckId: "d1", cardId: "c2", cardIds: ["c1", "c2", "c3"], finish: false }));
+  });
+
+  it("reports every card passed, even when turns come faster than renders", () => {
+    render(<DeckReaderWidget widget={widget} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(sendProgress.mock.calls.map(([p]) => (p as { cardId: string }).cardId)).toEqual(["c1", "c2", "c3"]);
+  });
+
+  it("finishing on the last card records the finish before leaving", () => {
+    search = new URLSearchParams("card=3");
+    render(<DeckReaderWidget widget={widget} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(sendProgress).toHaveBeenLastCalledWith(expect.objectContaining({ cardId: "c3", finish: true }));
+    expect(push).toHaveBeenCalledWith("/decks/d1/finish");
   });
 
   it("opens on the card in the URL", () => {

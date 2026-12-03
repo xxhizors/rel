@@ -117,7 +117,7 @@ func sampleKnowledge() *fakeKnowledge {
 				Stats: &kpb.DeckStats{CardCount: 2, EstimatedMinutes: 4},
 			},
 			"spoken": {
-				Deck: &kpb.DeckVersion{DeckId: "spoken", Version: 1, Title: "Spoken"},
+				Deck:  &kpb.DeckVersion{DeckId: "spoken", Version: 1, Title: "Spoken"},
 				Cards: []*kpb.CardVersion{{CardId: "c1", Version: 2}, {CardId: "c2", Version: 1}},
 				Audio: []*kpb.CardAudio{{CardId: "c1", Version: 2, AssetId: "au1", DurationMs: 41000}},
 			},

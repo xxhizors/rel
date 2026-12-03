@@ -20,15 +20,34 @@ type BaseQuestionService interface {
 	RecordQuestion(ctx context.Context, req *pb.RecordQuestionRequest) error
 }
 
+// BaseProgressService records the reader's page turns. Errors are
+// *connect.Error.
+type BaseProgressService interface {
+	RecordProgress(ctx context.Context, req *pb.RecordProgressRequest) error
+}
+
 type ReaderHandler struct {
 	screens   service.BaseScreenService
 	questions BaseQuestionService
+	progress  BaseProgressService
 }
 
 var _ gatewayv1connect.ReaderServiceHandler = (*ReaderHandler)(nil)
 
-func NewReaderHandler(screens service.BaseScreenService, questions BaseQuestionService) *ReaderHandler {
-	return &ReaderHandler{screens: screens, questions: questions}
+func NewReaderHandler(screens service.BaseScreenService, questions BaseQuestionService, progress BaseProgressService) *ReaderHandler {
+	return &ReaderHandler{screens: screens, questions: questions, progress: progress}
+}
+
+// withLearner reads the reader from the request (see service.LearnerHeader).
+func withLearner(ctx context.Context, h http.Header) context.Context {
+	return service.WithLearner(ctx, service.ParseLearner(h.Get(service.LearnerHeader)))
+}
+
+func (h *ReaderHandler) RecordProgress(ctx context.Context, req *connect.Request[pb.RecordProgressRequest]) (*connect.Response[pb.RecordProgressResponse], error) {
+	if err := h.progress.RecordProgress(withLearner(ctx, req.Header()), req.Msg); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&pb.RecordProgressResponse{}), nil
 }
 
 func (h *ReaderHandler) RecordQuestion(ctx context.Context, req *connect.Request[pb.RecordQuestionRequest]) (*connect.Response[pb.RecordQuestionResponse], error) {
@@ -40,7 +59,7 @@ func (h *ReaderHandler) RecordQuestion(ctx context.Context, req *connect.Request
 
 func (h *ReaderHandler) GetScreen(ctx context.Context, req *connect.Request[pb.GetScreenRequest]) (*connect.Response[pb.GetScreenResponse], error) {
 	client := service.ParseClient(req.Header().Get(service.ClientHeader))
-	screen, err := h.screens.GetScreen(ctx, client, req.Msg.GetName(), req.Msg.GetParams())
+	screen, err := h.screens.GetScreen(withLearner(ctx, req.Header()), client, req.Msg.GetName(), req.Msg.GetParams())
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +79,7 @@ func NewHTTPHandler(h *ReaderHandler, allowedOrigins []string) http.Handler {
 var (
 	corsAllowHeaders = []string{
 		"Content-Type", "Connect-Protocol-Version", "Connect-Timeout-Ms",
-		"Grpc-Timeout", "X-Grpc-Web", "X-User-Agent", service.ClientHeader,
+		"Grpc-Timeout", "X-Grpc-Web", "X-User-Agent", service.ClientHeader, service.LearnerHeader,
 	}
 	corsExposeHeaders = []string{"Grpc-Status", "Grpc-Message", "Grpc-Status-Details-Bin"}
 )

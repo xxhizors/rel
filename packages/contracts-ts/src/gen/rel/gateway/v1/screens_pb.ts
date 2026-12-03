@@ -12,7 +12,119 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file rel/gateway/v1/screens.proto.
  */
 export const file_rel_gateway_v1_screens: GenFile = /*@__PURE__*/
-  fileDesc("ChxyZWwvZ2F0ZXdheS92MS9zY3JlZW5zLnByb3RvEg5yZWwuZ2F0ZXdheS52MSJzChVSZWNvcmRRdWVzdGlvblJlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIUCgxjYXJkX3ZlcnNpb24YAiABKAUSDwoHZGVja19pZBgDIAEoCRIQCgh0cmFja19pZBgEIAEoCRIQCghxdWVzdGlvbhgFIAEoCSIYChZSZWNvcmRRdWVzdGlvblJlc3BvbnNlIo0BChBHZXRTY3JlZW5SZXF1ZXN0EgwKBG5hbWUYASABKAkSPAoGcGFyYW1zGAIgAygLMiwucmVsLmdhdGV3YXkudjEuR2V0U2NyZWVuUmVxdWVzdC5QYXJhbXNFbnRyeRotCgtQYXJhbXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjsKEUdldFNjcmVlblJlc3BvbnNlEiYKBnNjcmVlbhgBIAEoCzIWLnJlbC5nYXRld2F5LnYxLlNjcmVlbiJOCgZTY3JlZW4SDAoEbmFtZRgBIAEoCRINCgV0aXRsZRgCIAEoCRInCgd3aWRnZXRzGAMgAygLMhYucmVsLmdhdGV3YXkudjEuV2lkZ2V0Iv0CCgZXaWRnZXQSCgoCaWQYASABKAkSLgoGaGVhZGVyGAogASgLMhwucmVsLmdhdGV3YXkudjEuSGVhZGVyV2lkZ2V0SAASLAoFc2hlbGYYCyABKAsyGy5yZWwuZ2F0ZXdheS52MS5TaGVsZldpZGdldEgAEioKBHRleHQYDCABKAsyGi5yZWwuZ2F0ZXdheS52MS5UZXh0V2lkZ2V0SAASNwoLZGVja19yZWFkZXIYDSABKAsyIC5yZWwuZ2F0ZXdheS52MS5EZWNrUmVhZGVyV2lkZ2V0SAASLgoGZmluaXNoGA4gASgLMhwucmVsLmdhdGV3YXkudjEuRmluaXNoV2lkZ2V0SAASNwoLZW1wdHlfc3RhdGUYDyABKAsyIC5yZWwuZ2F0ZXdheS52MS5FbXB0eVN0YXRlV2lkZ2V0SAASMwoJc3RlcF9saXN0GBAgASgLMh4ucmVsLmdhdGV3YXkudjEuU3RlcExpc3RXaWRnZXRIAEIGCgRraW5kInAKBkFjdGlvbhIxCgtvcGVuX3NjcmVlbhgBIAEoCzIaLnJlbC5nYXRld2F5LnYxLk9wZW5TY3JlZW5IABIrCghvcGVuX3VybBgCIAEoCzIXLnJlbC5nYXRld2F5LnYxLk9wZW5VUkxIAEIGCgRraW5kIoEBCgpPcGVuU2NyZWVuEgwKBG5hbWUYASABKAkSNgoGcGFyYW1zGAIgAygLMiYucmVsLmdhdGV3YXkudjEuT3BlblNjcmVlbi5QYXJhbXNFbnRyeRotCgtQYXJhbXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIhYKB09wZW5VUkwSCwoDdXJsGAEgASgJIj8KBkJ1dHRvbhINCgVsYWJlbBgBIAEoCRImCgZhY3Rpb24YAiABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24iVQoMSGVhZGVyV2lkZ2V0Eg0KBXRpdGxlGAEgASgJEhAKCHN1YnRpdGxlGAIgASgJEiQKBGJhY2sYAyABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24ipwEKC1NoZWxmV2lkZ2V0Eg0KBXRpdGxlGAEgASgJEigKBWl0ZW1zGAMgAygLMhkucmVsLmdhdGV3YXkudjEuU2hlbGZJdGVtEiQKBG1vcmUYBCABKAsyFi5yZWwuZ2F0ZXdheS52MS5CdXR0b24SLAoMdGl0bGVfYWN0aW9uGAUgASgLMhYucmVsLmdhdGV3YXkudjEuQWN0aW9uSgQIAhADUgVkZWNrcyJzCglTaGVsZkl0ZW0SLQoEZGVjaxgBIAEoCzIdLnJlbC5nYXRld2F5LnYxLkRlY2tUaHVtYm5haWxIABIvCgV0cmFjaxgCIAEoCzIeLnJlbC5nYXRld2F5LnYxLlRyYWNrVGh1bWJuYWlsSABCBgoEa2luZCKaAQoNRGVja1RodW1ibmFpbBIPCgdkZWNrX2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEiQKBWNvdmVyGAMgASgLMhUucmVsLmdhdGV3YXkudjEuQ292ZXISDQoFZmFjdHMYBCADKAkSDAoEdGFncxgFIAMoCRImCgZhY3Rpb24YBiABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24ijgEKDlRyYWNrVGh1bWJuYWlsEhAKCHRyYWNrX2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEiQKBWNvdmVyGAMgASgLMhUucmVsLmdhdGV3YXkudjEuQ292ZXISDQoFZmFjdHMYBCADKAkSJgoGYWN0aW9uGAUgASgLMhYucmVsLmdhdGV3YXkudjEuQWN0aW9uIigKBUNvdmVyEgwKBHRvbmUYASABKAUSEQoJaW1hZ2VfdXJsGAIgASgJIh4KClRleHRXaWRnZXQSEAoIbWFya2Rvd24YASABKAki9wIKEERlY2tSZWFkZXJXaWRnZXQSDwoHZGVja19pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgFEg0KBXRpdGxlGAMgASgJEikKBWNhcmRzGAQgAygLMhoucmVsLmdhdGV3YXkudjEuUmVhZGVyQ2FyZBJDCgphc3NldF91cmxzGAUgAygLMi8ucmVsLmdhdGV3YXkudjEuRGVja1JlYWRlcldpZGdldC5Bc3NldFVybHNFbnRyeRIZChFlc3RpbWF0ZWRfbWludXRlcxgGIAEoBRImCgZmaW5pc2gYByABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24SJQoFY2xvc2UYCCABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24SJgoDYXNrGAkgASgLMhkucmVsLmdhdGV3YXkudjEuQXNrQ29uZmlnGjAKDkFzc2V0VXJsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEifQoJQXNrQ29uZmlnEg0KBWxhYmVsGAEgASgJEhMKC3BsYWNlaG9sZGVyGAIgASgJEhMKC3NoYXJlX2xhYmVsGAMgASgJEhMKC3NoYXJlX2ludHJvGAQgASgJEg4KBnRoYW5rcxgFIAEoCRISCgptYXhfbGVuZ3RoGAYgASgFIvMBCgpSZWFkZXJDYXJkEg8KB2NhcmRfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoBRIwCgttZWRpYV9pdGVtcxgDIAMoCzIbLnJlbC5rbm93bGVkZ2UudjEuTWVkaWFJdGVtEi0KCWNpdGF0aW9ucxgEIAMoCzIaLnJlbC5rbm93bGVkZ2UudjEuQ2l0YXRpb24SLwoPZnVydGhlcl9yZWFkaW5nGAUgAygLMhYucmVsLmdhdGV3YXkudjEuQnV0dG9uEhYKDmF1ZGlvX2Fzc2V0X2lkGAYgASgJEhkKEWF1ZGlvX2R1cmF0aW9uX21zGAcgASgDIpUBCgxGaW5pc2hXaWRnZXQSDwoHZGVja19pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIPCgdtZXNzYWdlGAMgASgJEisKBmNoZWNrcxgEIAMoCzIbLnJlbC5nYXRld2F5LnYxLkZpbmlzaENoZWNrEicKB2FjdGlvbnMYBSADKAsyFi5yZWwuZ2F0ZXdheS52MS5CdXR0b24iOQoLRmluaXNoQ2hlY2sSCgoCaWQYASABKAkSDgoGcHJvbXB0GAIgASgJEg4KBmFuc3dlchgDIAEoCSI1Cg5TdGVwTGlzdFdpZGdldBIjCgVzdGVwcxgBIAMoCzIULnJlbC5nYXRld2F5LnYxLlN0ZXAibgoEU3RlcBIOCgZudW1iZXIYASABKAUSDQoFdGl0bGUYAiABKAkSDQoFZmFjdHMYAyADKAkSEAoIaXNfdHJhY2sYBCABKAgSJgoGYWN0aW9uGAUgASgLMhYucmVsLmdhdGV3YXkudjEuQWN0aW9uIksKEEVtcHR5U3RhdGVXaWRnZXQSDwoHbWVzc2FnZRgBIAEoCRImCgZhY3Rpb24YAiABKAsyFi5yZWwuZ2F0ZXdheS52MS5CdXR0b24ywgEKDVJlYWRlclNlcnZpY2USUAoJR2V0U2NyZWVuEiAucmVsLmdhdGV3YXkudjEuR2V0U2NyZWVuUmVxdWVzdBohLnJlbC5nYXRld2F5LnYxLkdldFNjcmVlblJlc3BvbnNlEl8KDlJlY29yZFF1ZXN0aW9uEiUucmVsLmdhdGV3YXkudjEuUmVjb3JkUXVlc3Rpb25SZXF1ZXN0GiYucmVsLmdhdGV3YXkudjEuUmVjb3JkUXVlc3Rpb25SZXNwb25zZUIvWi1yZWwvY29udHJhY3RzL2dlbi9nby9yZWwvZ2F0ZXdheS92MTtnYXRld2F5djFiBnByb3RvMw", [file_rel_knowledge_v1_knowledge]);
+  fileDesc("ChxyZWwvZ2F0ZXdheS92MS9zY3JlZW5zLnByb3RvEg5yZWwuZ2F0ZXdheS52MSKKAQoVUmVjb3JkUHJvZ3Jlc3NSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSFAoMZGVja192ZXJzaW9uGAIgASgFEhAKCGNhcmRfaWRzGAMgAygJEg8KB2NhcmRfaWQYBCABKAkSFwoPc2Vjb25kc19vbl9jYXJkGAUgASgDEg4KBmZpbmlzaBgGIAEoCCIYChZSZWNvcmRQcm9ncmVzc1Jlc3BvbnNlIloKCVJlYWRTdGF0ZRIMCgRyZWFkGAEgASgIEhMKC2luX3Byb2dyZXNzGAIgASgIEgwKBGRvbmUYAyABKAUSDQoFdG90YWwYBCABKAUSDQoFbGFiZWwYBSABKAkicwoVUmVjb3JkUXVlc3Rpb25SZXF1ZXN0Eg8KB2NhcmRfaWQYASABKAkSFAoMY2FyZF92ZXJzaW9uGAIgASgFEg8KB2RlY2tfaWQYAyABKAkSEAoIdHJhY2tfaWQYBCABKAkSEAoIcXVlc3Rpb24YBSABKAkiGAoWUmVjb3JkUXVlc3Rpb25SZXNwb25zZSKNAQoQR2V0U2NyZWVuUmVxdWVzdBIMCgRuYW1lGAEgASgJEjwKBnBhcmFtcxgCIAMoCzIsLnJlbC5nYXRld2F5LnYxLkdldFNjcmVlblJlcXVlc3QuUGFyYW1zRW50cnkaLQoLUGFyYW1zRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI7ChFHZXRTY3JlZW5SZXNwb25zZRImCgZzY3JlZW4YASABKAsyFi5yZWwuZ2F0ZXdheS52MS5TY3JlZW4iTgoGU2NyZWVuEgwKBG5hbWUYASABKAkSDQoFdGl0bGUYAiABKAkSJwoHd2lkZ2V0cxgDIAMoCzIWLnJlbC5nYXRld2F5LnYxLldpZGdldCL9AgoGV2lkZ2V0EgoKAmlkGAEgASgJEi4KBmhlYWRlchgKIAEoCzIcLnJlbC5nYXRld2F5LnYxLkhlYWRlcldpZGdldEgAEiwKBXNoZWxmGAsgASgLMhsucmVsLmdhdGV3YXkudjEuU2hlbGZXaWRnZXRIABIqCgR0ZXh0GAwgASgLMhoucmVsLmdhdGV3YXkudjEuVGV4dFdpZGdldEgAEjcKC2RlY2tfcmVhZGVyGA0gASgLMiAucmVsLmdhdGV3YXkudjEuRGVja1JlYWRlcldpZGdldEgAEi4KBmZpbmlzaBgOIAEoCzIcLnJlbC5nYXRld2F5LnYxLkZpbmlzaFdpZGdldEgAEjcKC2VtcHR5X3N0YXRlGA8gASgLMiAucmVsLmdhdGV3YXkudjEuRW1wdHlTdGF0ZVdpZGdldEgAEjMKCXN0ZXBfbGlzdBgQIAEoCzIeLnJlbC5nYXRld2F5LnYxLlN0ZXBMaXN0V2lkZ2V0SABCBgoEa2luZCJwCgZBY3Rpb24SMQoLb3Blbl9zY3JlZW4YASABKAsyGi5yZWwuZ2F0ZXdheS52MS5PcGVuU2NyZWVuSAASKwoIb3Blbl91cmwYAiABKAsyFy5yZWwuZ2F0ZXdheS52MS5PcGVuVVJMSABCBgoEa2luZCKBAQoKT3BlblNjcmVlbhIMCgRuYW1lGAEgASgJEjYKBnBhcmFtcxgCIAMoCzImLnJlbC5nYXRld2F5LnYxLk9wZW5TY3JlZW4uUGFyYW1zRW50cnkaLQoLUGFyYW1zRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIWCgdPcGVuVVJMEgsKA3VybBgBIAEoCSI/CgZCdXR0b24SDQoFbGFiZWwYASABKAkSJgoGYWN0aW9uGAIgASgLMhYucmVsLmdhdGV3YXkudjEuQWN0aW9uIn0KDEhlYWRlcldpZGdldBINCgV0aXRsZRgBIAEoCRIQCghzdWJ0aXRsZRgCIAEoCRIkCgRiYWNrGAMgASgLMhYucmVsLmdhdGV3YXkudjEuQWN0aW9uEiYKBmFjdGlvbhgEIAEoCzIWLnJlbC5nYXRld2F5LnYxLkJ1dHRvbiKnAQoLU2hlbGZXaWRnZXQSDQoFdGl0bGUYASABKAkSKAoFaXRlbXMYAyADKAsyGS5yZWwuZ2F0ZXdheS52MS5TaGVsZkl0ZW0SJAoEbW9yZRgEIAEoCzIWLnJlbC5nYXRld2F5LnYxLkJ1dHRvbhIsCgx0aXRsZV9hY3Rpb24YBSABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb25KBAgCEANSBWRlY2tzInMKCVNoZWxmSXRlbRItCgRkZWNrGAEgASgLMh0ucmVsLmdhdGV3YXkudjEuRGVja1RodW1ibmFpbEgAEi8KBXRyYWNrGAIgASgLMh4ucmVsLmdhdGV3YXkudjEuVHJhY2tUaHVtYm5haWxIAEIGCgRraW5kIskBCg1EZWNrVGh1bWJuYWlsEg8KB2RlY2tfaWQYASABKAkSDQoFdGl0bGUYAiABKAkSJAoFY292ZXIYAyABKAsyFS5yZWwuZ2F0ZXdheS52MS5Db3ZlchINCgVmYWN0cxgEIAMoCRIMCgR0YWdzGAUgAygJEiYKBmFjdGlvbhgGIAEoCzIWLnJlbC5nYXRld2F5LnYxLkFjdGlvbhItCgpyZWFkX3N0YXRlGAcgASgLMhkucmVsLmdhdGV3YXkudjEuUmVhZFN0YXRlIr0BCg5UcmFja1RodW1ibmFpbBIQCgh0cmFja19pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIkCgVjb3ZlchgDIAEoCzIVLnJlbC5nYXRld2F5LnYxLkNvdmVyEg0KBWZhY3RzGAQgAygJEiYKBmFjdGlvbhgFIAEoCzIWLnJlbC5nYXRld2F5LnYxLkFjdGlvbhItCgpyZWFkX3N0YXRlGAYgASgLMhkucmVsLmdhdGV3YXkudjEuUmVhZFN0YXRlIigKBUNvdmVyEgwKBHRvbmUYASABKAUSEQoJaW1hZ2VfdXJsGAIgASgJIh4KClRleHRXaWRnZXQSEAoIbWFya2Rvd24YASABKAkijAMKEERlY2tSZWFkZXJXaWRnZXQSDwoHZGVja19pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgFEg0KBXRpdGxlGAMgASgJEikKBWNhcmRzGAQgAygLMhoucmVsLmdhdGV3YXkudjEuUmVhZGVyQ2FyZBJDCgphc3NldF91cmxzGAUgAygLMi8ucmVsLmdhdGV3YXkudjEuRGVja1JlYWRlcldpZGdldC5Bc3NldFVybHNFbnRyeRIZChFlc3RpbWF0ZWRfbWludXRlcxgGIAEoBRImCgZmaW5pc2gYByABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24SJQoFY2xvc2UYCCABKAsyFi5yZWwuZ2F0ZXdheS52MS5BY3Rpb24SJgoDYXNrGAkgASgLMhkucmVsLmdhdGV3YXkudjEuQXNrQ29uZmlnEhMKC3N0YXJ0X2luZGV4GAogASgFGjAKDkFzc2V0VXJsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEifQoJQXNrQ29uZmlnEg0KBWxhYmVsGAEgASgJEhMKC3BsYWNlaG9sZGVyGAIgASgJEhMKC3NoYXJlX2xhYmVsGAMgASgJEhMKC3NoYXJlX2ludHJvGAQgASgJEg4KBnRoYW5rcxgFIAEoCRISCgptYXhfbGVuZ3RoGAYgASgFIvMBCgpSZWFkZXJDYXJkEg8KB2NhcmRfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoBRIwCgttZWRpYV9pdGVtcxgDIAMoCzIbLnJlbC5rbm93bGVkZ2UudjEuTWVkaWFJdGVtEi0KCWNpdGF0aW9ucxgEIAMoCzIaLnJlbC5rbm93bGVkZ2UudjEuQ2l0YXRpb24SLwoPZnVydGhlcl9yZWFkaW5nGAUgAygLMhYucmVsLmdhdGV3YXkudjEuQnV0dG9uEhYKDmF1ZGlvX2Fzc2V0X2lkGAYgASgJEhkKEWF1ZGlvX2R1cmF0aW9uX21zGAcgASgDIpUBCgxGaW5pc2hXaWRnZXQSDwoHZGVja19pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIPCgdtZXNzYWdlGAMgASgJEisKBmNoZWNrcxgEIAMoCzIbLnJlbC5nYXRld2F5LnYxLkZpbmlzaENoZWNrEicKB2FjdGlvbnMYBSADKAsyFi5yZWwuZ2F0ZXdheS52MS5CdXR0b24iOQoLRmluaXNoQ2hlY2sSCgoCaWQYASABKAkSDgoGcHJvbXB0GAIgASgJEg4KBmFuc3dlchgDIAEoCSI1Cg5TdGVwTGlzdFdpZGdldBIjCgVzdGVwcxgBIAMoCzIULnJlbC5nYXRld2F5LnYxLlN0ZXAinQEKBFN0ZXASDgoGbnVtYmVyGAEgASgFEg0KBXRpdGxlGAIgASgJEg0KBWZhY3RzGAMgAygJEhAKCGlzX3RyYWNrGAQgASgIEiYKBmFjdGlvbhgFIAEoCzIWLnJlbC5nYXRld2F5LnYxLkFjdGlvbhItCgpyZWFkX3N0YXRlGAYgASgLMhkucmVsLmdhdGV3YXkudjEuUmVhZFN0YXRlIksKEEVtcHR5U3RhdGVXaWRnZXQSDwoHbWVzc2FnZRgBIAEoCRImCgZhY3Rpb24YAiABKAsyFi5yZWwuZ2F0ZXdheS52MS5CdXR0b24yowIKDVJlYWRlclNlcnZpY2USUAoJR2V0U2NyZWVuEiAucmVsLmdhdGV3YXkudjEuR2V0U2NyZWVuUmVxdWVzdBohLnJlbC5nYXRld2F5LnYxLkdldFNjcmVlblJlc3BvbnNlEl8KDlJlY29yZFF1ZXN0aW9uEiUucmVsLmdhdGV3YXkudjEuUmVjb3JkUXVlc3Rpb25SZXF1ZXN0GiYucmVsLmdhdGV3YXkudjEuUmVjb3JkUXVlc3Rpb25SZXNwb25zZRJfCg5SZWNvcmRQcm9ncmVzcxIlLnJlbC5nYXRld2F5LnYxLlJlY29yZFByb2dyZXNzUmVxdWVzdBomLnJlbC5nYXRld2F5LnYxLlJlY29yZFByb2dyZXNzUmVzcG9uc2VCL1otcmVsL2NvbnRyYWN0cy9nZW4vZ28vcmVsL2dhdGV3YXkvdjE7Z2F0ZXdheXYxYgZwcm90bzM", [file_rel_knowledge_v1_knowledge]);
+
+/**
+ * @generated from message rel.gateway.v1.RecordProgressRequest
+ */
+export type RecordProgressRequest = Message<"rel.gateway.v1.RecordProgressRequest"> & {
+  /**
+   * @generated from field: string deck_id = 1;
+   */
+  deckId: string;
+
+  /**
+   * The deck version on screen and its cards in order.
+   *
+   * @generated from field: int32 deck_version = 2;
+   */
+  deckVersion: number;
+
+  /**
+   * @generated from field: repeated string card_ids = 3;
+   */
+  cardIds: string[];
+
+  /**
+   * The card the reader is now on.
+   *
+   * @generated from field: string card_id = 4;
+   */
+  cardId: string;
+
+  /**
+   * Seconds on the card just left (with finish: on this last card).
+   *
+   * @generated from field: int64 seconds_on_card = 5;
+   */
+  secondsOnCard: bigint;
+
+  /**
+   * The reader finished the deck from its last card.
+   *
+   * @generated from field: bool finish = 6;
+   */
+  finish: boolean;
+};
+
+/**
+ * Describes the message rel.gateway.v1.RecordProgressRequest.
+ * Use `create(RecordProgressRequestSchema)` to create a new message.
+ */
+export const RecordProgressRequestSchema: GenMessage<RecordProgressRequest> = /*@__PURE__*/
+  messageDesc(file_rel_gateway_v1_screens, 0);
+
+/**
+ * @generated from message rel.gateway.v1.RecordProgressResponse
+ */
+export type RecordProgressResponse = Message<"rel.gateway.v1.RecordProgressResponse"> & {
+};
+
+/**
+ * Describes the message rel.gateway.v1.RecordProgressResponse.
+ * Use `create(RecordProgressResponseSchema)` to create a new message.
+ */
+export const RecordProgressResponseSchema: GenMessage<RecordProgressResponse> = /*@__PURE__*/
+  messageDesc(file_rel_gateway_v1_screens, 1);
+
+/**
+ * ReadState is where the reader is with a deck or a track. Absent when they
+ * have not opened it, or when the gateway does not know the reader.
+ *
+ * @generated from message rel.gateway.v1.ReadState
+ */
+export type ReadState = Message<"rel.gateway.v1.ReadState"> & {
+  /**
+   * A deck finished at least once; a track whose decks are all read.
+   *
+   * @generated from field: bool read = 1;
+   */
+  read: boolean;
+
+  /**
+   * Opened and not yet read; for a read deck, a new reading under way.
+   *
+   * @generated from field: bool in_progress = 2;
+   */
+  inProgress: boolean;
+
+  /**
+   * How far: cards completed of the deck's (in progress), or decks read of
+   * the track's.
+   *
+   * @generated from field: int32 done = 3;
+   */
+  done: number;
+
+  /**
+   * @generated from field: int32 total = 4;
+   */
+  total: number;
+
+  /**
+   * What to say, e.g. "Read", "3 of 8 read", "2 of 5 decks read".
+   *
+   * @generated from field: string label = 5;
+   */
+  label: string;
+};
+
+/**
+ * Describes the message rel.gateway.v1.ReadState.
+ * Use `create(ReadStateSchema)` to create a new message.
+ */
+export const ReadStateSchema: GenMessage<ReadState> = /*@__PURE__*/
+  messageDesc(file_rel_gateway_v1_screens, 2);
 
 /**
  * @generated from message rel.gateway.v1.RecordQuestionRequest
@@ -53,7 +165,7 @@ export type RecordQuestionRequest = Message<"rel.gateway.v1.RecordQuestionReques
  * Use `create(RecordQuestionRequestSchema)` to create a new message.
  */
 export const RecordQuestionRequestSchema: GenMessage<RecordQuestionRequest> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 0);
+  messageDesc(file_rel_gateway_v1_screens, 3);
 
 /**
  * @generated from message rel.gateway.v1.RecordQuestionResponse
@@ -66,7 +178,7 @@ export type RecordQuestionResponse = Message<"rel.gateway.v1.RecordQuestionRespo
  * Use `create(RecordQuestionResponseSchema)` to create a new message.
  */
 export const RecordQuestionResponseSchema: GenMessage<RecordQuestionResponse> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 1);
+  messageDesc(file_rel_gateway_v1_screens, 4);
 
 /**
  * @generated from message rel.gateway.v1.GetScreenRequest
@@ -88,7 +200,7 @@ export type GetScreenRequest = Message<"rel.gateway.v1.GetScreenRequest"> & {
  * Use `create(GetScreenRequestSchema)` to create a new message.
  */
 export const GetScreenRequestSchema: GenMessage<GetScreenRequest> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 2);
+  messageDesc(file_rel_gateway_v1_screens, 5);
 
 /**
  * @generated from message rel.gateway.v1.GetScreenResponse
@@ -105,7 +217,7 @@ export type GetScreenResponse = Message<"rel.gateway.v1.GetScreenResponse"> & {
  * Use `create(GetScreenResponseSchema)` to create a new message.
  */
 export const GetScreenResponseSchema: GenMessage<GetScreenResponse> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 3);
+  messageDesc(file_rel_gateway_v1_screens, 6);
 
 /**
  * @generated from message rel.gateway.v1.Screen
@@ -136,7 +248,7 @@ export type Screen = Message<"rel.gateway.v1.Screen"> & {
  * Use `create(ScreenSchema)` to create a new message.
  */
 export const ScreenSchema: GenMessage<Screen> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 4);
+  messageDesc(file_rel_gateway_v1_screens, 7);
 
 /**
  * Widget is one block of a screen. Apps skip widget kinds they do not know.
@@ -206,7 +318,7 @@ export type Widget = Message<"rel.gateway.v1.Widget"> & {
  * Use `create(WidgetSchema)` to create a new message.
  */
 export const WidgetSchema: GenMessage<Widget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 5);
+  messageDesc(file_rel_gateway_v1_screens, 8);
 
 /**
  * Action is what the app does when a widget is tapped. Apps disable the tap
@@ -238,7 +350,7 @@ export type Action = Message<"rel.gateway.v1.Action"> & {
  * Use `create(ActionSchema)` to create a new message.
  */
 export const ActionSchema: GenMessage<Action> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 6);
+  messageDesc(file_rel_gateway_v1_screens, 9);
 
 /**
  * OpenScreen navigates to a server screen.
@@ -262,7 +374,7 @@ export type OpenScreen = Message<"rel.gateway.v1.OpenScreen"> & {
  * Use `create(OpenScreenSchema)` to create a new message.
  */
 export const OpenScreenSchema: GenMessage<OpenScreen> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 7);
+  messageDesc(file_rel_gateway_v1_screens, 10);
 
 /**
  * OpenURL opens an external http(s) link.
@@ -281,7 +393,7 @@ export type OpenURL = Message<"rel.gateway.v1.OpenURL"> & {
  * Use `create(OpenURLSchema)` to create a new message.
  */
 export const OpenURLSchema: GenMessage<OpenURL> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 8);
+  messageDesc(file_rel_gateway_v1_screens, 11);
 
 /**
  * Button is a labelled action.
@@ -305,7 +417,7 @@ export type Button = Message<"rel.gateway.v1.Button"> & {
  * Use `create(ButtonSchema)` to create a new message.
  */
 export const ButtonSchema: GenMessage<Button> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 9);
+  messageDesc(file_rel_gateway_v1_screens, 12);
 
 /**
  * @generated from message rel.gateway.v1.HeaderWidget
@@ -327,6 +439,13 @@ export type HeaderWidget = Message<"rel.gateway.v1.HeaderWidget"> & {
    * @generated from field: rel.gateway.v1.Action back = 3;
    */
   back?: Action | undefined;
+
+  /**
+   * Optional: the screen's main action, e.g. "Continue: Part 3".
+   *
+   * @generated from field: rel.gateway.v1.Button action = 4;
+   */
+  action?: Button | undefined;
 };
 
 /**
@@ -334,7 +453,7 @@ export type HeaderWidget = Message<"rel.gateway.v1.HeaderWidget"> & {
  * Use `create(HeaderWidgetSchema)` to create a new message.
  */
 export const HeaderWidgetSchema: GenMessage<HeaderWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 10);
+  messageDesc(file_rel_gateway_v1_screens, 13);
 
 /**
  * ShelfWidget is a titled row of thumbnails that scrolls sideways.
@@ -377,7 +496,7 @@ export type ShelfWidget = Message<"rel.gateway.v1.ShelfWidget"> & {
  * Use `create(ShelfWidgetSchema)` to create a new message.
  */
 export const ShelfWidgetSchema: GenMessage<ShelfWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 11);
+  messageDesc(file_rel_gateway_v1_screens, 14);
 
 /**
  * @generated from message rel.gateway.v1.ShelfItem
@@ -406,7 +525,7 @@ export type ShelfItem = Message<"rel.gateway.v1.ShelfItem"> & {
  * Use `create(ShelfItemSchema)` to create a new message.
  */
 export const ShelfItemSchema: GenMessage<ShelfItem> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 12);
+  messageDesc(file_rel_gateway_v1_screens, 15);
 
 /**
  * @generated from message rel.gateway.v1.DeckThumbnail
@@ -444,6 +563,11 @@ export type DeckThumbnail = Message<"rel.gateway.v1.DeckThumbnail"> & {
    * @generated from field: rel.gateway.v1.Action action = 6;
    */
   action?: Action | undefined;
+
+  /**
+   * @generated from field: rel.gateway.v1.ReadState read_state = 7;
+   */
+  readState?: ReadState | undefined;
 };
 
 /**
@@ -451,7 +575,7 @@ export type DeckThumbnail = Message<"rel.gateway.v1.DeckThumbnail"> & {
  * Use `create(DeckThumbnailSchema)` to create a new message.
  */
 export const DeckThumbnailSchema: GenMessage<DeckThumbnail> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 13);
+  messageDesc(file_rel_gateway_v1_screens, 16);
 
 /**
  * TrackThumbnail is a track shown as one tile, e.g. a series of parts.
@@ -485,6 +609,11 @@ export type TrackThumbnail = Message<"rel.gateway.v1.TrackThumbnail"> & {
    * @generated from field: rel.gateway.v1.Action action = 5;
    */
   action?: Action | undefined;
+
+  /**
+   * @generated from field: rel.gateway.v1.ReadState read_state = 6;
+   */
+  readState?: ReadState | undefined;
 };
 
 /**
@@ -492,7 +621,7 @@ export type TrackThumbnail = Message<"rel.gateway.v1.TrackThumbnail"> & {
  * Use `create(TrackThumbnailSchema)` to create a new message.
  */
 export const TrackThumbnailSchema: GenMessage<TrackThumbnail> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 14);
+  messageDesc(file_rel_gateway_v1_screens, 17);
 
 /**
  * Cover is a deck's cover: an image when it has one, otherwise a generated
@@ -522,7 +651,7 @@ export type Cover = Message<"rel.gateway.v1.Cover"> & {
  * Use `create(CoverSchema)` to create a new message.
  */
 export const CoverSchema: GenMessage<Cover> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 15);
+  messageDesc(file_rel_gateway_v1_screens, 18);
 
 /**
  * TextWidget is a block of restricted Markdown (same allowlist as cards).
@@ -541,7 +670,7 @@ export type TextWidget = Message<"rel.gateway.v1.TextWidget"> & {
  * Use `create(TextWidgetSchema)` to create a new message.
  */
 export const TextWidgetSchema: GenMessage<TextWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 16);
+  messageDesc(file_rel_gateway_v1_screens, 19);
 
 /**
  * DeckReaderWidget is a whole deck. The app runs card-by-card reading inside
@@ -602,6 +731,14 @@ export type DeckReaderWidget = Message<"rel.gateway.v1.DeckReaderWidget"> & {
    * @generated from field: rel.gateway.v1.AskConfig ask = 9;
    */
   ask?: AskConfig | undefined;
+
+  /**
+   * Where to open when the URL names no card: the card the reader left off
+   * on, 0-based. 0 for a deck not in progress.
+   *
+   * @generated from field: int32 start_index = 10;
+   */
+  startIndex: number;
 };
 
 /**
@@ -609,7 +746,7 @@ export type DeckReaderWidget = Message<"rel.gateway.v1.DeckReaderWidget"> & {
  * Use `create(DeckReaderWidgetSchema)` to create a new message.
  */
 export const DeckReaderWidgetSchema: GenMessage<DeckReaderWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 17);
+  messageDesc(file_rel_gateway_v1_screens, 20);
 
 /**
  * AskConfig is the wording of a card's Ask feature: the reader writes a
@@ -663,7 +800,7 @@ export type AskConfig = Message<"rel.gateway.v1.AskConfig"> & {
  * Use `create(AskConfigSchema)` to create a new message.
  */
 export const AskConfigSchema: GenMessage<AskConfig> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 18);
+  messageDesc(file_rel_gateway_v1_screens, 21);
 
 /**
  * @generated from message rel.gateway.v1.ReaderCard
@@ -715,7 +852,7 @@ export type ReaderCard = Message<"rel.gateway.v1.ReaderCard"> & {
  * Use `create(ReaderCardSchema)` to create a new message.
  */
 export const ReaderCardSchema: GenMessage<ReaderCard> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 19);
+  messageDesc(file_rel_gateway_v1_screens, 22);
 
 /**
  * FinishWidget ends a deck: a message, the deck's checks as optional
@@ -755,7 +892,7 @@ export type FinishWidget = Message<"rel.gateway.v1.FinishWidget"> & {
  * Use `create(FinishWidgetSchema)` to create a new message.
  */
 export const FinishWidgetSchema: GenMessage<FinishWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 20);
+  messageDesc(file_rel_gateway_v1_screens, 23);
 
 /**
  * FinishCheck is a question with its answer, revealed by the reader.
@@ -784,7 +921,7 @@ export type FinishCheck = Message<"rel.gateway.v1.FinishCheck"> & {
  * Use `create(FinishCheckSchema)` to create a new message.
  */
 export const FinishCheckSchema: GenMessage<FinishCheck> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 21);
+  messageDesc(file_rel_gateway_v1_screens, 24);
 
 /**
  * StepListWidget lists a track's steps in reading order, numbered, like the
@@ -804,7 +941,7 @@ export type StepListWidget = Message<"rel.gateway.v1.StepListWidget"> & {
  * Use `create(StepListWidgetSchema)` to create a new message.
  */
 export const StepListWidgetSchema: GenMessage<StepListWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 22);
+  messageDesc(file_rel_gateway_v1_screens, 25);
 
 /**
  * @generated from message rel.gateway.v1.Step
@@ -840,6 +977,11 @@ export type Step = Message<"rel.gateway.v1.Step"> & {
    * @generated from field: rel.gateway.v1.Action action = 5;
    */
   action?: Action | undefined;
+
+  /**
+   * @generated from field: rel.gateway.v1.ReadState read_state = 6;
+   */
+  readState?: ReadState | undefined;
 };
 
 /**
@@ -847,7 +989,7 @@ export type Step = Message<"rel.gateway.v1.Step"> & {
  * Use `create(StepSchema)` to create a new message.
  */
 export const StepSchema: GenMessage<Step> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 23);
+  messageDesc(file_rel_gateway_v1_screens, 26);
 
 /**
  * EmptyStateWidget is shown when a screen has nothing to show.
@@ -873,7 +1015,7 @@ export type EmptyStateWidget = Message<"rel.gateway.v1.EmptyStateWidget"> & {
  * Use `create(EmptyStateWidgetSchema)` to create a new message.
  */
 export const EmptyStateWidgetSchema: GenMessage<EmptyStateWidget> = /*@__PURE__*/
-  messageDesc(file_rel_gateway_v1_screens, 24);
+  messageDesc(file_rel_gateway_v1_screens, 27);
 
 /**
  * ReaderService serves the viewer app's screens. The gateway decides what is
@@ -909,6 +1051,18 @@ export const ReaderService: GenService<{
     methodKind: "unary";
     input: typeof RecordQuestionRequestSchema;
     output: typeof RecordQuestionResponseSchema;
+  },
+  /**
+   * RecordProgress records that the reader is now on a card: on opening a
+   * deck, on every page turn, and with finish on the last card. Needs the
+   * reader header (x-rel-learner); the app calls it without waiting.
+   *
+   * @generated from rpc rel.gateway.v1.ReaderService.RecordProgress
+   */
+  recordProgress: {
+    methodKind: "unary";
+    input: typeof RecordProgressRequestSchema;
+    output: typeof RecordProgressResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_rel_gateway_v1_screens, 0);

@@ -81,12 +81,22 @@ type BaseScreenService interface {
 
 type ScreenService struct {
 	knowledge BaseKnowledgeReader
+	// learning, when set, marks what the reader has read (see reading.go).
+	learning BaseLearning
 	// pinned are track titles shown first on home, in this order.
 	pinned []string
 }
 
 func NewScreenService(knowledge BaseKnowledgeReader) *ScreenService {
 	return &ScreenService{knowledge: knowledge}
+}
+
+// WithLearning returns a copy that shows the reader's read and unread decks
+// and tracks, and resumes decks where they left off.
+func (s *ScreenService) WithLearning(learning BaseLearning) *ScreenService {
+	c := *s
+	c.learning = learning
+	return &c
 }
 
 // WithPinnedTracks returns a copy that shows the tracks with these titles
@@ -133,13 +143,17 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 	if err != nil {
 		return nil, err
 	}
+	r := s.reading(ctx, cat)
 	// No header widget: the app's own bar already says REL.
 	screen := &pb.Screen{Name: ScreenHome, Title: "REL"}
+	if row := s.continueShelf(ctx, cat, r); row != nil {
+		screen.Widgets = append(screen.Widgets, row)
+	}
 	for _, t := range pinnedFirst(cat.topLevel(), s.pinned) {
 		trackID := t.GetTrack().GetTrackId()
 		var items []*pb.ShelfItem
 		for i, step := range t.GetTrack().GetSteps() {
-			if item := cat.shelfItem(step, i+1, trackID); item != nil {
+			if item := cat.shelfItem(step, i+1, trackID, r); item != nil {
 				items = append(items, item)
 			}
 		}
@@ -158,7 +172,7 @@ func (s *ScreenService) home(ctx context.Context) (*pb.Screen, error) {
 	var loose []*pb.ShelfItem
 	for _, d := range cat.deckList {
 		if !inTrack[d.GetDeckId()] {
-			loose = append(loose, &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: cat.deckThumbnail(d, 0, "")}})
+			loose = append(loose, &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: cat.deckThumbnail(d, 0, "", r)}})
 		}
 	}
 	if len(loose) > 0 {
@@ -184,26 +198,48 @@ func (s *ScreenService) track(ctx context.Context, trackID string) (*pb.Screen, 
 	if err != nil {
 		return nil, fromKnowledge(err)
 	}
-	var steps []*pb.Step
+	r := &reading{}
+	if s.learning != nil && learnerFrom(ctx) != "" {
+		cat, err := s.catalogue(ctx)
+		if err != nil {
+			return nil, err
+		}
+		r = s.reading(ctx, cat)
+	}
+	var (
+		steps []*pb.Step
+		next  *pb.Step // the first part not yet read
+	)
 	for i, st := range res.GetSteps() {
 		n := int32(i + 1)
 		switch item := st.GetItem().(type) {
 		case *kpb.PublishedTrackStep_Deck:
 			d := item.Deck
-			steps = append(steps, &pb.Step{Number: n, Title: d.GetTitle(), Facts: deckFacts(d),
+			steps = append(steps, &pb.Step{Number: n, Title: d.GetTitle(), Facts: deckFacts(d), ReadState: r.deck(d.GetDeckId()),
 				Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: d.GetDeckId(), ParamTrackID: trackID})})
 		case *kpb.PublishedTrackStep_Track:
 			t := item.Track
 			steps = append(steps, &pb.Step{Number: n, Title: t.GetTrack().GetTitle(), Facts: trackFacts(t), IsTrack: true,
-				Action: openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()})})
+				ReadState: r.track(t.GetTrack().GetTrackId()),
+				Action:    openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()})})
+		}
+		if len(steps) > 0 && next == nil && !steps[len(steps)-1].GetReadState().GetRead() {
+			next = steps[len(steps)-1]
 		}
 	}
 	title := res.GetTrack().GetTitle()
+	subtitle := plural(len(steps), "part") + " · " + minutes(res.GetStats().GetEstimatedMinutes())
+	header := &pb.HeaderWidget{Title: title, Back: openScreen(ScreenHome, nil)}
+	if rs := r.track(trackID); rs != nil {
+		subtitle += " · " + rs.GetLabel()
+		// Once started, the track offers the first part not yet read.
+		if rs.GetInProgress() && next != nil {
+			header.Action = &pb.Button{Label: "Continue: " + next.GetTitle(), Action: next.GetAction()}
+		}
+	}
+	header.Subtitle = subtitle
 	return &pb.Screen{Name: ScreenTrack, Title: title, Widgets: []*pb.Widget{
-		{Id: "header", Kind: &pb.Widget_Header{Header: &pb.HeaderWidget{
-			Title: title, Subtitle: plural(len(steps), "part") + " · " + minutes(res.GetStats().GetEstimatedMinutes()),
-			Back: openScreen(ScreenHome, nil),
-		}}},
+		{Id: "header", Kind: &pb.Widget_Header{Header: header}},
 		{Id: "steps", Kind: &pb.Widget_StepList{StepList: &pb.StepListWidget{Steps: steps}}},
 	}}, nil
 }
@@ -267,6 +303,7 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			Finish:           openScreen(ScreenDeckFinish, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
 			Close:            closeTo,
 			Ask:              askConfig(),
+			StartIndex:       s.startIndex(ctx, d.GetDeckId(), d.GetVersion()),
 		}}},
 	}}, nil
 }
@@ -520,25 +557,26 @@ func (c *catalogue) nextDeck(trackID, deckID string) *kpb.PublishedDeckSummary {
 
 // shelfItem is one step of a track on a home shelf: a deck read as part of
 // the track, or a nested track as one tile.
-func (c *catalogue) shelfItem(step *kpb.TrackStep, part int, trackID string) *pb.ShelfItem {
+func (c *catalogue) shelfItem(step *kpb.TrackStep, part int, trackID string, r *reading) *pb.ShelfItem {
 	if step.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_TRACK {
 		t, ok := c.tracks[step.GetId()]
 		if !ok {
 			return nil
 		}
 		return &pb.ShelfItem{Kind: &pb.ShelfItem_Track{Track: &pb.TrackThumbnail{
-			TrackId: t.GetTrack().GetTrackId(),
-			Title:   t.GetTrack().GetTitle(),
-			Cover:   &pb.Cover{Tone: tone(t.GetTrack().GetTrackId()), ImageUrl: c.trackCover(t.GetTrack().GetTrackId())},
-			Facts:   append([]string{fmt.Sprintf("Part %d", part)}, trackFacts(t)...),
-			Action:  openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()}),
+			TrackId:   t.GetTrack().GetTrackId(),
+			Title:     t.GetTrack().GetTitle(),
+			Cover:     &pb.Cover{Tone: tone(t.GetTrack().GetTrackId()), ImageUrl: c.trackCover(t.GetTrack().GetTrackId())},
+			Facts:     append([]string{fmt.Sprintf("Part %d", part)}, trackFacts(t)...),
+			Action:    openScreen(ScreenTrack, map[string]string{ParamTrackID: t.GetTrack().GetTrackId()}),
+			ReadState: r.track(t.GetTrack().GetTrackId()),
 		}}}
 	}
 	d, ok := c.decks[step.GetId()]
 	if !ok {
 		return nil
 	}
-	return &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: c.deckThumbnail(d, part, trackID)}}
+	return &pb.ShelfItem{Kind: &pb.ShelfItem_Deck{Deck: c.deckThumbnail(d, part, trackID, r)}}
 }
 
 // trackCover is the cover image of the track's first deck that has one, so
@@ -554,19 +592,34 @@ func (c *catalogue) trackCover(trackID string) string {
 
 // deckThumbnail draws a deck, with its cover image when it has one; part > 0
 // numbers it within trackID.
-func (c *catalogue) deckThumbnail(d *kpb.PublishedDeckSummary, part int, trackID string) *pb.DeckThumbnail {
+func (c *catalogue) deckThumbnail(d *kpb.PublishedDeckSummary, part int, trackID string, r *reading) *pb.DeckThumbnail {
 	facts := deckFacts(d)
 	if part > 0 {
 		facts = append([]string{fmt.Sprintf("Part %d", part)}, facts...)
 	}
 	return &pb.DeckThumbnail{
-		DeckId: d.GetDeckId(),
-		Title:  d.GetTitle(),
-		Cover:  &pb.Cover{Tone: coverTone(d), ImageUrl: c.covers[d.GetCoverAssetId()]},
-		Facts:  facts,
-		Tags:   d.GetTags(),
-		Action: openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
+		DeckId:    d.GetDeckId(),
+		Title:     d.GetTitle(),
+		Cover:     &pb.Cover{Tone: coverTone(d), ImageUrl: c.covers[d.GetCoverAssetId()]},
+		Facts:     facts,
+		Tags:      d.GetTags(),
+		Action:    openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
+		ReadState: r.deck(d.GetDeckId()),
 	}
+}
+
+// parentTracks maps each deck to the first track that lists it as a step, so
+// a deck resumed from home is read in its track.
+func (c *catalogue) parentTracks() map[string]string {
+	out := map[string]string{}
+	for _, t := range c.trackList {
+		for _, st := range t.GetTrack().GetSteps() {
+			if _, seen := out[st.GetId()]; !seen && st.GetKind() == kpb.TrackStepKind_TRACK_STEP_KIND_DECK {
+				out[st.GetId()] = t.GetTrack().GetTrackId()
+			}
+		}
+	}
+	return out
 }
 
 func deckFacts(d *kpb.PublishedDeckSummary) []string {

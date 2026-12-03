@@ -2,7 +2,7 @@ import { createClient, type Client, type Interceptor } from "@connectrpc/connect
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { ReaderService, type RecordQuestionRequest, type Screen } from "@rel/contracts/gateway/v1/screens_pb";
 import type { MessageInitShape } from "@bufbuild/protobuf";
-import type { RecordQuestionRequestSchema } from "@rel/contracts/gateway/v1/screens_pb";
+import type { RecordProgressRequestSchema, RecordQuestionRequestSchema } from "@rel/contracts/gateway/v1/screens_pb";
 
 /**
  * The widget catalogue version this app understands. Raise it whenever the
@@ -17,6 +17,22 @@ export function clientHeader(app: string): string {
 }
 
 export type ReaderClient = Client<typeof ReaderService>;
+
+/**
+ * Header naming the reader to the gateway. Until accounts exist it is a
+ * random id the viewer keeps in a cookie (one per device); the gateway uses it
+ * to show what the reader has read and to record their progress.
+ */
+export const LEARNER_HEADER = "x-rel-learner";
+
+/** Whether s is an id this app could have made for a reader. */
+export function isLearnerId(s: string | undefined | null): s is string {
+  return typeof s === "string" && /^[A-Za-z0-9-]{16,64}$/.test(s);
+}
+
+function asLearner(learner: string | undefined): { headers?: Record<string, string> } {
+  return isLearnerId(learner) ? { headers: { [LEARNER_HEADER]: learner } } : {};
+}
 
 export interface ReaderClientOptions {
   /** Gateway base URL, e.g. http://localhost:8080 */
@@ -44,8 +60,9 @@ export async function getScreen(
   client: ReaderClient,
   name: string,
   params: Record<string, string> = {},
+  learner?: string,
 ): Promise<Screen> {
-  const res = await client.getScreen({ name, params });
+  const res = await client.getScreen({ name, params }, asLearner(learner));
   if (!res.screen) throw new Error(`gateway returned no screen for ${name}`);
   return res.screen;
 }
@@ -59,3 +76,12 @@ export async function recordQuestion(
 }
 
 export type { RecordQuestionRequest };
+
+/** Records that the reader is now on a card. Throws ConnectError on failure. */
+export async function recordProgress(
+  client: ReaderClient,
+  progress: MessageInitShape<typeof RecordProgressRequestSchema>,
+  learner: string,
+): Promise<void> {
+  await client.recordProgress(progress, asLearner(learner));
+}

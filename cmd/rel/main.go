@@ -1,8 +1,9 @@
-// Command rel runs every REL service in one process (the modular monolith). For now it serves
-// the knowledge service over gRPC, wired to MongoDB (source of truth), Neo4j
-// (published graph) and S3 (media files), and the gateway (BFF) over Connect
-// for the apps. The gateway reads Knowledge through its gRPC API, as it will
-// once services are deployed separately.
+// Command rel runs every REL service in one process (the modular monolith).
+// It serves Knowledge (wired to MongoDB as source of truth, Neo4j for the
+// published graph and S3 for media files), Research (readers' questions) and
+// Learning (what each reader has read) over gRPC, and the gateway (BFF) over
+// Connect for the apps. The gateway reads the services through their gRPC
+// APIs, as it will once they are deployed separately.
 //
 // Wiring order: datastores → repositories → services → handlers → gateway.
 package main
@@ -24,12 +25,16 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	pb "rel/contracts/gen/go/rel/knowledge/v1"
+	learningpb "rel/contracts/gen/go/rel/learning/v1"
 	researchpb "rel/contracts/gen/go/rel/research/v1"
 	gatewayhandler "rel/gateway/handler"
 	gatewayservice "rel/gateway/service"
 	"rel/knowledge/handler"
 	"rel/knowledge/repository"
 	"rel/knowledge/service"
+	learninghandler "rel/learning/handler"
+	learningrepo "rel/learning/repository"
+	learningservice "rel/learning/service"
 	grpcpkg "rel/pkg/grpc"
 	"rel/pkg/lib"
 	"rel/pkg/log"
@@ -128,6 +133,12 @@ func run() error {
 	}
 	questions := researchservice.NewQuestionService(researchrepo.NewMongoQuestionRepository(mongoDB), time.Now, service.DefaultIDs)
 	server.RegisterService(&researchpb.ResearchService_ServiceDesc, researchhandler.NewResearchHandler(questions))
+	// Learning: what each reader has read, in the same database.
+	if err := learningrepo.EnsureIndexes(ctx, mongoDB); err != nil {
+		return fmt.Errorf("learning indexes: %w", err)
+	}
+	progress := learningservice.NewProgressService(learningrepo.NewMongoDeckSessionRepository(mongoDB), time.Now, service.DefaultIDs)
+	server.RegisterService(&learningpb.LearningService_ServiceDesc, learninghandler.NewLearningHandler(progress))
 	// Reflection lets tools such as grpcurl list and call the RPCs.
 	reflection.Register(server.GetServer())
 
@@ -140,9 +151,11 @@ func run() error {
 		return fmt.Errorf("gateway: knowledge client: %w", err)
 	}
 	defer conn.Close()
+	learning := learningpb.NewLearningServiceClient(conn)
 	reader := gatewayhandler.NewReaderHandler(
-		gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)).WithPinnedTracks(cfg.HomePinnedTracks),
+		gatewayservice.NewScreenService(pb.NewKnowledgeServiceClient(conn)).WithPinnedTracks(cfg.HomePinnedTracks).WithLearning(learning),
 		gatewayservice.NewQuestionService(researchpb.NewResearchServiceClient(conn)),
+		gatewayservice.NewProgressService(learning),
 	)
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
