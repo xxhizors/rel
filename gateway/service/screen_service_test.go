@@ -116,6 +116,11 @@ func sampleKnowledge() *fakeKnowledge {
 				},
 				Stats: &kpb.DeckStats{CardCount: 2, EstimatedMinutes: 4},
 			},
+			"spoken": {
+				Deck: &kpb.DeckVersion{DeckId: "spoken", Version: 1, Title: "Spoken"},
+				Cards: []*kpb.CardVersion{{CardId: "c1", Version: 2}, {CardId: "c2", Version: 1}},
+				Audio: []*kpb.CardAudio{{CardId: "c1", Version: 2, AssetId: "au1", DurationMs: 41000}},
+			},
 			"outro": {Deck: &kpb.DeckVersion{DeckId: "outro", Version: 1, Title: "Putting it together"}, Stats: &kpb.DeckStats{CardCount: 3, EstimatedMinutes: 4}},
 		},
 	}
@@ -242,6 +247,18 @@ func TestDeckScreen(t *testing.T) {
 	}
 	if inTrack.GetFinish().GetOpenScreen().GetParams()[ParamTrackID] != "learn" {
 		t.Fatal("finish carries the track on")
+	}
+}
+
+func TestDeckScreenCarriesRecordings(t *testing.T) {
+	k := sampleKnowledge()
+	reader := get(t, k, ScreenDeck, map[string]string{ParamDeckID: "spoken"}).GetWidgets()[0].GetDeckReader()
+	c1, c2 := reader.GetCards()[0], reader.GetCards()[1]
+	if c1.GetAudioAssetId() != "au1" || c1.GetAudioDurationMs() != 41000 || reader.GetAssetUrls()["au1"] == "" {
+		t.Fatalf("recorded card = %+v, urls %v", c1, reader.GetAssetUrls())
+	}
+	if c2.GetAudioAssetId() != "" {
+		t.Fatal("a card without a recording has no audio")
 	}
 }
 

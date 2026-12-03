@@ -71,3 +71,35 @@ func TestLintFlagsDecksMostlyVisual(t *testing.T) {
 		t.Errorf("deck: %q", got)
 	}
 }
+
+func TestLintChecksSpokenScriptsOnceADeckHasThem(t *testing.T) {
+	script := strings.Repeat("A plain sentence for the ear. ", 12)
+	spoken := func(key, s string) *domain.ProposedCard {
+		c := card(key, text("## Q?"), text(strings.Repeat("Body text. ", 20)))
+		c.Spoken = s
+		return c
+	}
+	p := &domain.Proposal{
+		Cards: []*domain.ProposedCard{
+			spoken("good", script), spoken("missing", ""), spoken("short", "Too short."),
+			spoken("marked", script+" **bold**"), spoken("other", ""),
+		},
+		Decks: []*domain.ProposedDeck{
+			{Key: "listened", Cards: []string{"good", "missing", "short", "marked"}},
+			{Key: "read-only", Cards: []string{"other"}},
+		},
+	}
+	want := map[string]string{"missing": "no spoken script", "short": "spoken script of 2 words", "marked": "Markdown"}
+	for key, w := range want {
+		if got := strings.Join(findings(p, key), "; "); !strings.Contains(got, w) {
+			t.Errorf("%s: %q, want %q", key, got, w)
+		}
+	}
+	for _, key := range []string{"good", "other"} {
+		for _, f := range findings(p, key) {
+			if strings.Contains(f, "spoken") {
+				t.Errorf("%s: unexpected %q", key, f)
+			}
+		}
+	}
+}

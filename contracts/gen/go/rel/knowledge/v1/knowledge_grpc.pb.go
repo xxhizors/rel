@@ -43,6 +43,7 @@ const (
 	KnowledgeService_ListPublishedDecks_FullMethodName  = "/rel.knowledge.v1.KnowledgeService/ListPublishedDecks"
 	KnowledgeService_ListPublishedTracks_FullMethodName = "/rel.knowledge.v1.KnowledgeService/ListPublishedTracks"
 	KnowledgeService_GetMediaURLs_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/GetMediaURLs"
+	KnowledgeService_SetCardAudio_FullMethodName        = "/rel.knowledge.v1.KnowledgeService/SetCardAudio"
 )
 
 // KnowledgeServiceClient is the client API for KnowledgeService service.
@@ -108,6 +109,10 @@ type KnowledgeServiceClient interface {
 	// GetMediaURLs returns a short-lived download URL per media asset, for
 	// readers' browsers. Unknown asset ids are left out.
 	GetMediaURLs(ctx context.Context, in *GetMediaURLsRequest, opts ...grpc.CallOption) (*GetMediaURLsResponse, error)
+	// Listening. SetCardAudio records a recording of a published card version's
+	// narration (the audio file uploaded first with CreateAssetUpload). It
+	// replaces any earlier recording in the same voice; the card's author only.
+	SetCardAudio(ctx context.Context, in *SetCardAudioRequest, opts ...grpc.CallOption) (*SetCardAudioResponse, error)
 }
 
 type knowledgeServiceClient struct {
@@ -358,6 +363,16 @@ func (c *knowledgeServiceClient) GetMediaURLs(ctx context.Context, in *GetMediaU
 	return out, nil
 }
 
+func (c *knowledgeServiceClient) SetCardAudio(ctx context.Context, in *SetCardAudioRequest, opts ...grpc.CallOption) (*SetCardAudioResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCardAudioResponse)
+	err := c.cc.Invoke(ctx, KnowledgeService_SetCardAudio_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // KnowledgeServiceServer is the server API for KnowledgeService service.
 // All implementations must embed UnimplementedKnowledgeServiceServer
 // for forward compatibility.
@@ -421,6 +436,10 @@ type KnowledgeServiceServer interface {
 	// GetMediaURLs returns a short-lived download URL per media asset, for
 	// readers' browsers. Unknown asset ids are left out.
 	GetMediaURLs(context.Context, *GetMediaURLsRequest) (*GetMediaURLsResponse, error)
+	// Listening. SetCardAudio records a recording of a published card version's
+	// narration (the audio file uploaded first with CreateAssetUpload). It
+	// replaces any earlier recording in the same voice; the card's author only.
+	SetCardAudio(context.Context, *SetCardAudioRequest) (*SetCardAudioResponse, error)
 	mustEmbedUnimplementedKnowledgeServiceServer()
 }
 
@@ -502,6 +521,9 @@ func (UnimplementedKnowledgeServiceServer) ListPublishedTracks(context.Context, 
 }
 func (UnimplementedKnowledgeServiceServer) GetMediaURLs(context.Context, *GetMediaURLsRequest) (*GetMediaURLsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMediaURLs not implemented")
+}
+func (UnimplementedKnowledgeServiceServer) SetCardAudio(context.Context, *SetCardAudioRequest) (*SetCardAudioResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCardAudio not implemented")
 }
 func (UnimplementedKnowledgeServiceServer) mustEmbedUnimplementedKnowledgeServiceServer() {}
 func (UnimplementedKnowledgeServiceServer) testEmbeddedByValue()                          {}
@@ -956,6 +978,24 @@ func _KnowledgeService_GetMediaURLs_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _KnowledgeService_SetCardAudio_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCardAudioRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(KnowledgeServiceServer).SetCardAudio(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: KnowledgeService_SetCardAudio_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(KnowledgeServiceServer).SetCardAudio(ctx, req.(*SetCardAudioRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // KnowledgeService_ServiceDesc is the grpc.ServiceDesc for KnowledgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1058,6 +1098,10 @@ var KnowledgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetMediaURLs",
 			Handler:    _KnowledgeService_GetMediaURLs_Handler,
+		},
+		{
+			MethodName: "SetCardAudio",
+			Handler:    _KnowledgeService_SetCardAudio_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

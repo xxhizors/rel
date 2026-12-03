@@ -39,10 +39,14 @@ type CardVersion struct {
 	TimeOverrideSeconds int `json:"timeOverrideSeconds,omitempty" bson:"timeOverrideSeconds,omitempty"`
 	// Checks recall this card's idea. They travel with the card into every
 	// deck that reuses it and are offered at that deck's end.
-	Checks      []*Check `json:"checks,omitempty" bson:"checks,omitempty"`
-	CreatedBy   string   `json:"createdBy" bson:"createdBy"`
-	CreatedAt   int64    `json:"createdAt" bson:"createdAt"`
-	PublishedAt int64    `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
+	Checks []*Check `json:"checks,omitempty" bson:"checks,omitempty"`
+	// Narration is the card written to be heard: plain text a voice reads
+	// when the deck is listened to instead of read. It is content (reviewed,
+	// hashed); the recordings of it are CardAudio. Empty means none yet.
+	Narration   string `json:"narration,omitempty" bson:"narration,omitempty"`
+	CreatedBy   string `json:"createdBy" bson:"createdBy"`
+	CreatedAt   int64  `json:"createdAt" bson:"createdAt"`
+	PublishedAt int64  `json:"publishedAt,omitempty" bson:"publishedAt,omitempty"`
 }
 
 // Ref returns the pinned reference to this version.
@@ -83,6 +87,9 @@ func (v *CardVersion) ValidateDraft() error {
 		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 	}
 	if err := validateTimeOverride(v.TimeOverrideSeconds); err != nil {
+		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
+	}
+	if err := validateNarration(v.Narration); err != nil {
 		return fmt.Errorf("card %s v%d: %w", v.CardID, v.Version, err)
 	}
 	return nil

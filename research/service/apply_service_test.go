@@ -96,7 +96,7 @@ func proposal() *domain.Proposal {
 		Tags:    []*domain.ProposedTag{{Slug: "react", Name: "React", Status: domain.ItemPending}},
 		Cards: []*domain.ProposedCard{
 			{Key: "a", Tags: []string{"react"}, Items: []*domain.ProposedMedia{{Text: "## A"}}, Citations: []*domain.Citation{{SourceID: "docs", Locator: "Props", URL: "https://react.dev/learn/passing-props-to-a-component"}},
-				Checks: []*domain.Check{{ID: "k1", Prompt: "What are props?", Answer: "Inputs."}}},
+				Checks: []*domain.Check{{ID: "k1", Prompt: "What are props?", Answer: "Inputs."}}, Spoken: "  Props are a component's inputs.\n"},
 			{Key: "b", Items: []*domain.ProposedMedia{{Text: "## B"}, {Diagram: &domain.ProposedDiagram{Syntax: "mermaid", Source: "graph LR; A-->B", Alt: "A to B"}}}, Citations: []*domain.Citation{{SourceID: "docs", Locator: "State"}}},
 		},
 		Decks: []*domain.ProposedDeck{
@@ -152,6 +152,9 @@ func TestApplyCreatesDraftsInDependencyOrder(t *testing.T) {
 	}
 	if card.GetChecks()[0].GetPrompt() != "What are props?" {
 		t.Fatalf("card checks = %v", card.GetChecks())
+	}
+	if card.GetNarration() != "Props are a component's inputs." {
+		t.Fatalf("narration = %q, want the spoken script, trimmed", card.GetNarration())
 	}
 	if gen := card.GetProvenance().GetGeneration(); !gen.GetAuto() || gen.GetMetadata()["model"] != "model-x" || gen.GetMetadata()["proposal"] != "p1" {
 		t.Fatalf("generation = %v", gen)

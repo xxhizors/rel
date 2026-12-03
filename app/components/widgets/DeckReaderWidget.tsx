@@ -8,6 +8,7 @@ import { MediaItemView } from "../media/MediaItemView";
 import { ActionLink } from "../screen/ActionLink";
 import { AppHeader } from "../ui/AppHeader";
 import { AskPanel } from "./AskPanel";
+import { ListenBar } from "./ListenBar";
 
 const SWIPE_PX = 60;
 /** A press that moves further than this is a drag (selecting text), not a tap. */
@@ -44,9 +45,8 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     pos.current = index;
   }, [index]);
 
-  const go = useCallback(
-    (by: 1 | -1) => {
-      const to = pos.current + by;
+  const turnTo = useCallback(
+    (to: number) => {
       if (to < 0) return;
       if (to >= count) {
         if (finish.kind === "path") router.push(finish.path);
@@ -60,6 +60,8 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     },
     [count, finish, router],
   );
+  const go = useCallback((by: 1 | -1) => turnTo(pos.current + by), [turnTo]);
+  const listenable = widget.cards.some((c) => c.audioAssetId);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -111,7 +113,7 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
       </AppHeader>
 
       <main
-        className="relative flex-1 cursor-pointer touch-pan-y select-text px-4 pt-4 pb-10"
+        className={`relative flex-1 cursor-pointer touch-pan-y select-text px-4 pt-4 ${listenable ? "pb-24" : "pb-10"}`}
         onClick={onTap}
         // Quick taps are page turns, not double-clicks that select a word.
         onMouseDown={(e) => e.detail > 1 && !(e.target instanceof Element && e.target.closest(INTERACTIVE)) && e.preventDefault()}
@@ -164,6 +166,14 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
           <EdgeButton side="right" label="Next" disabled={composing} onClick={() => go(1)} />
         )}
       </main>
+      <ListenBar
+        deckId={widget.deckId}
+        deckTitle={widget.title}
+        cards={widget.cards}
+        assetUrls={widget.assetUrls}
+        index={index}
+        onTurn={turnTo}
+      />
     </div>
   );
 }

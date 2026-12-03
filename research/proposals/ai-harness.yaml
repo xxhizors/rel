@@ -44,7 +44,7 @@
 # - "Harness" as the name of products (e.g. the CI/CD company Harness) is a
 #   different thing and not covered.
 id: ai-harness
-spec_version: "0.5"
+spec_version: "0.6"
 model: claude-opus-5-5
 
 sources:
@@ -443,6 +443,15 @@ cards:
           **Example:** you are building an app that talks to a mainframe, but no mainframe is available. A harness stands in for it, answering with pre-defined data.
 
           Reasons to use one: the real system may cost licences, be cut off for security, be scarce, or simply be slow. The harness itself "has no knowledge of test suites, test cases or test reports"; a testing framework supplies those.
+    spoken: |
+      Where does the word harness come from in software? From testing. A test harness is a collection of
+      stubs and drivers that lets you test a piece of software when its real surroundings are missing.
+      Wikipedia calls it imitation infrastructure. It calls functions with inputs you supply, and compares
+      the results with the values you expect. For example, say you are building an app that talks to a
+      mainframe, but no mainframe is available. A harness stands in for it, answering with pre-defined
+      data. Why use one? The real system may cost licences, be cut off for security, be scarce, or simply
+      be slow. Note that the harness itself knows nothing about test suites, test cases or test reports. A
+      testing framework supplies those.
     citations:
       - {source: harness-wiki-test, locator: "Lead section; Example"}
 
@@ -461,6 +470,15 @@ cards:
             --model_args pretrained=EleutherAI/gpt-j-6B \
             --tasks hellaswag
           ```
+    spoken: |
+      What is an evaluation harness? Start with a benchmark: a fixed set of tasks, with a way to grade the
+      answers. An evaluation harness runs a model through one. In Anthropic's words, it runs evals end to
+      end. It provides instructions and tools, runs tasks concurrently, records all the steps, grades
+      outputs, and aggregates results. The best known is EleutherAI's Language Model Evaluation Harness.
+      It covers over sixty standard academic benchmarks, with hundreds of subtasks, and works with models
+      from Hugging Face, from vLLM, or from commercial APIs. It is the engine behind Hugging Face's Open
+      LLM Leaderboard, and hundreds of papers have used it. A single command scores a model on a task. The
+      card shows one: it scores the model GPT-J, six billion parameters, on the HellaSwag benchmark.
     citations:
       - {source: harness-evals, locator: "The structure of an evaluation: definitions"}
       - {source: harness-lm-eval, locator: "README: Overview; Basic usage"}
@@ -478,6 +496,15 @@ cards:
           - **Agent harness**: wraps a model to get work done: tools, the loop, context, permissions.
 
           They nest. To benchmark an agent, an evaluation harness runs an agent harness, which runs the model. In SWE-bench, a benchmark of real GitHub issues, the evaluation side gives each task a copy of the repository and grades the fix with the project's real unit tests; the agent side is the scaffold that writes the fix.
+    spoken: |
+      How do you tell the three kinds of harness apart? Ask what is wrapped, and why. A test harness wraps
+      a piece of software in stand-in surroundings, to check that it works. An evaluation harness wraps a
+      model, or an agent, to score it on a benchmark. An agent harness wraps a model to get work done,
+      giving it tools, the loop, its context, and permissions. And they nest. To benchmark an agent, an
+      evaluation harness runs an agent harness, which runs the model. Take SWE-bench, a benchmark built
+      from real GitHub issues. The evaluation side gives each task a copy of the repository, and grades
+      the fix with the project's own unit tests. The agent side is the scaffold that writes the fix. These
+      definitions come from Anthropic, the SWE-bench write-up, and Wikipedia.
     citations:
       - {source: harness-evals, locator: "The structure of an evaluation: definitions"}
       - {source: harness-swebench, locator: "Introduction"}
@@ -494,6 +521,16 @@ cards:
           - A minimal Anthropic scaffold (a prompt, a Bash tool and an edit tool) took Claude 3.5 Sonnet to **49%** on SWE-bench Verified, past the previous best of 45% (January 2025).
           - Claude Opus 4.5 scored **42%** on CORE-Bench until Anthropic fixed grading bugs and used "a less constrained scaffold": then **95%**.
           - On Terminal-Bench 2.0, changing only container resources, with "same Claude model, same harness", moved scores by **6 points**, more than top leaderboard spots are often apart.
+    spoken: |
+      Can the same model score differently in different harnesses? Yes. Anthropic says an agent's SWE-
+      bench score can vary significantly based on its scaffolding, even with the same underlying model,
+      and that open-source developers had greatly improved scores around the same model. Three examples.
+      First, a minimal Anthropic scaffold, just a prompt, a Bash tool and an edit tool, took Claude 3.5
+      Sonnet to forty-nine percent on SWE-bench Verified, past the previous best of forty-five percent.
+      That was January 2025. Second, Claude Opus 4.5 scored forty-two percent on CORE-Bench, until
+      Anthropic fixed grading bugs and used a less constrained scaffold. Then it scored ninety-five.
+      Third, on Terminal-Bench 2.0, changing only the container's resources, with the same model and the
+      same harness, moved scores by six points. That is more than top leaderboard spots are often apart.
     citations:
       - {source: harness-swebench, locator: "Introduction; Achieving state-of-the-art"}
       - {source: harness-evals, locator: "Step 5: Design graders thoughtfully"}
@@ -516,6 +553,16 @@ cards:
           - Write tool descriptions like "a great docstring for a junior developer".
           - Choose formats the model writes easily: a diff needs its line count before the code; code inside JSON needs escaping.
           - "Poka-yoke your tools": change the arguments so mistakes are harder to make.
+    spoken: |
+      Why do harness builders obsess over tool design? Because the model sees the world only through its
+      tools. Building its SWE-bench agent, Anthropic says it spent more time optimizing the tools than the
+      overall prompt. One example: the model made mistakes with relative file paths after it moved out of
+      the root directory. Once the tool required absolute paths, it used them flawlessly. Anthropic's
+      advice is to put as much effort into the agent-computer interface, the ACI, as into interfaces for
+      people. Three habits follow. Write tool descriptions like a great docstring for a junior developer.
+      Choose formats the model writes easily: a diff, for instance, needs its line count before the code,
+      and code inside JSON needs escaping, both easy to get wrong. And mistake-proof your tools, poka-yoke
+      in the Japanese term: change the arguments so errors are harder to make.
     citations:
       - {source: harness-bea, locator: "Appendix 2: Prompt engineering your tools"}
 
@@ -533,6 +580,16 @@ cards:
           - every later **coding** session reads the progress file and git log, runs a basic test, builds one feature, then commits and updates the notes.
 
           Both use the same harness, with different first prompts.
+    spoken: |
+      How do you keep an agent working for hours, or days? Anthropic ran Claude Opus 4.5 on its Agent SDK
+      to build a clone of claude.ai over many context windows. Compaction alone failed in two ways. Either
+      the agent tried to build everything at once, and ran out of context halfway through a feature. Or a
+      later session saw progress, and declared the job done. The fix was in the harness. An initializer
+      session writes three things: a feature list, over two hundred features, all marked as failing, kept
+      in JSON, because the model was less likely to overwrite JSON than Markdown; a setup script called
+      init dot s h; and a progress file. Then every later coding session reads the progress file and the
+      git log, runs a basic test, builds one feature, commits it, and updates the notes. Both kinds of
+      session use the same harness. Only the first prompt differs.
     citations:
       - {source: harness-lra, locator: "The long-running agent problem; Environment management; Getting up to speed; footnote 1"}
     checks:
@@ -549,6 +606,16 @@ cards:
           OpenAI's name (February 2026) for building the environment agents work in. A team says it built an internal product with "0 lines of manually-written code": about a million lines, roughly 1,500 pull requests, three engineers (later seven) driving Codex at about 3.5 pull requests each a day, in an estimated tenth of the usual time.
 
           When something failed, they asked "what capability is missing, and how do we make it both legible and enforceable for the agent?" So Codex could boot the app, drive it through Chrome DevTools and query logs and metrics; one huge `AGENTS.md` became a ~100-line map into a `docs/` folder checked by linters. Their summary: discipline "shows up more in the scaffolding rather than the code".
+    spoken: |
+      What is harness engineering? It is OpenAI's name, from February 2026, for building the environment
+      that agents work in. One OpenAI team says it built an internal product with zero lines of hand-
+      written code. That came to about a million lines and roughly fifteen hundred pull requests, from
+      three engineers, later seven, driving Codex at about three and a half pull requests each per day, in
+      an estimated tenth of the usual time. When something failed, they asked: what capability is missing,
+      and how do we make it both legible and enforceable for the agent? So they let Codex boot the app,
+      drive it through Chrome DevTools, and query logs and metrics. And one huge AGENTS file of
+      instructions became a map of about a hundred lines into a docs folder, checked by linters. Their
+      summary: discipline shows up more in the scaffolding than in the code.
     citations:
       - {source: harness-engineering, locator: "Introduction; Redefining the role of the engineer; Increasing application legibility; We made repository knowledge the system of record; What we're still learning"}
 
@@ -563,6 +630,16 @@ cards:
           - **Memory:** compaction "isn't sufficient" and "doesn't always pass perfectly clear instructions" to the next session.
           - **Measurement:** the line between "model capability" and "infrastructure behavior" is "blurrier than a single benchmark score suggests"; Anthropic even saw pass rates vary with time of day (not formally measured).
           - **Years, not weeks:** OpenAI does not yet know "how architectural coherence evolves over years" in agent-written code, or how this changes as models improve.
+    spoken: |
+      What is still unsettled? Five open questions. One: one agent or many? Anthropic says it is unclear
+      whether a single general coding agent beats specialised agents for testing, quality checks or clean-
+      up. Two: beyond code. It is not known whether the lessons of long-running agents carry over to, say,
+      scientific research or financial modelling. Three: memory. Anthropic says compaction isn't
+      sufficient, and doesn't always pass perfectly clear instructions on to the next session. Four:
+      measurement. The line between model capability and infrastructure behaviour is blurrier than a
+      single benchmark score suggests. Anthropic even saw pass rates vary with the time of day, though it
+      did not measure this formally. Five: years, not weeks. OpenAI does not yet know how architectural
+      coherence evolves over years in code written by agents, or how that changes as models improve.
     citations:
       - {source: harness-lra, locator: "The long-running agent problem; Future work"}
       - {source: harness-noise, locator: "Other sources of variance"}

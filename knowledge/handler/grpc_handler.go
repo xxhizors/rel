@@ -21,6 +21,7 @@ type Services struct {
 	Relations  service.BaseRelationService
 	Publishing service.BasePublishingService
 	Reading    service.BaseReadingService
+	Audio      service.BaseAudioService
 }
 
 // KnowledgeHandler implements pb.KnowledgeServiceServer.
@@ -89,6 +90,7 @@ func (h *KnowledgeHandler) UpdateCardDraft(ctx context.Context, req *pb.UpdateCa
 		MediaItems: mediaItemsFromPB(req.GetMediaItems()), Tags: req.GetTags(), Provenance: provenanceFromPB(req.GetProvenance()),
 		TimeOverrideSeconds: int(req.GetTimeOverrideSeconds()),
 		Checks:              checksFromPB(req.GetChecks()),
+		Narration:           req.GetNarration(),
 	})
 	if cerr.IsNotEmpty() {
 		return nil, toStatus(cerr)
@@ -251,7 +253,7 @@ func (h *KnowledgeHandler) GetPublishedDeck(ctx context.Context, req *pb.GetPubl
 	for i, f := range res.FurtherReading {
 		further[i] = &pb.FurtherReading{CardId: f.CardID, DeckId: f.DeckID, DeckTitle: f.DeckTitle}
 	}
-	return &pb.GetPublishedDeckResponse{Deck: deckVersionToPB(res.Deck), Cards: cardVersionsToPB(res.Cards), Stats: deckStatsToPB(res.Stats), FurtherReading: further}, nil
+	return &pb.GetPublishedDeckResponse{Deck: deckVersionToPB(res.Deck), Cards: cardVersionsToPB(res.Cards), Stats: deckStatsToPB(res.Stats), FurtherReading: further, Audio: cardAudiosToPB(res.Audio)}, nil
 }
 
 func (h *KnowledgeHandler) GetPublishedTrack(ctx context.Context, req *pb.GetPublishedTrackRequest) (*pb.GetPublishedTrackResponse, error) {
@@ -288,4 +290,14 @@ func (h *KnowledgeHandler) GetMediaURLs(ctx context.Context, req *pb.GetMediaURL
 		return nil, toStatus(cerr)
 	}
 	return &pb.GetMediaURLsResponse{Urls: res.URLs, ExpiresAt: res.ExpiresAt}, nil
+}
+
+func (h *KnowledgeHandler) SetCardAudio(ctx context.Context, req *pb.SetCardAudioRequest) (*pb.SetCardAudioResponse, error) {
+	res, cerr := h.s.Audio.SetCardAudio(requestContext(ctx), &service.SetCardAudioRequest{
+		CardID: req.GetCardId(), Version: int(req.GetVersion()), Voice: req.GetVoice(), AssetID: req.GetAssetId(), DurationMs: req.GetDurationMs(),
+	})
+	if cerr.IsNotEmpty() {
+		return nil, toStatus(cerr)
+	}
+	return &pb.SetCardAudioResponse{Audio: cardAudioToPB(res)}, nil
 }

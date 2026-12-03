@@ -19,6 +19,8 @@ type CardDraftContent struct {
 	TimeOverrideSeconds int
 	// Checks recall this card's idea (see domain.Check).
 	Checks []*domain.Check
+	// Narration is the card written to be heard; empty clears it.
+	Narration string
 }
 
 // CardWithVersion is a card and one of its versions.
@@ -113,6 +115,7 @@ func (s *CardService) UpdateCardDraft(ctx lib.CustomContext, cardID string, cont
 	v.Provenance = mergeProvenance(latest.Provenance, content.Provenance)
 	v.TimeOverrideSeconds = content.TimeOverrideSeconds
 	v.Checks = content.Checks
+	v.Narration = content.Narration
 	if err := v.ValidateDraft(); err != nil {
 		return nil, invalid(ctx, err.Error())
 	}

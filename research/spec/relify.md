@@ -1,12 +1,14 @@
 # Relify spec
 
-**Version 0.5.** The rules a model follows when it relifies sources into a proposal.
+**Version 0.6.** The rules a model follows when it relifies sources into a proposal.
 
 One living document while the rules are being refined: edit it in place, raise the version when the rules change, and record why under "Changes". Earlier versions are in git history. Every proposal records the version it was generated against (`spec_version`).
 
 Terms come from [project.md](../../project.md). The proposal format is `research/domain` (YAML files in `research/proposals/` for now).
 
 ## Changes
+
+**0.6** — decks can be listened to. A reader who can't look at the phone (walking, driving, cooking) listens to the deck instead, so a card can carry a **spoken script** (`spoken`): the same idea written to be heard. It becomes the card's narration in Knowledge, is reviewed with the card, and is what a voice records; see "Spoken scripts" below. Writing one is optional per proposal but, once a deck has them, every card in it should.
 
 **0.5** — a visual must earn its place. Under 0.4, visuals were the default: about half of all cards carried a Mermaid chart or a photo, many repeating the text or only decorating (a photo of the building where something happened), and they were the slowest part of relifying: finding, licensing and checking pictures took more of a writer's time than reading sources, and tall charts overflowed cards that then had to be split and republished. So:
 
@@ -53,7 +55,7 @@ Relifying follows these steps, in order. The rules they protect: **REL never giv
    2. **split it into two cards**, each one idea, each with its own `##` question;
    3. **split the deck**: when the cards no longer fit 10–15 minutes, the deck becomes a **track of parts** (see "Depth and tracks").
    Removing an inventory item is never one of the options. Run `go run ./cmd/relify -proposal <file> -lint` while writing: it estimates every card's height on a phone and lists cards over a screen, so fitting happens before publishing, not in a second pass.
-7. **Check coverage.** Walk the inventory: every item is in a card (text, visual, alt text or caption). An item with no home goes back to step 2. A split or a new card goes back through steps 3 and 4.
+7. **Check coverage.** Walk the inventory: every item is in a card (text, visual, alt text or caption), and, when the deck has spoken scripts, in the card's spoken script too: a listener must not get less than a reader. An item with no home goes back to step 2. A split or a new card goes back through steps 3 and 4.
 8. **Account for what is left out.** Anything deliberately not carried (off the subject, unverifiable, contradicted by a better source) is listed in the proposal's header comment with the reason, so the reviewer sees what was dropped and can disagree.
 
 **Reworking existing cards** (re-sizing for a new layout, re-representing, splitting) is the same process with the old cards as the source: their facts are the inventory, step 4 looks for gaps they left, and step 7 compares the new deck against them.
@@ -78,6 +80,20 @@ Relifying follows these steps, in order. The rules they protect: **REL never giv
 - **Cite every card**: at least one source with a locator (a section, page, or file path). Only claim what the cited sources support.
 - **At most one recall check per card**, and only for an idea worth recalling days later: a question about *why* or *how*, answered in one or two sentences. The check travels with the card into every deck that reuses it, so it must make sense outside any one deck.
 - **Reuse before you write**: if an existing or proposed card already answers the question, reuse it in the new deck instead of writing a near-duplicate. A reused card brings its check with it; do not repeat that question on the deck.
+
+## Spoken scripts
+
+A card's `spoken` field is the card written to be heard, read by a voice when the deck is listened to. The listener has no screen, so:
+
+- **Everything the card teaches, said.** The same facts, names, numbers, quotes and attributions as the card, including what its visual shows. A listener must not get less than a reader.
+- **Open with the card's question**, said as a question, then answer it.
+- **Say the sources** where the card names them: "the BBC reported", "according to Anthropic's engineering blog". Citations the reader would open are not read out.
+- **Describe a visual in sentences**: a flow as its steps ("the model replies; if it asks for a tool, the harness runs it and sends back the result, and the loop starts again"), a chart as its comparison ("Hanoi gets the most rain in August, Huế in October"), a timeline as dates in order.
+- **Write for the ear**: short sentences; numbers as people say them ("about twelve thousand", "nineteen ninety-four"); no symbols, abbreviations or Markdown; spell out an acronym the first time ("A-P-I, an application programming interface"). Plain text only.
+- **About as long as reading the card**: roughly 80–200 words, under a minute and a half at a calm pace.
+- **The end-of-deck questions are not in it**: checks stay on the finish screen (recording them, with a pause to answer, is planned).
+
+The recording is made from the spoken script after the card is published (`go run ./cmd/narrate`); it is not reviewed separately, because it says exactly the reviewed words.
 
 ## The visual test
 

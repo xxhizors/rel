@@ -77,6 +77,7 @@ func Lint(p *domain.Proposal) []Finding {
 		}
 		visuals[c.Key] = n
 	}
+	out = append(out, spokenFindings(p)...)
 	for _, d := range p.Decks {
 		with := 0
 		for _, k := range d.Cards {
@@ -267,4 +268,51 @@ func printFindings(fs []Finding) {
 	for _, f := range fs {
 		fmt.Printf("  %-28s %s\n", f.Where, f.What)
 	}
+}
+
+// Spoken scripts (spec 0.6, "Spoken scripts"): once a deck has them, every
+// card should; each about as long as reading the card; plain text for a voice.
+const (
+	spokenMinWords = 50
+	spokenMaxWords = 220
+)
+
+var reSpokenMarkup = regexp.MustCompile("[*#`|<>]|\\[[^\\]]*\\]\\(")
+
+func spokenFindings(p *domain.Proposal) []Finding {
+	var out []Finding
+	byKey := map[string]*domain.ProposedCard{}
+	for _, c := range p.Cards {
+		byKey[c.Key] = c
+	}
+	for _, d := range p.Decks {
+		spoken := 0
+		for _, k := range d.Cards {
+			if c := byKey[k]; c != nil && strings.TrimSpace(c.Spoken) != "" {
+				spoken++
+			}
+		}
+		if spoken == 0 {
+			continue
+		}
+		for _, k := range d.Cards {
+			c := byKey[k]
+			if c == nil {
+				continue
+			}
+			words := len(strings.Fields(c.Spoken))
+			switch {
+			case words == 0:
+				out = append(out, Finding{c.Key, "no spoken script, though others in deck " + d.Key + " have one: a listener would skip this card"})
+			case words < spokenMinWords:
+				out = append(out, Finding{c.Key, fmt.Sprintf("spoken script of %d words: say everything the card teaches", words)})
+			case words > spokenMaxWords:
+				out = append(out, Finding{c.Key, fmt.Sprintf("spoken script of %d words: about as long as reading the card (under %d)", words, spokenMaxWords)})
+			}
+			if words > 0 && reSpokenMarkup.MatchString(c.Spoken) {
+				out = append(out, Finding{c.Key, "spoken script has Markdown or symbols: plain text for a voice"})
+			}
+		}
+	}
+	return out
 }
