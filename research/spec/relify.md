@@ -1,12 +1,19 @@
 # Relify spec
 
-**Version 0.4.** The rules a model follows when it relifies sources into a proposal.
+**Version 0.5.** The rules a model follows when it relifies sources into a proposal.
 
 One living document while the rules are being refined: edit it in place, raise the version when the rules change, and record why under "Changes". Earlier versions are in git history. Every proposal records the version it was generated against (`spec_version`).
 
 Terms come from [project.md](../../project.md). The proposal format is `research/domain` (YAML files in `research/proposals/` for now).
 
 ## Changes
+
+**0.5** — a visual must earn its place. Under 0.4, visuals were the default: about half of all cards carried a Mermaid chart or a photo, many repeating the text or only decorating (a photo of the building where something happened), and they were the slowest part of relifying: finding, licensing and checking pictures took more of a writer's time than reading sources, and tall charts overflowed cards that then had to be split and republished. So:
+
+- **Text is the default.** A visual is added only when it passes "The visual test" below; otherwise the card has none.
+- **Cheapest form first**: a bold number, a list (one `**label:** value` line per item for compared figures), a timeline, and only then a chart, flow or picture.
+- **Fit is checked before publishing**: `relify -lint` estimates each card's height and flags visuals that fail the test, so a card is fitted while it is written, not after it is published.
+- **Pictures come through one helper** (`go run ./cmd/commons`), which finds a Wikimedia Commons file, checks its licence, downloads it at phone width and prints its credit.
 
 **0.4** — depth is never traded for fit. Compressing 0.2 cards to one screen each (0.3) silently dropped facts, names and quotes, which is the surface knowledge REL exists to avoid. So:
 
@@ -40,12 +47,12 @@ Relifying follows these steps, in order. The rules they protect: **REL never giv
    - the concrete comes before the abstract, the mechanism before the history of who found it, and the established before the new;
    - each card answers a question the previous one raised, so the deck reads as one line of thought, ending with what it all adds up to (and what is still open).
 4. **Check for gaps.** Read the ordered cards as a newcomer: list every term, symbol, step or background idea a card uses but no earlier card (or required deck) explains, such as "complex number" in a deck about the Riemann hypothesis. Each gap gets a card, a line in the card that uses it, or a `requires` relation to a deck that explains it. A concept explained with gaps is surface knowledge too.
-5. **Choose the representation.** For each card, decide what is shown and what is told (see "Show before telling"): a sequence becomes a timeline, compared numbers a chart, a mechanism a flow, a person or place a picture. A visual carries its facts in its labels, alt text or caption, so they are not lost from the text.
+5. **Choose the representation.** For each card, start from text and add a visual only if it passes "The visual test" (below). Then pick the cheapest form that carries the idea, in this order: a **bold number** or short list in the text (one `**label:** value` line per item for compared figures; Markdown tables are not in the allowlist); a **timeline**; a **chart** or **flow**; a **picture**. A visual carries its facts in its labels, alt text or caption, so they are not lost from the text, and the text then leaves them out (never both).
 6. **Fit each card to one screen without cutting.** If a card overflows, in this order:
-   1. **represent it better**: move a list into a visual, merge repeated words, tighten phrasing (wording, never content);
+   1. **represent it better**: drop a visual that fails the test, turn a chart of a few numbers into a sentence or a short list, merge repeated words, tighten phrasing (wording, never content);
    2. **split it into two cards**, each one idea, each with its own `##` question;
    3. **split the deck**: when the cards no longer fit 10–15 minutes, the deck becomes a **track of parts** (see "Depth and tracks").
-   Removing an inventory item is never one of the options.
+   Removing an inventory item is never one of the options. Run `go run ./cmd/relify -proposal <file> -lint` while writing: it estimates every card's height on a phone and lists cards over a screen, so fitting happens before publishing, not in a second pass.
 7. **Check coverage.** Walk the inventory: every item is in a card (text, visual, alt text or caption). An item with no home goes back to step 2. A split or a new card goes back through steps 3 and 4.
 8. **Account for what is left out.** Anything deliberately not carried (off the subject, unverifiable, contradicted by a better source) is listed in the proposal's header comment with the reason, so the reviewer sees what was dropped and can disagree.
 
@@ -58,11 +65,11 @@ Relifying follows these steps, in order. The rules they protect: **REL never giv
 - **Explain in plain words first**, then name the term. Define every term the first time it appears in a deck.
 - **End with something concrete**: a worked example, a code snippet, or `**In REL:**` pointing at the exact file or behaviour in the reader's own context.
 - **Short items.** Each text item makes one point in **at most about 60 words**; prefer a short list over a paragraph when the point has parts.
-- **Show before telling.** Use a visual wherever it carries the point better than words, and then cut the words it replaces:
-  - **timeline** (Mermaid `timeline`) for events in order;
-  - **chart** (Mermaid `xychart-beta` bars, or `pie`) for numbers that are compared;
-  - **flow** (Mermaid `graph TD`) for mechanisms and cause and effect;
-  - **picture** (an `image` item) for people, places, objects and anything that is easier seen than described: a photo, a map, an annotated illustration.
+- **Show only what text can't.** Text is the default; a visual must pass "The visual test" below, and then replaces the words it carries:
+  - **timeline** (Mermaid `timeline`, drawn compactly by the app) for 4 or more dated steps;
+  - **chart** (Mermaid `xychart-beta` bars, or `pie`) for 4 or more numbers compared, or a trend;
+  - **flow** (Mermaid `graph TD`) for a mechanism that branches or loops;
+  - **picture** (an `image` item): a map that answers "where", or a look that is itself the knowledge.
   Never add a visual that only decorates, or one that repeats the text next to it.
 - **Concrete before abstract**: open the answer with an example, a number, a person or a scene, then generalise.
 - **Restricted Markdown only** (the Knowledge allowlist): paragraphs, `##`/`###`, emphasis, inline and fenced code, lists at most two deep, blockquotes, http(s) links. No HTML, no images inside text. JSX and tags always go inside backticks or code blocks.
@@ -71,6 +78,23 @@ Relifying follows these steps, in order. The rules they protect: **REL never giv
 - **Cite every card**: at least one source with a locator (a section, page, or file path). Only claim what the cited sources support.
 - **At most one recall check per card**, and only for an idea worth recalling days later: a question about *why* or *how*, answered in one or two sentences. The check travels with the card into every deck that reuses it, so it must make sense outside any one deck.
 - **Reuse before you write**: if an existing or proposed card already answers the question, reuse it in the new deck instead of writing a near-duplicate. A reused card brings its check with it; do not repeat that question on the deck.
+
+## The visual test
+
+A visual earns its place only when it shows something text can't show as quickly. It must be one of:
+
+1. **Quantities compared, or a trend**: at least 4 values. Three numbers fit in a sentence ("PP 134, PSOE 116, Vox 52").
+2. **A sequence**: at least 4 dated steps, as a timeline. Fewer is a sentence or a list.
+3. **A structure that branches or loops**: a flow with a fork, a merge or a cycle. A straight line of three boxes is a sentence.
+4. **A place**: a map that answers "where" for an idea that depends on it (a strait, a border, a route).
+5. **A look that is the knowledge**: what the reader should be able to recognise or picture, such as karst towers rising from the sea, or the style of a temple. A photo of a building where something happened, a portrait of someone named, or a scene "for atmosphere" is decoration.
+
+And it must pass two checks:
+
+- **Not redundant**: if the text already says everything the visual shows, drop one of them.
+- **Says what to notice**: a picture's caption tells the reader what to see in it ("the limestone towers are the karst described above"), not just what it is.
+
+Budget, not quota: most cards have no visual, and a deck where more than half the cards carry one is almost certainly decorating. A Mermaid chart takes about 340px of the 590px a card has, so it leaves room for only about 60 words beside it; a photo, about 240–300px.
 
 ## Decks
 
