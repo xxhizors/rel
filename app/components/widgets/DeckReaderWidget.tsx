@@ -9,6 +9,7 @@ import { ActionLink } from "../screen/ActionLink";
 import { AppHeader } from "../ui/AppHeader";
 import { AskPanel } from "./AskPanel";
 import { ListenBar } from "./ListenBar";
+import { CardClock, sendProgress } from "@/lib/progress";
 
 const SWIPE_PX = 60;
 /** A press that moves further than this is a drag (selecting text), not a tap. */
@@ -24,13 +25,14 @@ const INTERACTIVE = "a, button, input, textarea, select, summary, details, label
  * scrolls. Tapping the right of the screen
  * goes forward, the left goes back; swipes and arrow keys work too. The
  * position lives in the URL (?card=3) so reloads and shared links land
- * on the same screen.
+ * on the same screen; without one, the deck opens where the reader left off.
+ * Every card shown is reported as the reader's progress (lib/progress.ts).
  */
 export function DeckReaderWidget({ widget }: { widget: Reader }) {
   const router = useRouter();
   const params = useSearchParams();
   const count = widget.cards.length;
-  const index = cardIndexFromParam(params.get("card"), count);
+  const index = params.has("card") ? cardIndexFromParam(params.get("card"), count) : Math.min(widget.startIndex, Math.max(count - 1, 0));
   const card = widget.cards[index];
   const finish = resolveAction(widget.finish);
   const atEnd = index === count - 1;
@@ -45,20 +47,55 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     pos.current = index;
   }, [index]);
 
+  // Progress: which card is on screen, and for how long it was read.
+  const clock = useRef<CardClock | null>(null);
+  const progress = useCallback(
+    (cardId: string, finish = false) => {
+      clock.current ??= new CardClock();
+      void sendProgress({
+        deckId: widget.deckId,
+        deckVersion: widget.version,
+        cardIds: widget.cards.map((c) => c.cardId),
+        cardId,
+        secondsOnCard: clock.current.lap(),
+        finish,
+      });
+    },
+    [widget],
+  );
+  // Opening the deck is the first report; every turn after it reports itself
+  // (in turnTo), so quick turns that React shows as one render still count
+  // each card passed.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !card) return;
+    opened.current = true;
+    progress(card.cardId);
+  }, [card, progress]);
+  useEffect(() => {
+    const onVisibility = () => (document.hidden ? clock.current?.hidden() : clock.current?.visible());
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
   const turnTo = useCallback(
     (to: number) => {
       if (to < 0) return;
       if (to >= count) {
+        const last = widget.cards[count - 1];
+        if (last) progress(last.cardId, true);
         if (finish.kind === "path") router.push(finish.path);
         return;
       }
+      const next = widget.cards[to];
+      if (next && to !== pos.current) progress(next.cardId);
       const url = new URL(window.location.href);
       url.searchParams.set("card", cardParam(to));
       window.history.replaceState(null, "", url);
       pos.current = to;
       window.scrollTo({ top: 0 });
     },
-    [count, finish, router],
+    [count, finish, router, progress, widget.cards],
   );
   const go = useCallback((by: 1 | -1) => turnTo(pos.current + by), [turnTo]);
   const listenable = widget.cards.some((c) => c.audioAssetId);

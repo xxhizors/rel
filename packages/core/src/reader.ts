@@ -23,7 +23,7 @@ export function progress(index: number, cardCount: number): number {
  * when it has none.
  */
 export function nextClip(clipMs: readonly number[], after: number): number {
-  for (let i = after + 1; i < clipMs.length; i++) if (clipMs[i] > 0) return i;
+  for (let i = after + 1; i < clipMs.length; i++) if ((clipMs[i] ?? 0) > 0) return i;
   return -1;
 }
 
@@ -35,7 +35,7 @@ export function clipAtOrAfter(clipMs: readonly number[], index: number): number 
 /** Time left to listen from card index, positionMs into its clip. */
 export function listenLeftMs(clipMs: readonly number[], index: number, positionMs = 0): number {
   let left = -Math.min(positionMs, clipMs[index] ?? 0);
-  for (let i = Math.max(index, 0); i < clipMs.length; i++) left += clipMs[i];
+  for (let i = Math.max(index, 0); i < clipMs.length; i++) left += clipMs[i] ?? 0;
   return Math.max(left, 0);
 }
 

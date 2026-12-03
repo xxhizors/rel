@@ -38,6 +38,9 @@ const (
 	// ReaderServiceRecordQuestionProcedure is the fully-qualified name of the ReaderService's
 	// RecordQuestion RPC.
 	ReaderServiceRecordQuestionProcedure = "/rel.gateway.v1.ReaderService/RecordQuestion"
+	// ReaderServiceRecordProgressProcedure is the fully-qualified name of the ReaderService's
+	// RecordProgress RPC.
+	ReaderServiceRecordProgressProcedure = "/rel.gateway.v1.ReaderService/RecordProgress"
 )
 
 // ReaderServiceClient is a client for the rel.gateway.v1.ReaderService service.
@@ -49,6 +52,10 @@ type ReaderServiceClient interface {
 	// RecordQuestion keeps a reader's question about a card, so creators can
 	// improve the deck where readers get stuck. REL does not answer it.
 	RecordQuestion(context.Context, *connect.Request[v1.RecordQuestionRequest]) (*connect.Response[v1.RecordQuestionResponse], error)
+	// RecordProgress records that the reader is now on a card: on opening a
+	// deck, on every page turn, and with finish on the last card. Needs the
+	// reader header (x-rel-learner); the app calls it without waiting.
+	RecordProgress(context.Context, *connect.Request[v1.RecordProgressRequest]) (*connect.Response[v1.RecordProgressResponse], error)
 }
 
 // NewReaderServiceClient constructs a client for the rel.gateway.v1.ReaderService service. By
@@ -74,6 +81,12 @@ func NewReaderServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(readerServiceMethods.ByName("RecordQuestion")),
 			connect.WithClientOptions(opts...),
 		),
+		recordProgress: connect.NewClient[v1.RecordProgressRequest, v1.RecordProgressResponse](
+			httpClient,
+			baseURL+ReaderServiceRecordProgressProcedure,
+			connect.WithSchema(readerServiceMethods.ByName("RecordProgress")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -81,6 +94,7 @@ func NewReaderServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 type readerServiceClient struct {
 	getScreen      *connect.Client[v1.GetScreenRequest, v1.GetScreenResponse]
 	recordQuestion *connect.Client[v1.RecordQuestionRequest, v1.RecordQuestionResponse]
+	recordProgress *connect.Client[v1.RecordProgressRequest, v1.RecordProgressResponse]
 }
 
 // GetScreen calls rel.gateway.v1.ReaderService.GetScreen.
@@ -93,6 +107,11 @@ func (c *readerServiceClient) RecordQuestion(ctx context.Context, req *connect.R
 	return c.recordQuestion.CallUnary(ctx, req)
 }
 
+// RecordProgress calls rel.gateway.v1.ReaderService.RecordProgress.
+func (c *readerServiceClient) RecordProgress(ctx context.Context, req *connect.Request[v1.RecordProgressRequest]) (*connect.Response[v1.RecordProgressResponse], error) {
+	return c.recordProgress.CallUnary(ctx, req)
+}
+
 // ReaderServiceHandler is an implementation of the rel.gateway.v1.ReaderService service.
 type ReaderServiceHandler interface {
 	// GetScreen returns a screen's layout and content.
@@ -102,6 +121,10 @@ type ReaderServiceHandler interface {
 	// RecordQuestion keeps a reader's question about a card, so creators can
 	// improve the deck where readers get stuck. REL does not answer it.
 	RecordQuestion(context.Context, *connect.Request[v1.RecordQuestionRequest]) (*connect.Response[v1.RecordQuestionResponse], error)
+	// RecordProgress records that the reader is now on a card: on opening a
+	// deck, on every page turn, and with finish on the last card. Needs the
+	// reader header (x-rel-learner); the app calls it without waiting.
+	RecordProgress(context.Context, *connect.Request[v1.RecordProgressRequest]) (*connect.Response[v1.RecordProgressResponse], error)
 }
 
 // NewReaderServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -123,12 +146,20 @@ func NewReaderServiceHandler(svc ReaderServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(readerServiceMethods.ByName("RecordQuestion")),
 		connect.WithHandlerOptions(opts...),
 	)
+	readerServiceRecordProgressHandler := connect.NewUnaryHandler(
+		ReaderServiceRecordProgressProcedure,
+		svc.RecordProgress,
+		connect.WithSchema(readerServiceMethods.ByName("RecordProgress")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/rel.gateway.v1.ReaderService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ReaderServiceGetScreenProcedure:
 			readerServiceGetScreenHandler.ServeHTTP(w, r)
 		case ReaderServiceRecordQuestionProcedure:
 			readerServiceRecordQuestionHandler.ServeHTTP(w, r)
+		case ReaderServiceRecordProgressProcedure:
+			readerServiceRecordProgressHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -144,4 +175,8 @@ func (UnimplementedReaderServiceHandler) GetScreen(context.Context, *connect.Req
 
 func (UnimplementedReaderServiceHandler) RecordQuestion(context.Context, *connect.Request[v1.RecordQuestionRequest]) (*connect.Response[v1.RecordQuestionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.gateway.v1.ReaderService.RecordQuestion is not implemented"))
+}
+
+func (UnimplementedReaderServiceHandler) RecordProgress(context.Context, *connect.Request[v1.RecordProgressRequest]) (*connect.Response[v1.RecordProgressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.gateway.v1.ReaderService.RecordProgress is not implemented"))
 }

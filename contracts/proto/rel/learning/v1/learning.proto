@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package rel.learning.v1;
+
+option go_package = "rel/contracts/gen/go/rel/learning/v1;learningv1";
+
+// LearningService keeps what each learner has read: one session per reading
+// of a deck, with the card they are on and the cards they completed. Read
+// and unread decks and tracks are worked out from these sessions.
+//
+// The learner is the caller: gRPC metadata `x-learner-id`, set by the
+// gateway. Until accounts exist it is an anonymous id for one device.
+service LearningService {
+  // RecordProgress records that the learner is now on a card of a deck: on
+  // opening the deck, on every page turn, and with finish on the last card.
+  // Moving to the next card completes the one left; jumping does not.
+  rpc RecordProgress(RecordProgressRequest) returns (RecordProgressResponse);
+  // GetDeckStates returns the learner's state on each deck, in order.
+  rpc GetDeckStates(GetDeckStatesRequest) returns (GetDeckStatesResponse);
+  // GetTrackProgress returns the learner's progress on each track, from the
+  // track's decks (the caller flattens nested tracks).
+  rpc GetTrackProgress(GetTrackProgressRequest) returns (GetTrackProgressResponse);
+  // ListInProgress returns decks the learner can resume, most recent first.
+  rpc ListInProgress(ListInProgressRequest) returns (ListInProgressResponse);
+}
+
+// DeckState is where the learner stands with one deck.
+message DeckState {
+  string deck_id = 1;
+  // Read: finished at least once. Reading it again keeps it read.
+  bool read = 2;
+  // Open: a reading to resume (started, not finished). The fields below
+  // describe it and are empty when not open.
+  bool open = 3;
+  int32 deck_version = 4;
+  // 0-based index of the card the learner is on.
+  int32 position = 5;
+  int32 cards_completed = 6;
+  int32 cards_total = 7;
+  int64 last_active_at = 8;
+}
+
+message RecordProgressRequest {
+  string deck_id = 1;
+  // The deck version on screen and its card order. A reading on another
+  // version is left and a new one starts on this one.
+  int32 deck_version = 2;
+  repeated string card_ids = 3;
+  // The card the learner is now on.
+  string card_id = 4;
+  // Time spent on the card just left (or, with finish, on this last card).
+  int64 seconds_on_card = 5;
+  // The learner pressed Finish deck on the last card.
+  bool finish = 6;
+}
+
+message RecordProgressResponse {
+  DeckState state = 1;
+}
+
+message GetDeckStatesRequest {
+  repeated string deck_ids = 1;
+}
+
+message GetDeckStatesResponse {
+  repeated DeckState states = 1;
+}
+
+message TrackDecks {
+  string track_id = 1;
+  // Every deck in the track, in reading order, nested tracks flattened.
+  repeated string deck_ids = 2;
+}
+
+message TrackProgress {
+  string track_id = 1;
+  int32 decks_read = 2;
+  int32 decks_total = 3;
+  // Decks opened (read or in progress).
+  int32 decks_started = 4;
+  // The first deck in track order not yet read; empty when all are read.
+  string next_deck_id = 5;
+}
+
+message GetTrackProgressRequest {
+  repeated TrackDecks tracks = 1;
+}
+
+message GetTrackProgressResponse {
+  repeated TrackProgress tracks = 1;
+}
+
+message ListInProgressRequest {
+  int32 limit = 1;
+}
+
+message ListInProgressResponse {
+  repeated DeckState decks = 1;
+}

@@ -3,11 +3,12 @@ module rel/cmd
 go 1.26.0
 
 require (
-	go.uber.org/zap v1.27.0
+	go.uber.org/zap v1.28.0
 	google.golang.org/grpc v1.78.0
 	rel/contracts v0.0.0
 	rel/gateway v0.0.0
 	rel/knowledge v0.0.0
+	rel/learning v0.0.0
 	rel/pkg v0.0.0
 	rel/research v0.0.0
 )
@@ -95,6 +96,7 @@ replace (
 	rel/contracts => ../contracts
 	rel/gateway => ../gateway
 	rel/knowledge => ../knowledge
+	rel/learning => ../learning
 	rel/pkg => ../pkg
 	rel/research => ../research
 )

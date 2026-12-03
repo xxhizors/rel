@@ -1,5 +1,6 @@
 import type { HeaderWidget as Header } from "@rel/contracts/gateway/v1/screens_pb";
 import { ActionLink } from "../screen/ActionLink";
+import { buttonClass } from "../ui/Button";
 
 export function HeaderWidget({ widget }: { widget: Header }) {
   return (
@@ -16,6 +17,11 @@ export function HeaderWidget({ widget }: { widget: Header }) {
         {widget.title}
       </h1>
       {widget.subtitle && <p className="mt-2 text-[1.05rem] text-muted">{widget.subtitle}</p>}
+      {widget.action && (
+        <ActionLink action={widget.action.action} className={`${buttonClass("primary")} mt-5 max-w-full`}>
+          <span className="truncate">{widget.action.label}</span>
+        </ActionLink>
+      )}
     </header>
   );
 }

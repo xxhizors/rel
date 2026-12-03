@@ -1,4 +1,5 @@
 import type { Cover } from "@rel/contracts/gateway/v1/screens_pb";
+import type { ReactNode } from "react";
 
 // Literal class names so Tailwind keeps them; tone wraps with modulo, so any
 // server value is safe.
@@ -17,7 +18,18 @@ export function toneClass(tone: number): string {
  * image when it has one, otherwise on its tone. A deck is a stack of cards; a track is a
  * stack of decks, drawn as a deeper, wider-spaced stack.
  */
-export function GeneratedCover({ cover, title, track = false }: { cover: Cover | undefined; title: string; track?: boolean }) {
+export function GeneratedCover({
+  cover,
+  title,
+  track = false,
+  children,
+}: {
+  cover: Cover | undefined;
+  title: string;
+  track?: boolean;
+  /** Drawn on top of the cover, e.g. the reader's read mark. */
+  children?: ReactNode;
+}) {
   const tone = toneClass(cover?.tone ?? 0);
   // Behind a picture, the stack is neutral so it never clashes with it.
   const stackTone = cover?.imageUrl ? "bg-muted" : tone;
@@ -44,6 +56,7 @@ export function GeneratedCover({ cover, title, track = false }: { cover: Cover |
           </>
         )}
         <span className="relative line-clamp-3 font-serif text-[0.92rem] leading-[1.15] font-semibold text-balance">{title}</span>
+        {children}
       </div>
     </div>
   );

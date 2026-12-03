@@ -7,9 +7,12 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 
 	pb "rel/contracts/gen/go/rel/gateway/v1"
 	"rel/contracts/gen/go/rel/gateway/v1/gatewayv1connect"
+	lpb "rel/contracts/gen/go/rel/learning/v1"
 	"rel/gateway/service"
 )
 
@@ -35,10 +38,29 @@ func (r *recordingQuestions) RecordQuestion(_ context.Context, req *pb.RecordQue
 	return nil
 }
 
+// recordingLearning is Learning as the gateway sees it: it remembers the
+// learner each call carried.
+type recordingLearning struct {
+	service.BaseLearning
+	learner string
+	got     *lpb.RecordProgressRequest
+}
+
+func (r *recordingLearning) RecordProgress(ctx context.Context, in *lpb.RecordProgressRequest, _ ...grpc.CallOption) (*lpb.RecordProgressResponse, error) {
+	md, _ := metadata.FromOutgoingContext(ctx)
+	if v := md.Get("x-learner-id"); len(v) > 0 {
+		r.learner = v[0]
+	}
+	r.got = in
+	return &lpb.RecordProgressResponse{}, nil
+}
+
+var learning = &recordingLearning{}
+
 func newServer(t *testing.T) (*httptest.Server, *recordingScreens) {
 	t.Helper()
 	screens := &recordingScreens{}
-	srv := httptest.NewServer(NewHTTPHandler(NewReaderHandler(screens, &recordingQuestions{}), []string{"http://localhost:3000"}))
+	srv := httptest.NewServer(NewHTTPHandler(NewReaderHandler(screens, &recordingQuestions{}, service.NewProgressService(learning)), []string{"http://localhost:3000"}))
 	t.Cleanup(srv.Close)
 	return srv, screens
 }
@@ -86,5 +108,28 @@ func TestCORS(t *testing.T) {
 	}
 	if other := preflight("https://evil.example"); other.Header.Get("Access-Control-Allow-Origin") != "" {
 		t.Fatalf("other origins get no CORS headers: %v", other.Header)
+	}
+}
+
+func TestRecordProgressCarriesTheReader(t *testing.T) {
+	srv, _ := newServer(t)
+	client := gatewayv1connect.NewReaderServiceClient(srv.Client(), srv.URL)
+	msg := &pb.RecordProgressRequest{DeckId: "d1", DeckVersion: 2, CardIds: []string{"c1", "c2"}, CardId: "c2", SecondsOnCard: 12}
+
+	req := connect.NewRequest(msg)
+	req.Header().Set(service.LearnerHeader, "0b8f6c1e-5a2d-4f7b-9c3e-2d1a6b8e4f90")
+	if _, err := client.RecordProgress(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	if learning.learner != "0b8f6c1e-5a2d-4f7b-9c3e-2d1a6b8e4f90" || learning.got.GetCardId() != "c2" || learning.got.GetSecondsOnCard() != 12 {
+		t.Fatalf("learning got %q %+v", learning.learner, learning.got)
+	}
+
+	for name, header := range map[string]string{"no reader": "", "not an id": "../../x"} {
+		req := connect.NewRequest(msg)
+		req.Header().Set(service.LearnerHeader, header)
+		if _, err := client.RecordProgress(context.Background(), req); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

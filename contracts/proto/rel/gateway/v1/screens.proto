@@ -21,6 +21,40 @@ service ReaderService {
   // RecordQuestion keeps a reader's question about a card, so creators can
   // improve the deck where readers get stuck. REL does not answer it.
   rpc RecordQuestion(RecordQuestionRequest) returns (RecordQuestionResponse);
+  // RecordProgress records that the reader is now on a card: on opening a
+  // deck, on every page turn, and with finish on the last card. Needs the
+  // reader header (x-rel-learner); the app calls it without waiting.
+  rpc RecordProgress(RecordProgressRequest) returns (RecordProgressResponse);
+}
+
+message RecordProgressRequest {
+  string deck_id = 1;
+  // The deck version on screen and its cards in order.
+  int32 deck_version = 2;
+  repeated string card_ids = 3;
+  // The card the reader is now on.
+  string card_id = 4;
+  // Seconds on the card just left (with finish: on this last card).
+  int64 seconds_on_card = 5;
+  // The reader finished the deck from its last card.
+  bool finish = 6;
+}
+
+message RecordProgressResponse {}
+
+// ReadState is where the reader is with a deck or a track. Absent when they
+// have not opened it, or when the gateway does not know the reader.
+message ReadState {
+  // A deck finished at least once; a track whose decks are all read.
+  bool read = 1;
+  // Opened and not yet read; for a read deck, a new reading under way.
+  bool in_progress = 2;
+  // How far: cards completed of the deck's (in progress), or decks read of
+  // the track's.
+  int32 done = 3;
+  int32 total = 4;
+  // What to say, e.g. "Read", "3 of 8 read", "2 of 5 decks read".
+  string label = 5;
 }
 
 message RecordQuestionRequest {
@@ -108,6 +142,8 @@ message HeaderWidget {
   string subtitle = 2;
   // Optional: shown as a back control.
   Action back = 3;
+  // Optional: the screen's main action, e.g. "Continue: Part 3".
+  Button action = 4;
 }
 
 // ShelfWidget is a titled row of thumbnails that scrolls sideways.
@@ -143,6 +179,7 @@ message DeckThumbnail {
   repeated string facts = 4;
   repeated string tags = 5;
   Action action = 6;
+  ReadState read_state = 7;
 }
 
 // TrackThumbnail is a track shown as one tile, e.g. a series of parts.
@@ -153,6 +190,7 @@ message TrackThumbnail {
   // e.g. "Part 2", "3 decks", "13 min".
   repeated string facts = 4;
   Action action = 5;
+  ReadState read_state = 6;
 }
 
 // Cover is a deck's cover: an image when it has one, otherwise a generated
@@ -186,6 +224,9 @@ message DeckReaderWidget {
   Action close = 8;
   // Optional: lets the reader ask about a card. Absent means no Ask.
   AskConfig ask = 9;
+  // Where to open when the URL names no card: the card the reader left off
+  // on, 0-based. 0 for a deck not in progress.
+  int32 start_index = 10;
 }
 
 // AskConfig is the wording of a card's Ask feature: the reader writes a
@@ -249,6 +290,7 @@ message Step {
   // True when the step is itself a track (it opens a list, not a reader).
   bool is_track = 4;
   Action action = 5;
+  ReadState read_state = 6;
 }
 
 // EmptyStateWidget is shown when a screen has nothing to show.

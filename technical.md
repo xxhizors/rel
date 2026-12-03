@@ -168,6 +168,14 @@ Invariants:
 - Time on card adds up across visits and is never negative.
 - Recall is separate from completion (model deferred).
 
+**Built so far** (module `learning`, `rel/learning`): deck sessions in MongoDB (`deck_sessions`) and `ProgressService` behind the gRPC `LearningService` (`learning/v1`). The learner is the caller (`x-learner-id` metadata, set by the gateway); until accounts exist it is an **anonymous reader id**, a random id the viewer keeps in an httpOnly cookie (`rel_learner`, one per device, made by `app/proxy.ts`), to be linked to an account later.
+
+- `RecordProgress`: "the reader is now on card X" for a deck version and its card order: on opening the deck, on every page turn, and with `finish` on the last card. The next card completes the card left; anything else is a jump. A reading on another version is left and a new one starts (readers always see the latest published version). Time per turn is capped at 15 minutes and counts only while the page is visible.
+- **Read state** (`ComputeDeckState`, never stored): a deck is *read* once any session finished; *in progress* when its latest session is unfinished (that is the reading to resume); otherwise *unread*. Reading again keeps it read. A track is read when all its decks are; started when any is opened (`ComputeTrackProgress`; the caller flattens nested tracks).
+- `GetDeckStates`, `GetTrackProgress`, `ListInProgress` (decks to resume, most recent first) serve the gateway.
+- Order: the browser sends each report at once (with `keepalive`, so a turn just before leaving is kept); the viewer's `/api/progress` applies one reader's reports one at a time in arrival order (one viewer process for now).
+- Not built yet: track enrolment, linking a device's history to an account, checks and recall.
+
 ### Research
 
 Turns raw sources into proposed knowledge (relifying). Writes through Knowledge's API.
@@ -212,6 +220,7 @@ Risks: licensing of third-party sources for public content (prefer own and openl
 - **Builds screens** for the apps: server-driven layouts made of typed widgets (`GetScreen`), served over Connect-RPC (HTTP + JSON) so browsers can call it. See [frontend.md](frontend.md).
 - Holds no domain rules and no data of its own.
 - Reads services only through their public gRPC contracts, even in the monolith: `cmd/rel` dials its own gRPC address, so splitting the deployment later changes nothing in the gateway. It depends on a narrow interface (`BaseKnowledgeReader`: `ListTags`, `ListPublishedDecks`, `GetPublishedDeck`) that the generated client satisfies.
+- **Reader:** the viewer's server sends the reader id as `x-rel-learner`; the gateway checks its shape and passes it to Learning. Screens then carry a `ReadState` on deck and track thumbnails and track steps ("Read", "3 of 8 read"), home starts with a "Continue reading" row (decks opened in their track), a started track's header offers "Continue: <next part>", and the deck reader gets `start_index` (where the reader left off). Without a reader, or when Learning is down, screens show everything unread instead of failing. `ReaderService.RecordProgress` passes page turns on.
 - Errors from services keep their gRPC code (gRPC and Connect share code numbers). A deck that is not published gets a screen with an empty state, not an error, so the app needs no special case.
 
 ---
