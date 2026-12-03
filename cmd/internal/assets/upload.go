@@ -27,6 +27,7 @@ var kinds = map[string]struct {
 	".webp": {"image/webp", kpb.MediaType_MEDIA_TYPE_IMAGE},
 	".mp4":  {"video/mp4", kpb.MediaType_MEDIA_TYPE_VIDEO},
 	".mp3":  {"audio/mpeg", kpb.MediaType_MEDIA_TYPE_AUDIO},
+	".m4a":  {"audio/mp4", kpb.MediaType_MEDIA_TYPE_AUDIO},
 }
 
 // Upload records the file as an asset in Knowledge and PUTs it to the
@@ -35,7 +36,7 @@ var kinds = map[string]struct {
 func Upload(ctx context.Context, k kpb.KnowledgeServiceClient, path string) (string, error) {
 	kind, ok := kinds[strings.ToLower(filepath.Ext(path))]
 	if !ok {
-		return "", fmt.Errorf("%s: unsupported file type (use png, jpg, webp, mp4 or mp3)", path)
+		return "", fmt.Errorf("%s: unsupported file type (use png, jpg, webp, mp4, mp3 or m4a)", path)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

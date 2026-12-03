@@ -223,6 +223,11 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			assetIDs = append(assetIDs, mediaAssets(m)...)
 		}
 	}
+	audio := map[string]*kpb.CardAudio{}
+	for _, a := range res.GetAudio() {
+		audio[a.GetCardId()] = a
+		assetIDs = append(assetIDs, a.GetAssetId())
+	}
 	urls, err := s.mediaURLs(ctx, assetIDs)
 	if err != nil {
 		return nil, err
@@ -242,6 +247,9 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			MediaItems:     c.GetMediaItems(),
 			Citations:      c.GetProvenance().GetCitations(),
 			FurtherReading: further[c.GetCardId()],
+		}
+		if a := audio[c.GetCardId()]; a != nil && a.GetVersion() == c.GetVersion() {
+			cards[i].AudioAssetId, cards[i].AudioDurationMs = a.GetAssetId(), a.GetDurationMs()
 		}
 	}
 	closeTo := openScreen(ScreenHome, nil)

@@ -70,6 +70,11 @@ service KnowledgeService {
   // GetMediaURLs returns a short-lived download URL per media asset, for
   // readers' browsers. Unknown asset ids are left out.
   rpc GetMediaURLs(GetMediaURLsRequest) returns (GetMediaURLsResponse);
+
+  // Listening. SetCardAudio records a recording of a published card version's
+  // narration (the audio file uploaded first with CreateAssetUpload). It
+  // replaces any earlier recording in the same voice; the card's author only.
+  rpc SetCardAudio(SetCardAudioRequest) returns (SetCardAudioResponse);
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +244,21 @@ message CardVersion {
   // Questions recalling this card's idea; offered at the end of every deck
   // that includes the card.
   repeated Check checks = 12;
+  // The card written to be heard: plain text a voice reads when the deck is
+  // listened to. Content, like the media items. Empty means none yet.
+  string narration = 13;
+}
+
+// CardAudio is a recording of a card version's narration in one voice. It
+// only renders reviewed words, so it is made and replaced without review.
+message CardAudio {
+  string card_id = 1;
+  int32 version = 2;
+  // What spoke it, e.g. "macos-say:Samantha".
+  string voice = 3;
+  string asset_id = 4;
+  int64 duration_ms = 5;
+  int64 created_at = 6;
 }
 
 // Provenance: citations (optional) and how the content was created.
@@ -442,6 +462,8 @@ message UpdateCardDraftRequest {
   // 0 clears the override. At most 1800 seconds.
   int32 time_override_seconds = 5;
   repeated Check checks = 6;
+  // At most 4000 characters; empty clears it.
+  string narration = 7;
 }
 
 message UpdateCardDraftResponse {
@@ -633,6 +655,9 @@ message GetPublishedDeckResponse {
   DeckStats stats = 3;
   // Published decks that cards of this deck point to as further reading.
   repeated FurtherReading further_reading = 4;
+  // A recording of each pinned card's current narration, where one exists
+  // (one per card, in no particular order).
+  repeated CardAudio audio = 5;
 }
 
 // FurtherReading is a card's link to a deck (a published see_also relation).
@@ -700,4 +725,21 @@ message ListPublishedDecksRequest {
 
 message ListPublishedDecksResponse {
   repeated PublishedDeckSummary decks = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Listening
+// ---------------------------------------------------------------------------
+
+message SetCardAudioRequest {
+  string card_id = 1;
+  int32 version = 2;
+  string voice = 3;
+  // An audio asset uploaded by the caller.
+  string asset_id = 4;
+  int64 duration_ms = 5;
+}
+
+message SetCardAudioResponse {
+  CardAudio audio = 1;
 }

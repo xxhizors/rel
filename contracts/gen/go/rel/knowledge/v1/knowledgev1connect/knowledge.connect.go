@@ -104,6 +104,9 @@ const (
 	// KnowledgeServiceGetMediaURLsProcedure is the fully-qualified name of the KnowledgeService's
 	// GetMediaURLs RPC.
 	KnowledgeServiceGetMediaURLsProcedure = "/rel.knowledge.v1.KnowledgeService/GetMediaURLs"
+	// KnowledgeServiceSetCardAudioProcedure is the fully-qualified name of the KnowledgeService's
+	// SetCardAudio RPC.
+	KnowledgeServiceSetCardAudioProcedure = "/rel.knowledge.v1.KnowledgeService/SetCardAudio"
 )
 
 // KnowledgeServiceClient is a client for the rel.knowledge.v1.KnowledgeService service.
@@ -162,6 +165,10 @@ type KnowledgeServiceClient interface {
 	// GetMediaURLs returns a short-lived download URL per media asset, for
 	// readers' browsers. Unknown asset ids are left out.
 	GetMediaURLs(context.Context, *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error)
+	// Listening. SetCardAudio records a recording of a published card version's
+	// narration (the audio file uploaded first with CreateAssetUpload). It
+	// replaces any earlier recording in the same voice; the card's author only.
+	SetCardAudio(context.Context, *connect.Request[v1.SetCardAudioRequest]) (*connect.Response[v1.SetCardAudioResponse], error)
 }
 
 // NewKnowledgeServiceClient constructs a client for the rel.knowledge.v1.KnowledgeService service.
@@ -319,6 +326,12 @@ func NewKnowledgeServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(knowledgeServiceMethods.ByName("GetMediaURLs")),
 			connect.WithClientOptions(opts...),
 		),
+		setCardAudio: connect.NewClient[v1.SetCardAudioRequest, v1.SetCardAudioResponse](
+			httpClient,
+			baseURL+KnowledgeServiceSetCardAudioProcedure,
+			connect.WithSchema(knowledgeServiceMethods.ByName("SetCardAudio")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -348,6 +361,7 @@ type knowledgeServiceClient struct {
 	listPublishedDecks  *connect.Client[v1.ListPublishedDecksRequest, v1.ListPublishedDecksResponse]
 	listPublishedTracks *connect.Client[v1.ListPublishedTracksRequest, v1.ListPublishedTracksResponse]
 	getMediaURLs        *connect.Client[v1.GetMediaURLsRequest, v1.GetMediaURLsResponse]
+	setCardAudio        *connect.Client[v1.SetCardAudioRequest, v1.SetCardAudioResponse]
 }
 
 // ListTags calls rel.knowledge.v1.KnowledgeService.ListTags.
@@ -470,6 +484,11 @@ func (c *knowledgeServiceClient) GetMediaURLs(ctx context.Context, req *connect.
 	return c.getMediaURLs.CallUnary(ctx, req)
 }
 
+// SetCardAudio calls rel.knowledge.v1.KnowledgeService.SetCardAudio.
+func (c *knowledgeServiceClient) SetCardAudio(ctx context.Context, req *connect.Request[v1.SetCardAudioRequest]) (*connect.Response[v1.SetCardAudioResponse], error) {
+	return c.setCardAudio.CallUnary(ctx, req)
+}
+
 // KnowledgeServiceHandler is an implementation of the rel.knowledge.v1.KnowledgeService service.
 type KnowledgeServiceHandler interface {
 	// Tags: the fixed, reviewed tag list.
@@ -526,6 +545,10 @@ type KnowledgeServiceHandler interface {
 	// GetMediaURLs returns a short-lived download URL per media asset, for
 	// readers' browsers. Unknown asset ids are left out.
 	GetMediaURLs(context.Context, *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error)
+	// Listening. SetCardAudio records a recording of a published card version's
+	// narration (the audio file uploaded first with CreateAssetUpload). It
+	// replaces any earlier recording in the same voice; the card's author only.
+	SetCardAudio(context.Context, *connect.Request[v1.SetCardAudioRequest]) (*connect.Response[v1.SetCardAudioResponse], error)
 }
 
 // NewKnowledgeServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -679,6 +702,12 @@ func NewKnowledgeServiceHandler(svc KnowledgeServiceHandler, opts ...connect.Han
 		connect.WithSchema(knowledgeServiceMethods.ByName("GetMediaURLs")),
 		connect.WithHandlerOptions(opts...),
 	)
+	knowledgeServiceSetCardAudioHandler := connect.NewUnaryHandler(
+		KnowledgeServiceSetCardAudioProcedure,
+		svc.SetCardAudio,
+		connect.WithSchema(knowledgeServiceMethods.ByName("SetCardAudio")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/rel.knowledge.v1.KnowledgeService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case KnowledgeServiceListTagsProcedure:
@@ -729,6 +758,8 @@ func NewKnowledgeServiceHandler(svc KnowledgeServiceHandler, opts ...connect.Han
 			knowledgeServiceListPublishedTracksHandler.ServeHTTP(w, r)
 		case KnowledgeServiceGetMediaURLsProcedure:
 			knowledgeServiceGetMediaURLsHandler.ServeHTTP(w, r)
+		case KnowledgeServiceSetCardAudioProcedure:
+			knowledgeServiceSetCardAudioHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -832,4 +863,8 @@ func (UnimplementedKnowledgeServiceHandler) ListPublishedTracks(context.Context,
 
 func (UnimplementedKnowledgeServiceHandler) GetMediaURLs(context.Context, *connect.Request[v1.GetMediaURLsRequest]) (*connect.Response[v1.GetMediaURLsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.knowledge.v1.KnowledgeService.GetMediaURLs is not implemented"))
+}
+
+func (UnimplementedKnowledgeServiceHandler) SetCardAudio(context.Context, *connect.Request[v1.SetCardAudioRequest]) (*connect.Response[v1.SetCardAudioResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rel.knowledge.v1.KnowledgeService.SetCardAudio is not implemented"))
 }

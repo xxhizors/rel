@@ -8,7 +8,10 @@
 //	-accept-all  the creator accepts every pending item unchanged
 //	-publish     the creator submits each deck and track, and Review approves
 //
+//	-lint        only check the proposal (card heights, the visual test) and stop
+//
 // Without -publish, everything stays a draft, as Research's rules require.
+// Every run prints the lint first; it never blocks applying.
 package main
 
 import (
@@ -38,6 +41,7 @@ func main() {
 	out := flag.String("out", "", "write the applied proposal, with Knowledge ids, to this file")
 	creator := flag.String("as", "seed-author", "creator user id (x-user-id)")
 	target := flag.String("target", "localhost:9090", "Knowledge gRPC address")
+	lintOnly := flag.Bool("lint", false, "only check the proposal: card heights on a phone and the visual test (spec 0.5); needs no server")
 	flag.Parse()
 	if *path == "" {
 		flag.Usage()
@@ -46,6 +50,10 @@ func main() {
 
 	p, err := repository.LoadProposalFile(*path)
 	must(err, "load proposal")
+	printFindings(Lint(p))
+	if *lintOnly {
+		return
+	}
 	if *acceptAll {
 		p = p.AcceptAll()
 	}
@@ -126,7 +134,7 @@ func publishAll(ctx context.Context, k kpb.KnowledgeServiceClient, before, p *do
 		wasApplied["deck:"+d.Key] = d.KnowledgeID != "" && d.Status != domain.ItemEdited
 	}
 	for _, r := range before.Relations {
-		wasApplied["relation:"+r.Key] = r.KnowledgeID != ""
+		wasApplied["relation:"+r.Key] = r.KnowledgeID != "" && r.Status != domain.ItemEdited
 	}
 	for _, t := range before.Tracks {
 		wasApplied["track:"+t.Key] = t.KnowledgeID != "" && t.Status != domain.ItemEdited

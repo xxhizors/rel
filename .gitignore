@@ -20,3 +20,6 @@ research/proposals/.applied/
 # Images and media (covers, card pictures) stay local; they reach readers
 # through Knowledge's asset store, not git
 /content/
+
+# Screenshots and measurements from checking cards on a phone (app/.m.mjs)
+/app/.shots/

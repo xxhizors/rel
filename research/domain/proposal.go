@@ -62,6 +62,9 @@ type ProposedCard struct {
 	// Checks recall this card's idea; they travel with the card into every
 	// deck that reuses it.
 	Checks []*Check `yaml:"checks,omitempty" json:"checks,omitempty" bson:"checks,omitempty"`
+	// Spoken is the card written to be heard (relify spec, "Spoken
+	// scripts"): plain text that becomes the card's narration in Knowledge.
+	Spoken string `yaml:"spoken,omitempty" json:"spoken,omitempty" bson:"spoken,omitempty"`
 }
 
 // ProposedMedia is one media item of a proposed card. It has the same shape

@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -126,6 +127,7 @@ func (a *applier) cards(ctx context.Context) error {
 			Tags:       c.Tags,
 			Provenance: &kpb.Provenance{Citations: a.citations(c.Citations), Generation: a.generation()},
 			Checks:     checks(c.Checks),
+			Narration:  strings.TrimSpace(c.Spoken),
 		})
 		if err != nil {
 			return fmt.Errorf("card %s (%s): %w", c.Key, id, err)

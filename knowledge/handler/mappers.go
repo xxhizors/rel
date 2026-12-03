@@ -162,6 +162,7 @@ func cardVersionToPB(v *domain.CardVersion) *pb.CardVersion {
 		MediaItems: mediaItemsToPB(v.MediaItems), Tags: v.Tags, Provenance: provenanceToPB(v.Provenance),
 		TimeOverrideSeconds: int32(v.TimeOverrideSeconds),
 		Checks:              checksToPB(v.Checks),
+		Narration:           v.Narration,
 		CreatedBy:           v.CreatedBy, CreatedAt: v.CreatedAt, PublishedAt: v.PublishedAt,
 	}
 }
@@ -446,6 +447,21 @@ func versionRefsFromPB(refs []*pb.VersionRef) []domain.VersionRef {
 			continue
 		}
 		out = append(out, domain.VersionRef{Kind: subjectKindFromPB[r.GetKind()], ID: r.GetId(), Version: int(r.GetVersion())})
+	}
+	return out
+}
+
+func cardAudioToPB(a *domain.CardAudio) *pb.CardAudio {
+	if a == nil {
+		return nil
+	}
+	return &pb.CardAudio{CardId: a.CardID, Version: int32(a.Version), Voice: a.Voice, AssetId: a.AssetID, DurationMs: a.DurationMs, CreatedAt: a.CreatedAt}
+}
+
+func cardAudiosToPB(as []*domain.CardAudio) []*pb.CardAudio {
+	out := make([]*pb.CardAudio, len(as))
+	for i, a := range as {
+		out[i] = cardAudioToPB(a)
 	}
 	return out
 }

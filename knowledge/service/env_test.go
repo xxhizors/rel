@@ -25,6 +25,7 @@ type env struct {
 	relations *repository.MockBaseRelationRepository
 	tags      *repository.MockBaseTagRepository
 	assets    *repository.MockBaseMediaAssetRepository
+	audio     *repository.MockBaseCardAudioRepository
 	files     *repository.MockBaseMediaFileStore
 	graph     *repository.MockBaseGraphRepository
 	events    *MockBaseEventPublisher
@@ -46,6 +47,7 @@ func newEnv(t *testing.T) *env {
 		relations: repository.NewMockBaseRelationRepository(opt),
 		tags:      repository.NewMockBaseTagRepository(opt),
 		assets:    repository.NewMockBaseMediaAssetRepository(opt),
+		audio:     repository.NewMockBaseCardAudioRepository(opt),
 		files:     repository.NewMockBaseMediaFileStore(opt),
 		graph:     repository.NewMockBaseGraphRepository(opt),
 		events:    NewMockBaseEventPublisher(opt),
@@ -54,7 +56,7 @@ func newEnv(t *testing.T) *env {
 	ids := 0
 	e.deps = &Deps{
 		Cards: e.cards, Decks: e.decks, Tracks: e.tracks, Relations: e.relations, Tags: e.tags,
-		Assets: e.assets, Files: e.files, Graph: e.graph, Tx: e.tx, Events: e.events,
+		Assets: e.assets, Audio: e.audio, Files: e.files, Graph: e.graph, Tx: e.tx, Events: e.events,
 		Now:   func() time.Time { return time.Unix(now, 0) },
 		NewID: func() string { ids++; return fmt.Sprintf("id%d", ids) },
 	}

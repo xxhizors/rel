@@ -35,6 +35,7 @@ type Deps struct {
 	Relations repository.BaseRelationRepository
 	Tags      repository.BaseTagRepository
 	Assets    repository.BaseMediaAssetRepository
+	Audio     repository.BaseCardAudioRepository
 	Files     repository.BaseMediaFileStore
 	Graph     repository.BaseGraphRepository
 	Tx        repository.BaseTransactionManager

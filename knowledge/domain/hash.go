@@ -31,7 +31,7 @@ type citationHashInput struct {
 }
 
 // CardContentHash fingerprints a card version's media items, tags,
-// citations and time override. Each non-text item is represented by its asset's SHA-256 (looked
+// citations, time override, checks and narration. Each non-text item is represented by its asset's SHA-256 (looked
 // up in assetSHA by asset id), so the hash also covers the media files
 // themselves.
 func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error) {
@@ -58,7 +58,8 @@ func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error)
 			citations = append(citations, citationHashInput{SourceID: c.SourceID, SourceURL: c.SourceURL, Locator: c.Locator, Excerpt: c.Excerpt})
 		}
 	}
-	// The time override and checks are shown to readers, so they are content.
+	// The time override, checks and narration reach readers, so they are
+	// content.
 	// omitempty keeps the hash of cards without them unchanged.
 	return hashJSON(struct {
 		Media        []any               `json:"media"`
@@ -66,7 +67,8 @@ func CardContentHash(v *CardVersion, assetSHA map[string]string) (string, error)
 		Citations    []citationHashInput `json:"citations"`
 		TimeOverride int                 `json:"timeOverrideSeconds,omitempty"`
 		Checks       []*Check            `json:"checks,omitempty"`
-	}{media, sortedCopy(v.Tags), citations, v.TimeOverrideSeconds, v.Checks})
+		Narration    string              `json:"narration,omitempty"`
+	}{media, sortedCopy(v.Tags), citations, v.TimeOverrideSeconds, v.Checks, v.Narration})
 }
 
 type cardHashInput struct {

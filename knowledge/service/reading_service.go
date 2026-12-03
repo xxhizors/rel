@@ -26,6 +26,9 @@ type PublishedDeck struct {
 	Cards          []*domain.CardVersion
 	Stats          DeckStats
 	FurtherReading []*FurtherReading
+	// Audio is a recording of each card's current narration, where one
+	// exists: at most one per card.
+	Audio []*domain.CardAudio
 }
 
 // FurtherReading is a card's published see_also link to a published deck.
@@ -112,7 +115,50 @@ func (s *ReadingService) GetPublishedDeck(ctx lib.CustomContext, deckID string) 
 	if cerr.IsNotEmpty() {
 		return nil, cerr
 	}
-	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards), Stats: deckStats(cards), FurtherReading: further}, lib.EmptyCustomError()
+	audio, cerr := s.currentAudio(ctx, cards)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	return &PublishedDeck{Deck: forReaderDeck(dv), Cards: forReaderCards(cards), Stats: deckStats(cards), FurtherReading: further, Audio: audio}, lib.EmptyCustomError()
+}
+
+// currentAudio picks, for each card, a recording of its current narration;
+// recordings of other words (stale) are left out. When a card has recordings
+// in several voices, the most recent wins.
+func (s *ReadingService) currentAudio(ctx lib.CustomContext, cards []*domain.CardVersion) ([]*domain.CardAudio, lib.CustomError) {
+	if s.d.Audio == nil {
+		return nil, lib.EmptyCustomError()
+	}
+	refs := make([]domain.CardRef, 0, len(cards))
+	byRef := make(map[domain.CardRef]*domain.CardVersion, len(cards))
+	for _, c := range cards {
+		if c.Narration != "" {
+			refs = append(refs, c.Ref())
+			byRef[c.Ref()] = c
+		}
+	}
+	found, cerr := s.d.Audio.ListForCards(ctx, refs)
+	if cerr.IsNotEmpty() {
+		return nil, cerr
+	}
+	best := map[domain.CardRef]*domain.CardAudio{}
+	for _, a := range found {
+		ref := domain.CardRef{CardID: a.CardID, Version: a.Version}
+		v := byRef[ref]
+		if v == nil || !v.Records(a) {
+			continue
+		}
+		if cur := best[ref]; cur == nil || a.CreatedAt > cur.CreatedAt {
+			best[ref] = a
+		}
+	}
+	out := make([]*domain.CardAudio, 0, len(best))
+	for _, c := range cards {
+		if a := best[c.Ref()]; a != nil {
+			out = append(out, a)
+		}
+	}
+	return out, lib.EmptyCustomError()
 }
 
 func (s *ReadingService) GetPublishedTrack(ctx lib.CustomContext, trackID string) (*PublishedTrack, lib.CustomError) {

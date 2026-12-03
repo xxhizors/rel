@@ -20,6 +20,7 @@ const (
 	CollectionRelations     = "relations"
 	CollectionTags          = "tags"
 	CollectionMediaAssets   = "media_assets"
+	CollectionCardAudio     = "card_audio"
 )
 
 // Error codes specific to the knowledge repositories. Standard codes
@@ -48,6 +49,7 @@ func EnsureIndexes(ctx lib.CustomContext, db mongo.BaseMongoDB) lib.CustomError 
 		{CollectionRelations, []string{"id"}},
 		{CollectionTags, []string{"id"}},
 		{CollectionMediaAssets, []string{"id"}},
+		{CollectionCardAudio, []string{"id"}},
 	}
 	for _, ix := range indexes {
 		if err := db.EnsureUniqueIndex(ctx.Ctx, ix.collection, ix.fields...); err != nil {

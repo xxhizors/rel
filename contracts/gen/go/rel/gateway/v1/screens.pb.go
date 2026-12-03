@@ -1401,8 +1401,12 @@ type ReaderCard struct {
 	Citations  []*v1.Citation         `protobuf:"bytes,4,rep,name=citations,proto3" json:"citations,omitempty"`
 	// Decks to read next for more on this card; each opens a deck.
 	FurtherReading []*Button `protobuf:"bytes,5,rep,name=further_reading,json=furtherReading,proto3" json:"further_reading,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The card's narration, spoken; empty when the card has no recording of
+	// its current words. Its URL is in the deck's asset_urls.
+	AudioAssetId    string `protobuf:"bytes,6,opt,name=audio_asset_id,json=audioAssetId,proto3" json:"audio_asset_id,omitempty"`
+	AudioDurationMs int64  `protobuf:"varint,7,opt,name=audio_duration_ms,json=audioDurationMs,proto3" json:"audio_duration_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ReaderCard) Reset() {
@@ -1468,6 +1472,20 @@ func (x *ReaderCard) GetFurtherReading() []*Button {
 		return x.FurtherReading
 	}
 	return nil
+}
+
+func (x *ReaderCard) GetAudioAssetId() string {
+	if x != nil {
+		return x.AudioAssetId
+	}
+	return ""
+}
+
+func (x *ReaderCard) GetAudioDurationMs() int64 {
+	if x != nil {
+		return x.AudioDurationMs
+	}
+	return 0
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional
@@ -1897,7 +1915,7 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"shareIntro\x12\x16\n" +
 	"\x06thanks\x18\x05 \x01(\tR\x06thanks\x12\x1d\n" +
 	"\n" +
-	"max_length\x18\x06 \x01(\x05R\tmaxLength\"\xf8\x01\n" +
+	"max_length\x18\x06 \x01(\x05R\tmaxLength\"\xca\x02\n" +
 	"\n" +
 	"ReaderCard\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12\x18\n" +
@@ -1905,7 +1923,9 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\vmedia_items\x18\x03 \x03(\v2\x1b.rel.knowledge.v1.MediaItemR\n" +
 	"mediaItems\x128\n" +
 	"\tcitations\x18\x04 \x03(\v2\x1a.rel.knowledge.v1.CitationR\tcitations\x12?\n" +
-	"\x0ffurther_reading\x18\x05 \x03(\v2\x16.rel.gateway.v1.ButtonR\x0efurtherReading\"\xbe\x01\n" +
+	"\x0ffurther_reading\x18\x05 \x03(\v2\x16.rel.gateway.v1.ButtonR\x0efurtherReading\x12$\n" +
+	"\x0eaudio_asset_id\x18\x06 \x01(\tR\faudioAssetId\x12*\n" +
+	"\x11audio_duration_ms\x18\a \x01(\x03R\x0faudioDurationMs\"\xbe\x01\n" +
 	"\fFinishWidget\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +

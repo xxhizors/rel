@@ -211,6 +211,10 @@ message ReaderCard {
   repeated rel.knowledge.v1.Citation citations = 4;
   // Decks to read next for more on this card; each opens a deck.
   repeated Button further_reading = 5;
+  // The card's narration, spoken; empty when the card has no recording of
+  // its current words. Its URL is in the deck's asset_urls.
+  string audio_asset_id = 6;
+  int64 audio_duration_ms = 7;
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional

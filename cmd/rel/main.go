@@ -97,6 +97,7 @@ func run() error {
 		Relations: repository.NewMongoRelationRepository(mongoDB),
 		Tags:      repository.NewMongoTagRepository(mongoDB),
 		Assets:    repository.NewMongoMediaAssetRepository(mongoDB),
+		Audio:     repository.NewMongoCardAudioRepository(mongoDB),
 		Files:     files,
 		Graph:     graph,
 		Tx:        repository.NewMongoTransactionManager(mongoDB),
@@ -109,6 +110,7 @@ func run() error {
 	knowledge := handler.NewKnowledgeHandler(&handler.Services{
 		Tags:       service.NewTagService(deps),
 		Assets:     service.NewAssetService(deps),
+		Audio:      service.NewAudioService(deps),
 		Cards:      service.NewCardService(deps),
 		Decks:      service.NewDeckService(deps),
 		Tracks:     service.NewTrackService(deps),
