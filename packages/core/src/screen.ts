@@ -58,6 +58,7 @@ export function screenPath(name: string, params: Record<string, string> = {}): D
   if (trackId) query.set("track", trackId);
   if (params["card"]) query.set("card", params["card"]);
   if (params["from"]) query.set("from", params["from"]);
+  if (params["later"]) query.set("later", params["later"]);
   const inTrack = query.size > 0 ? `?${query.toString()}` : "";
   switch (name) {
     case Screens.home:

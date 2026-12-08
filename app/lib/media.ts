@@ -36,7 +36,7 @@ export function mediaSourceUrl(param: string | null, source: string = MEDIA_SOUR
 
 /**
  * Rewrites every media link in a screen (deck covers, track covers, card
- * media) to the viewer's /media route. The screen is the caller's own fresh
+ * media, further-reading covers) to the viewer's /media route. The screen is the caller's own fresh
  * copy from the gateway, so it is changed in place.
  */
 export function proxyScreenMedia(screen: Screen): Screen {
@@ -51,6 +51,12 @@ export function proxyScreenMedia(screen: Screen): Screen {
       case "deckReader": {
         const urls = w.kind.value.assetUrls;
         for (const id of Object.keys(urls)) urls[id] = proxiedMediaPath(urls[id]!);
+        for (const card of w.kind.value.cards) {
+          for (const f of card.furtherDecks) {
+            const cover = f.deck?.cover;
+            if (cover?.imageUrl) cover.imageUrl = proxiedMediaPath(cover.imageUrl);
+          }
+        }
         break;
       }
     }

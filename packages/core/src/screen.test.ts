@@ -29,6 +29,7 @@ describe("resolveAction", () => {
     [open("deck_finish", { deck_id: "d1", track_id: "t1" }), { kind: "path", path: "/decks/d1/finish?track=t1" }],
     [open("deck", { deck_id: "d2", from: "d1.4.t1" }), { kind: "path", path: "/decks/d2?from=d1.4.t1" }],
     [open("deck", { deck_id: "d1", track_id: "t1", card: "4", from: "d0.2" }), { kind: "path", path: "/decks/d1?track=t1&card=4&from=d0.2" }],
+    [open("deck_finish", { deck_id: "d1", later: "d2" }), { kind: "path", path: "/decks/d1/finish?later=d2" }],
     [open("deck"), { kind: "none" }],
     [open("settings"), { kind: "none" }],
     [create(ActionSchema, { kind: { case: "openUrl", value: { url: "https://example.com" } } }), { kind: "external", url: "https://example.com" }],

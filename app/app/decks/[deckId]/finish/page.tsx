@@ -4,14 +4,15 @@ import { loadScreen } from "@/lib/screens";
 import { Screens } from "@rel/core";
 import type { Metadata } from "next";
 
-type Props = { params: Promise<{ deckId: string }>; searchParams: Promise<{ track?: string; from?: string }> };
+type Props = { params: Promise<{ deckId: string }>; searchParams: Promise<{ track?: string; from?: string; later?: string }> };
 
 async function screenParams({ params, searchParams }: Props) {
-  const [{ deckId }, { track, from }] = await Promise.all([params, searchParams]);
+  const [{ deckId }, { track, from, later }] = await Promise.all([params, searchParams]);
   return {
     deck_id: deckId,
     track_id: typeof track === "string" ? track : undefined,
     from: typeof from === "string" ? from : undefined,
+    later: typeof later === "string" ? later : undefined,
   };
 }
 
