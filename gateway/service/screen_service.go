@@ -37,6 +37,9 @@ const (
 	// ParamCard opens the deck reader at a card, numbered from 1. Only the
 	// way back sets it; the app keeps the reader's own position.
 	ParamCard = "card"
+	// ParamLater lists decks the reader chose, from further reading, to read
+	// after this one; the finish screen offers the first (see further.go).
+	ParamLater = "later"
 )
 
 // FinishCheckLimit is how many questions the finish screen asks at most:
@@ -128,7 +131,7 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 	case ScreenDeck:
 		screen, err = s.deck(ctx, params[ParamDeckID], params[ParamTrackID], parseTrail(params[ParamFrom]))
 	case ScreenDeckFinish:
-		screen, err = s.deckFinish(ctx, params[ParamDeckID], params[ParamTrackID], parseTrail(params[ParamFrom]))
+		screen, err = s.deckFinish(ctx, params[ParamDeckID], params[ParamTrackID], parseTrail(params[ParamFrom]), parseLater(params[ParamLater]))
 	default:
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("unknown screen %q", name))
 	}
@@ -283,13 +286,20 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string, trail 
 			cardNumber[c.GetCardId()] = i + 1
 		}
 	}
+	wayBack := func(cardID string) []trailStep {
+		here := trailStep{deckID: d.GetDeckId(), card: max(cardNumber[cardID], 1), trackID: trackID}
+		return append(slices.Clone(trail), here)
+	}
 	further := map[string][]*pb.Button{}
 	for _, f := range res.GetFurtherReading() {
-		here := trailStep{deckID: d.GetDeckId(), card: max(cardNumber[f.GetCardId()], 1), trackID: trackID}
 		further[f.GetCardId()] = append(further[f.GetCardId()], &pb.Button{
 			Label:  f.GetDeckTitle(),
-			Action: openScreen(ScreenDeck, withTrail(map[string]string{ParamDeckID: f.GetDeckId()}, append(slices.Clone(trail), here))),
+			Action: openScreen(ScreenDeck, withTrail(map[string]string{ParamDeckID: f.GetDeckId()}, wayBack(f.GetCardId()))),
 		})
+	}
+	previews, err := s.furtherDecks(ctx, res.GetFurtherReading(), wayBack)
+	if err != nil {
+		return nil, err
 	}
 	cards := make([]*pb.ReaderCard, len(res.GetCards()))
 	for i, c := range res.GetCards() {
@@ -299,6 +309,7 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string, trail 
 			MediaItems:     c.GetMediaItems(),
 			Citations:      c.GetProvenance().GetCitations(),
 			FurtherReading: further[c.GetCardId()],
+			FurtherDecks:   previews[c.GetCardId()],
 			Headline:       headline(c),
 		}
 		if a := audio[c.GetCardId()]; a != nil && a.GetVersion() == c.GetVersion() {
@@ -338,7 +349,8 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string, trail 
 // deck_finish: what the reader sees after the last card. Read as part of a
 // track, it offers the next deck in the track (nested tracks flattened).
 // Opened from further reading, it leads back to the card it came from.
-func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string, trail []trailStep) (*pb.Screen, error) {
+// Decks the reader chose to read after this one come first, as "Up next".
+func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string, trail []trailStep, later []string) (*pb.Screen, error) {
 	res, screen, err := s.publishedDeck(ctx, ScreenDeckFinish, deckID)
 	if res == nil {
 		return screen, err
@@ -385,6 +397,16 @@ func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string, 
 				message += ". That was the last part of " + t.GetTrack().GetTitle() + "."
 				actions = []*pb.Button{backToTrack, {Label: "Back to home", Action: openScreen(ScreenHome, nil)}}
 			}
+		}
+	}
+
+	if len(later) > 0 {
+		cat, err := s.catalogue(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if next := cat.upNext(later); next != nil {
+			actions = append([]*pb.Button{next}, actions...)
 		}
 	}
 

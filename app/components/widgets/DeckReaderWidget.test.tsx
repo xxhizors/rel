@@ -16,7 +16,7 @@ vi.mock("@/lib/progress", async (original) => ({
   sendProgress: (p: unknown) => sendProgress(p),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => search,
 }));
 
@@ -219,5 +219,98 @@ describe("DeckReaderWidget", () => {
     const { container } = render(<DeckReaderWidget widget={marked} />);
     const dots = container.querySelectorAll("[role=progressbar] [data-further]");
     expect(dots.length).toBe(1);
+  });
+
+  describe("further reading, previewed", () => {
+    const further = {
+      deck: {
+        deckId: "rupee",
+        title: "Why the rupee moves",
+        facts: ["6 cards", "4 min"],
+        action: openScreen("deck", { deck_id: "rupee", from: "d1.1" }),
+      },
+      headlines: ["Who sets the rupee's price", "What the RBI does"],
+    };
+    const linking = create(DeckReaderWidgetSchema, {
+      ...base,
+      cards: [{ ...card("c1", "First idea"), furtherReading: [{ label: "Why the rupee moves", action: further.deck.action }], furtherDecks: [further] }],
+    });
+
+    it("shows a preview instead of leaving the card", async () => {
+      render(<DeckReaderWidget widget={linking} />);
+      const link = screen.getByRole("link", { name: /Why the rupee moves/ });
+      expect(link.getAttribute("href")).toBe("/decks/rupee?from=d1.1");
+      await userEvent.click(link);
+      const dialog = screen.getByRole("dialog", { name: "Why the rupee moves" });
+      expect(dialog.textContent).toContain("6 cards");
+      expect(dialog.textContent).toContain("What the RBI does");
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it("Read now opens the deck over this one", async () => {
+      window.history.replaceState(null, "", "/decks/d1?card=1");
+      render(<DeckReaderWidget widget={linking} />);
+      await userEvent.click(screen.getByRole("link", { name: /Why the rupee moves/ }));
+      await userEvent.click(screen.getByRole("button", { name: "Read now" }));
+      expect(push).toHaveBeenCalledWith("/decks/d1?card=1&inner=rupee", { scroll: false });
+      expect(screen.getByRole("button", { name: "Opening…" })).toBeTruthy();
+    });
+
+    it("Read after this deck queues it for the finish screen", async () => {
+      render(<DeckReaderWidget widget={linking} />);
+      await userEvent.click(screen.getByRole("link", { name: /Why the rupee moves/ }));
+      await userEvent.click(screen.getByRole("button", { name: "Read after this deck" }));
+      expect(window.location.search).toBe("?later=rupee");
+      search = new URLSearchParams(window.location.search);
+      render(<DeckReaderWidget widget={linking} />);
+      expect(screen.getAllByRole("link", { name: "Finish deck" }).at(-1)?.getAttribute("href")).toBe("/decks/d1/finish?later=rupee");
+    });
+
+    it("doesn't turn the page while a deck is open over it", () => {
+      search = new URLSearchParams("card=1&inner=rupee");
+      render(<DeckReaderWidget widget={widget} />);
+      act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })));
+      expect(window.location.search).toBe("");
+    });
+  });
+
+  describe("read over another deck", () => {
+    const back = { label: "Finance news", action: openScreen("deck", { deck_id: "fin", card: "3" }) };
+    const innerWidget = create(DeckReaderWidgetSchema, { ...base, close: back.action, back, cards: widget.cards });
+
+    it("keeps its own position, and its way back closes the sheet", async () => {
+      const onLeave = vi.fn();
+      search = new URLSearchParams("card=3&inner=d1&inner_card=2");
+      render(<DeckReaderWidget widget={innerWidget} inner={{ onLeave }} />);
+      expect(screen.getByText("Second idea")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Back to Finance news" }));
+      expect(onLeave).toHaveBeenCalledTimes(1);
+      expect(push).not.toHaveBeenCalled();
+      expect(screen.queryByRole("link", { name: "Close deck" })).toBeNull();
+    });
+
+    it("turning pages moves inner_card, not card", () => {
+      search = new URLSearchParams("card=3&inner=d1");
+      window.history.replaceState(null, "", "/decks/fin?card=3&inner=d1");
+      render(<DeckReaderWidget widget={innerWidget} inner={{ onLeave: vi.fn() }} />);
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(window.location.search).toBe("?card=3&inner=d1&inner_card=2");
+    });
+
+    it("back from the first card, or on past the last, returns to the deck underneath", () => {
+      const onLeave = vi.fn();
+      search = new URLSearchParams("inner_card=1");
+      const { unmount } = render(<DeckReaderWidget widget={innerWidget} inner={{ onLeave }} />);
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(onLeave).toHaveBeenCalledTimes(1);
+      unmount();
+      sendProgress.mockClear();
+      search = new URLSearchParams("inner_card=3");
+      render(<DeckReaderWidget widget={innerWidget} inner={{ onLeave }} />);
+      fireEvent.click(screen.getAllByRole("button", { name: "Back to Finance news" }).at(-1)!);
+      expect(onLeave).toHaveBeenCalledTimes(2);
+      expect(sendProgress).toHaveBeenCalledWith(expect.objectContaining({ cardId: "c3", finish: true }));
+      expect(push).not.toHaveBeenCalled();
+    });
   });
 });

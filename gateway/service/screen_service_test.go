@@ -533,3 +533,52 @@ func TestHeadline(t *testing.T) {
 		}
 	}
 }
+
+func TestFurtherReadingPreviews(t *testing.T) {
+	k := sampleKnowledge()
+	k.deck["r2"].FurtherReading = []*kpb.FurtherReading{
+		{CardId: "c2", DeckId: "outro", DeckTitle: "Putting it together"},
+		{CardId: "c2", DeckId: "gone", DeckTitle: "Unpublished"},
+	}
+	md := func(s string) *kpb.MediaItem {
+		return &kpb.MediaItem{Content: &kpb.MediaItem_Text{Text: &kpb.TextContent{Markdown: s}}}
+	}
+	k.deck["outro"].Cards = []*kpb.CardVersion{
+		{CardId: "o1", MediaItems: []*kpb.MediaItem{md("## One")}}, {CardId: "o2", MediaItems: []*kpb.MediaItem{md("no heading")}},
+		{CardId: "o3", MediaItems: []*kpb.MediaItem{md("## Three")}}, {CardId: "o4", MediaItems: []*kpb.MediaItem{md("## Four")}},
+		{CardId: "o5", MediaItems: []*kpb.MediaItem{md("## Five")}}, {CardId: "o6", MediaItems: []*kpb.MediaItem{md("## Six")}},
+	}
+	cards := get(t, k, ScreenDeck, map[string]string{ParamDeckID: "r2", ParamTrackID: "learn"}).GetWidgets()[0].GetDeckReader().GetCards()
+	if len(cards[0].GetFurtherDecks()) != 0 {
+		t.Fatal("only the linking card has previews")
+	}
+	previews := cards[1].GetFurtherDecks()
+	if len(previews) != 2 {
+		t.Fatalf("one preview per link, in order: %+v", previews)
+	}
+	p := previews[0]
+	if p.GetDeck().GetTitle() != "Putting it together" || !equal(p.GetDeck().GetFacts(), []string{"3 cards", "4 min"}) {
+		t.Fatalf("thumbnail = %+v", p.GetDeck())
+	}
+	if !equal(p.GetHeadlines(), []string{"One", "Three", "Four", "Five"}) {
+		t.Fatalf("first %d headlines, cards without one skipped: %v", PreviewHeadlines, p.GetHeadlines())
+	}
+	if a := p.GetDeck().GetAction().GetOpenScreen().GetParams(); a[ParamFrom] != "r2.2.learn" || a[ParamTrackID] != "" {
+		t.Fatalf("opens on its own with the way back: %v", a)
+	}
+	if g := previews[1]; g.GetDeck().GetTitle() != "Unpublished" || len(g.GetHeadlines()) != 0 {
+		t.Fatalf("a deck missing from the catalogue still gets a preview: %+v", g)
+	}
+}
+
+func TestFinishOffersDecksChosenForLater(t *testing.T) {
+	finish := get(t, sampleKnowledge(), ScreenDeckFinish, map[string]string{ParamDeckID: "r2", ParamLater: "gone,outro,intro"}).GetWidgets()[0].GetFinish()
+	next := finish.GetActions()[0]
+	p := next.GetAction().GetOpenScreen().GetParams()
+	if next.GetLabel() != "Up next: Putting it together" || p[ParamDeckID] != "outro" || p[ParamLater] != "intro" {
+		t.Fatalf("up next = %+v", next)
+	}
+	if finish.GetActions()[1].GetLabel() != "Back to home" {
+		t.Fatalf("the usual actions follow: %+v", finish.GetActions())
+	}
+}

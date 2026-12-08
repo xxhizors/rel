@@ -2,6 +2,7 @@
 
 import type { ReaderCard } from "@rel/contracts/gateway/v1/screens_pb";
 import { useEffect, useRef } from "react";
+import { lockScroll } from "@/lib/scroll-lock";
 import { Check } from "./ReadMark";
 
 type Props = {
@@ -37,11 +38,10 @@ export function DeckOutline({ title, cards, index, estimatedMinutes, onPick, onC
       if (e.key === "Escape") close.current();
     }
     window.addEventListener("keydown", onKey);
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
+      unlock();
       before?.focus?.();
     };
   }, []);

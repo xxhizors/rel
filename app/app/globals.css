@@ -188,3 +188,15 @@ body {
     transform: none;
   }
 }
+
+/* A further-reading deck rises over the deck that links to it. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

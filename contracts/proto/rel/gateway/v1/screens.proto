@@ -263,6 +263,20 @@ message ReaderCard {
   // The card's headline (its first heading), for the deck's outline. Empty
   // when the card has none.
   string headline = 8;
+  // The same decks as further_reading, in the same order, with what the app
+  // needs to preview one before opening it. An app that knows this field
+  // uses it instead of further_reading.
+  repeated FurtherDeck further_decks = 9;
+}
+
+// FurtherDeck is a deck to read for more on a card, previewed before it is
+// opened: read now (over the card, returning to it), or after this deck.
+message FurtherDeck {
+  // Title, cover, facts ("8 cards", "6 min") and read state. Its action
+  // opens the deck as its own screen, with the way back to this card.
+  DeckThumbnail deck = 1;
+  // The first few cards' headlines, in order.
+  repeated string headlines = 2;
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional

@@ -1,15 +1,19 @@
 "use client";
 
 import { cardIndexFromParam, cardParam, resolveAction } from "@rel/core";
-import type { DeckReaderWidget as Reader, ReaderCard } from "@rel/contracts/gateway/v1/screens_pb";
+import type { FurtherDeck, DeckReaderWidget as Reader, ReaderCard } from "@rel/contracts/gateway/v1/screens_pb";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MediaItemView } from "../media/MediaItemView";
 import { ActionLink } from "../screen/ActionLink";
 import { AppHeader } from "../ui/AppHeader";
+import { buttonClass } from "../ui/Button";
 import { AskPanel } from "./AskPanel";
 import { DeckOutline } from "./DeckOutline";
+import { FurtherPreview } from "./FurtherPreview";
 import { ListenBar } from "./ListenBar";
+import { addLater, INNER, INNER_CARD, LATER, openInner, parseLater, withLater } from "@/lib/inner";
 import { CardClock, sendProgress } from "@/lib/progress";
 
 const SWIPE_PX = 60;
@@ -28,22 +32,39 @@ const INTERACTIVE = "a, button, input, textarea, select, summary, details, label
  * position lives in the URL (?card=3) so reloads and shared links land
  * on the same screen; without one, the deck opens where the reader left off.
  * Every card shown is reported as the reader's progress (lib/progress.ts).
+ *
+ * A further-reading link first shows a preview; "Read now" opens that deck
+ * in a sheet over this one (InnerDeckSheet), read by a second reader in inner
+ * mode: its position is ?inner_card=, and leaving it (back from the first
+ * card, past the last, or its back link) closes the sheet. "Read after this
+ * deck" adds the deck to ?later=, which the finish screen offers.
  */
-export function DeckReaderWidget({ widget }: { widget: Reader }) {
+export function DeckReaderWidget({ widget, inner }: { widget: Reader; inner?: { onLeave: () => void } }) {
   const router = useRouter();
   const params = useSearchParams();
+  const positionParam = inner ? INNER_CARD : "card";
   const count = widget.cards.length;
-  const index = params.has("card") ? cardIndexFromParam(params.get("card"), count) : Math.min(widget.startIndex, Math.max(count - 1, 0));
+  const index = params.has(positionParam)
+    ? cardIndexFromParam(params.get(positionParam), count)
+    : Math.min(widget.startIndex, Math.max(count - 1, 0));
   const card = widget.cards[index];
+  const later = inner ? [] : parseLater(params.get(LATER));
   const finish = resolveAction(widget.finish);
+  const finishPath = finish.kind === "path" ? withLater(finish.path, later) : undefined;
   // Going back from the first card leaves the deck, the way close does: to
   // the card further reading came from, the track, or home.
   const leave = resolveAction(widget.close);
   const atEnd = index === count - 1;
+  // A deck is open in a sheet over this one: this reader waits underneath.
+  const covered = !inner && params.has(INNER);
   // While a question is being written, taps and keys don't turn the page.
   const [composing, setComposing] = useState(false);
   // The list of the deck's cards, opened from the position or progress bar.
   const [outlineOpen, setOutlineOpen] = useState(false);
+  // The further-reading deck being previewed, and whether it is opening.
+  const [preview, setPreview] = useState<FurtherDeck | null>(null);
+  const [opening, setOpening] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // The card on screen, updated as soon as the page turns: a key pressed right
   // after a tap can arrive before React re-renders with the new card.
@@ -82,35 +103,53 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+  // Time under the sheet is not time on this card.
+  useEffect(() => {
+    if (covered) clock.current?.hidden();
+    else clock.current?.visible();
+  }, [covered]);
+  // The previewed deck has opened over this one: the preview's job is done.
+  const innerId = params.get(INNER);
+  useEffect(() => {
+    if (preview && innerId === preview.deck?.deckId) {
+      setPreview(null);
+      setOpening(false);
+    }
+  }, [innerId, preview]);
 
   const turnTo = useCallback(
     (to: number) => {
       if (to < 0) {
-        if (leave.kind === "path") router.push(leave.path);
+        if (inner) inner.onLeave();
+        else if (leave.kind === "path") router.push(leave.path);
         return;
       }
       if (to >= count) {
         const last = widget.cards[count - 1];
         if (last) progress(last.cardId, true);
-        if (finish.kind === "path") router.push(finish.path);
+        // A deck read over another returns to it; its questions wait.
+        if (inner) inner.onLeave();
+        else if (finishPath) router.push(finishPath);
         return;
       }
       const next = widget.cards[to];
       if (next && to !== pos.current) progress(next.cardId);
       const url = new URL(window.location.href);
-      url.searchParams.set("card", cardParam(to));
+      url.searchParams.set(positionParam, cardParam(to));
       window.history.replaceState(null, "", url);
       pos.current = to;
-      window.scrollTo({ top: 0 });
+      if (inner) rootRef.current?.closest("[data-sheet-scroll]")?.scrollTo({ top: 0 });
+      else window.scrollTo({ top: 0 });
     },
-    [count, finish, leave, router, progress, widget.cards],
+    [count, finishPath, inner, leave, router, progress, positionParam, widget.cards],
   );
   const go = useCallback((by: 1 | -1) => turnTo(pos.current + by), [turnTo]);
-  const listenable = widget.cards.some((c) => c.audioAssetId);
+  const listenable = !inner && widget.cards.some((c) => c.audioAssetId);
+  const paused = composing || outlineOpen || preview !== null || covered;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (composing || outlineOpen || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (paused || e.altKey || e.metaKey || e.ctrlKey) return;
       // Media controls and fields use the arrow keys themselves.
       if (e.target instanceof Element && e.target.closest("input, textarea, video, audio, iframe")) return;
       if (e.key === "ArrowRight") go(1);
@@ -118,7 +157,7 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, composing, outlineOpen]);
+  }, [go, paused]);
 
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
@@ -140,44 +179,80 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     go(e.clientX < window.innerWidth * BACK_ZONE ? -1 : 1);
   }
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader
-        end={
-          <button
-            type="button"
-            onClick={() => setOutlineOpen(true)}
-            aria-haspopup="dialog"
-            aria-label={`Card ${index + 1} of ${count}. Show all cards`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-[0.9rem] text-muted tabular-nums hover:text-ink"
-          >
-            <span aria-live="polite">
-              {index + 1} of {count}
-            </span>
-            <ListIcon />
-          </button>
-        }
-        below={<Progress index={index} cards={widget.cards} onOpen={() => setOutlineOpen(true)} />}
+  const position = (
+    <button
+      type="button"
+      onClick={() => setOutlineOpen(true)}
+      aria-haspopup="dialog"
+      aria-label={`Card ${index + 1} of ${count}. Show all cards`}
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-[0.9rem] text-muted tabular-nums hover:text-ink"
+    >
+      <span aria-live="polite">
+        {index + 1} of {count}
+      </span>
+      <ListIcon />
+    </button>
+  );
+  const progressBar = <Progress index={index} cards={widget.cards} onOpen={() => setOutlineOpen(true)} />;
+  // In the sheet, the way back closes it: the deck underneath is right there.
+  const backLink = widget.back ? (
+    inner ? (
+      <button
+        type="button"
+        onClick={inner.onLeave}
+        aria-label={`Back to ${widget.back.label}`}
+        className="flex max-w-full items-center gap-1 text-[0.8rem] leading-tight text-signal hover:underline"
       >
-        <div className="border-l border-line pl-3">
-          {/* Opened from another deck's further reading: the way back to that card. */}
-          {widget.back && (
-            <ActionLink
-              action={widget.back.action}
-              label={`Back to ${widget.back.label}`}
-              className="flex max-w-full items-center gap-1 text-[0.8rem] leading-tight text-signal hover:underline"
-            >
-              <span aria-hidden="true">‹</span>
-              <span className="truncate">{widget.back.label}</span>
-            </ActionLink>
-          )}
-          {/* Up to where the deck was opened from: its track, the deck it came from, or home. */}
-          <ActionLink action={widget.close} label="Close deck" className="block truncate font-serif text-[1rem] font-semibold hover:text-signal">
-            <span aria-hidden="true">{widget.title}</span>
-          </ActionLink>
+        <span aria-hidden="true">‹</span>
+        <span className="truncate">{widget.back.label}</span>
+      </button>
+    ) : (
+      <ActionLink
+        action={widget.back.action}
+        label={`Back to ${widget.back.label}`}
+        className="flex max-w-full items-center gap-1 text-[0.8rem] leading-tight text-signal hover:underline"
+      >
+        <span aria-hidden="true">‹</span>
+        <span className="truncate">{widget.back.label}</span>
+      </ActionLink>
+    )
+  ) : null;
+  const titleBlock = (
+    <div className="border-l border-line pl-3">
+      {/* Opened from another deck's further reading: the way back to that card. */}
+      {backLink}
+      {inner ? (
+        <p className="truncate font-serif text-[1rem] font-semibold">{widget.title}</p>
+      ) : (
+        /* Up to where the deck was opened from: its track, the deck it came from, or home. */
+        <ActionLink action={widget.close} label="Close deck" className="block truncate font-serif text-[1rem] font-semibold hover:text-signal">
+          <span aria-hidden="true">{widget.title}</span>
+        </ActionLink>
+      )}
+    </div>
+  );
+
+  return (
+    // Under a sheet, this deck can't be reached by keyboard or screen reader.
+    <div ref={rootRef} inert={covered}
+      // Under a sheet, it sits back a little, like the card beneath the top one.
+      className={`flex flex-col transition-transform duration-200 ${inner ? "min-h-full" : "min-h-dvh"} ${covered ? "origin-top scale-[0.94] overflow-hidden rounded-2xl" : ""}`}
+    >
+      {inner ? (
+        <div className="sticky top-5 z-10 bg-paper/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[42rem] items-center gap-3 px-4 pb-2 sm:px-8">
+            <div className="min-w-0 flex-1">{titleBlock}</div>
+            <div className="shrink-0">{position}</div>
+          </div>
+          {progressBar}
+          <h2 className="sr-only">{widget.title}</h2>
         </div>
-        <h1 className="sr-only">{widget.title}</h1>
-      </AppHeader>
+      ) : (
+        <AppHeader end={position} below={progressBar}>
+          {titleBlock}
+          <h1 className="sr-only">{widget.title}</h1>
+        </AppHeader>
+      )}
       {outlineOpen && (
         <DeckOutline
           title={widget.title}
@@ -189,6 +264,24 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
             turnTo(i);
           }}
           onClose={() => setOutlineOpen(false)}
+        />
+      )}
+      {preview && (
+        <FurtherPreview
+          further={preview}
+          queued={later.includes(preview.deck?.deckId ?? "")}
+          opening={opening}
+          onRead={() => {
+            const id = preview.deck?.deckId;
+            if (!id) return;
+            setOpening(true);
+            openInner(router, id);
+          }}
+          onLater={() => preview.deck && addLater(preview.deck.deckId)}
+          onClose={() => {
+            setPreview(null);
+            setOpening(false);
+          }}
         />
       )}
 
@@ -217,7 +310,8 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
           {index === 0 && (
             <p className="mt-6 text-[0.85rem] text-muted">Tap the right side for next, the left to go back.</p>
           )}
-          <CardFooter card={card}>
+          {/* In the sheet, further reading opens as its own page (with the way back), not a second sheet. */}
+          <CardFooter card={card} later={later} onPreview={inner ? undefined : setPreview}>
             {widget.ask && (
               <AskPanel
                 config={widget.ask}
@@ -231,29 +325,37 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
               />
             )}
           </CardFooter>
+          {inner && atEnd && widget.back && (
+            <button type="button" onClick={() => turnTo(count)} className={`mt-6 ${buttonClass("primary", "compact")}`}>
+              Back to {widget.back.label}
+            </button>
+          )}
         </article>
 
         <EdgeButton side="left" label="Back" disabled={composing} onClick={() => go(-1)} />
-        {atEnd ? (
-          <ActionLink
-            action={widget.finish}
-            label="Finish deck"
+        {atEnd && inner ? null : atEnd && finishPath ? (
+          <Link
+            href={finishPath}
+            aria-label="Finish deck"
+            onClick={() => progress(card.cardId, true)}
             className="fixed top-1/2 right-1 -translate-y-1/2 sr-only focus:not-sr-only focus:inline-flex focus:size-11 focus:items-center focus:justify-center focus:rounded-full focus:bg-sheet"
           >
             <span aria-hidden="true">›</span>
-          </ActionLink>
+          </Link>
         ) : (
           <EdgeButton side="right" label="Next" disabled={composing} onClick={() => go(1)} />
         )}
       </main>
-      <ListenBar
-        deckId={widget.deckId}
-        deckTitle={widget.title}
-        cards={widget.cards}
-        assetUrls={widget.assetUrls}
-        index={index}
-        onTurn={turnTo}
-      />
+      {!inner && (
+        <ListenBar
+          deckId={widget.deckId}
+          deckTitle={widget.title}
+          cards={widget.cards}
+          assetUrls={widget.assetUrls}
+          index={index}
+          onTurn={turnTo}
+        />
+      )}
     </div>
   );
 }
@@ -328,28 +430,63 @@ function ListIcon() {
   );
 }
 
+const FURTHER_LINK = "inline-flex min-h-11 items-center gap-2 font-serif text-[1.05rem] text-signal underline underline-offset-4";
+
 /**
  * Sources (folded away), further reading, and Ask.
- * Quiet, so the idea on the screen stays the focus.
+ * Quiet, so the idea on the screen stays the focus. With onPreview, a
+ * further-reading link shows its deck's preview first; it stays a real link
+ * (to the deck as its own page) for opening in a new tab.
  */
-function CardFooter({ card, children }: { card: ReaderCard; children?: React.ReactNode }) {
+function CardFooter({
+  card,
+  later = [],
+  onPreview,
+  children,
+}: {
+  card: ReaderCard;
+  later?: string[];
+  onPreview?: (further: FurtherDeck) => void;
+  children?: React.ReactNode;
+}) {
+  const previews = onPreview ? card.furtherDecks : [];
   return (
     <div className="mt-8 space-y-3 text-[0.9rem] text-muted">
       {card.furtherReading.length > 0 && (
         <nav aria-label="Further reading">
           <h3 className="text-[0.9rem] font-semibold text-ink">Further reading</h3>
           <ul className="mt-1 space-y-1">
-            {card.furtherReading.map((link) => (
-              <li key={link.label}>
-                <ActionLink
-                  action={link.action}
-                  className="inline-flex min-h-11 items-center gap-2 font-serif text-[1.05rem] text-signal underline underline-offset-4"
-                >
-                  <span aria-hidden="true">›</span>
-                  {link.label}
-                </ActionLink>
-              </li>
-            ))}
+            {previews.length > 0
+              ? previews.map((f) => {
+                  const to = resolveAction(f.deck?.action);
+                  const queued = later.includes(f.deck?.deckId ?? "");
+                  return (
+                    <li key={f.deck?.deckId} className="flex flex-wrap items-center gap-x-3">
+                      <a
+                        href={to.kind === "path" ? to.path : undefined}
+                        aria-haspopup="dialog"
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          e.preventDefault();
+                          onPreview?.(f);
+                        }}
+                        className={FURTHER_LINK}
+                      >
+                        <span aria-hidden="true">›</span>
+                        {f.deck?.title}
+                      </a>
+                      {queued && <span className="text-[0.85rem]">After this deck</span>}
+                    </li>
+                  );
+                })
+              : card.furtherReading.map((link) => (
+                  <li key={link.label}>
+                    <ActionLink action={link.action} className={FURTHER_LINK}>
+                      <span aria-hidden="true">›</span>
+                      {link.label}
+                    </ActionLink>
+                  </li>
+                ))}
           </ul>
         </nav>
       )}
