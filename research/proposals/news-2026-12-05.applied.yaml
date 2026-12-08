@@ -1,0 +1,502 @@
+id: news-2026-12-05
+spec_version: "0.6"
+model: claude-opus-5-5
+sources:
+  - id: cbc-rekodiq
+    kind: url
+    title: Militants kill 5 and take hostages at Canadian company Barrick's Pakistan gold mine
+    uri: https://www.cbc.ca/news/world/pakistan-balochistan-mine-attack-barrick-9.7449456
+    attribution: CBC News
+  - id: mining-rekodiq
+    kind: url
+    title: Militants attack Barrick Mining's Reko Diq project in Pakistan
+    uri: https://www.mining.com/militants-attack-barrick-minings-reko-diq-project-in-pakistan/
+    attribution: MINING.COM
+  - id: irishtimes-kyiv
+    kind: url
+    title: Russia strikes shopping centre as it bombs Kyiv for third consecutive day
+    uri: https://www.irishtimes.com/world/europe/2026/12/03/russia-strikes-shopping-centre-as-it-bombs-kyiv-for-third-consecutive-day/
+    attribution: The Irish Times
+  - id: global-kyiv
+    kind: url
+    title: 4 killed in Ukraine as Kyiv shopping mall takes a direct Russian hit
+    uri: https://globalnews.ca/news/12176990/russia-ukraine-kyiv-mall-strike/
+    attribution: Global News
+  - id: cbc-sarov
+    kind: url
+    title: 5 killed in nuclear research centre in Sarov, IAEA seeks further information from Russia
+    uri: https://www.cbc.ca/news/world/russia-nuclear-accident-workers-killed-9.7447695
+    attribution: CBC News
+  - id: hill-sarov
+    kind: url
+    title: Blast inside Russia's main nuclear research center kills 5, with officials saying no radiation leak
+    uri: https://thehill.com/policy/international/russia-nuclear-research-center-explosion/
+    attribution: The Hill
+  - id: abc-fujian
+    kind: url
+    title: Fire in Chinese traffic tunnel kills 26 people, CCTV reports
+    uri: https://www.abc.net.au/news/2026-12-05/china-jikeng-tunnel-fire-fujian-dozens-trapped/107465778
+    attribution: ABC News (Australia)
+  - id: scmp-fujian
+    kind: url
+    title: 26 killed in smoke-filled tunnel after truck catches fire in China's Fujian province
+    uri: https://www.scmp.com/news/china/politics/article/3376946/22-dead-4-injured-after-truck-catches-fire-inside-tunnel-chinas-fujian-province
+    attribution: South China Morning Post
+  - id: cbs-f16
+    kind: url
+    title: Pilot rescued after F-16 fighter jet goes down near Strait of Hormuz
+    uri: https://www.cbsnews.com/news/f-16-downed-strait-of-hormuz-pilot-rescued-iran/
+    attribution: CBS News
+  - id: nbc-f16
+    kind: url
+    title: F-16 goes down over Strait of Hormuz, pilot rescued by U.S. drone boat
+    uri: https://www.nbcnews.com/news/us-news/f-16-goes-strait-hormuz-pilot-rescued-us-drone-boat-rcna612916
+    attribution: NBC News
+  - id: npr-huang
+    kind: url
+    title: Four takeaways from Nvidia CEO Jensen Huang's Senate testimony
+    uri: https://www.npr.org/2026/12/03/nx-s1-6062183/takeaways-nvidia-jensen-huang-senate-testimony
+    attribution: NPR
+  - id: fortune-huang
+    kind: url
+    title: The biggest revelations from Jensen Huang's Senate grilling over Alice Huang and Nvidia chips
+    uri: https://fortune.com/2026/12/03/jensen-huang-senate-hearing-biggest-revelations-nvidia-alice-huang/
+    attribution: Fortune
+  - id: axios-alice
+    kind: url
+    title: Who is Alice Huang? The woman at the center of Nvidia's scandal
+    uri: https://www.axios.com/2026/11/09/alice-huang-nvidia-jensen-megaspeed
+    attribution: Axios
+  - id: bloomberg-nvda
+    kind: url
+    title: Nvidia Delays SEC Report, Cites Internal Control Weaknesses
+    uri: https://www.bloomberg.com/news/articles/2026-12-04/nvidia-to-delay-sec-report-in-wake-of-jensen-huang-scandal
+    attribution: Bloomberg
+  - id: investing-nvda
+    kind: url
+    title: Nvidia delays quarterly filing after uncovering internal control weaknesses
+    uri: https://in.investing.com/news/company-news/nvidia-delays-quarterly-filing-after-uncovering-internal-control-weaknesses-5741626
+    attribution: Investing.com
+  - id: sa-market
+    kind: url
+    title: The 1-Minute Market Report December 5, 2026
+    uri: https://seekingalpha.com/article/4975089-the-1-minute-market-report-december-5-2026
+    attribution: Seeking Alpha
+  - id: bls-nov
+    kind: url
+    title: Employment Situation News Release, November 2026
+    uri: https://www.bls.gov/news.release/archives/empsit_12042026.htm
+    attribution: US Bureau of Labor Statistics
+  - id: oecd-press
+    kind: url
+    title: 'OECD Economic Outlook: Growth holds, but buffers are wearing thin'
+    uri: https://www.oecd.org/en/about/news/press-releases/2026/12/oecd-economic-outlook-growth-holds-but-buffers-are-wearing-thin.html
+    attribution: OECD
+  - id: angel-rbi
+    kind: url
+    title: 'RBI Monetary Policy Review Report (December 2026): Repo Rate Hiked by 50 bps to 6%'
+    uri: https://www.angelone.in/news/research/rbi-monetary-policy-review-report-december-2026-repo-rate-hiked-by-50-bps-to-6-growth-and-inflation-projections
+    attribution: Angel One
+  - id: prs-132
+    kind: url
+    title: The Constitution (132nd Amendment) Bill, 2026
+    uri: https://prsindia.org/billtrack/the-constitution-132nd-amendment-bill-2026
+    attribution: PRS Legislative Research
+  - id: outlook-132
+    kind: url
+    title: Delimitation Bill Linked With Women's Quota Passes In Lok Sabha With 363 Votes In Favour, 166 Against
+    uri: https://www.outlookindia.com/national/delimitation-bill-passed-latest-update-50-percent-lok-sabha-seat-increase-womens-reservation-2026
+    attribution: Outlook India
+  - id: bs-hooch
+    kind: url
+    title: Odisha hooch tragedy claims 32 lives, seven excise officials suspended
+    uri: https://www.business-standard.com/india-news/odisha-hooch-tragedy-claims-32-lives-seven-excise-officials-suspended-126120401287_1.html
+    attribution: Business Standard
+  - id: sambad-hooch
+    kind: url
+    title: 'Odisha hooch tragedy: Death toll rises to 37'
+    uri: https://sambadenglish.com/latest-news/odisha-hooch-tragedy-death-toll-rises-to-37-fomepizole-injection-administered-to-victims-12867938
+    attribution: Sambad English
+  - id: npr-bolton
+    kind: url
+    title: John Bolton sentenced to 6 months in prison over sharing classified materials
+    uri: https://www.npr.org/2026/12/04/nx-s1-6065515/john-bolton-sentenced-prison-classified-material
+    attribution: NPR
+  - id: cbs-bolton
+    kind: url
+    title: John Bolton sentenced to 6 months in prison and supervised release for retaining classified info for a book
+    uri: https://www.cbsnews.com/news/john-bolton-sentencing-classified-info-book-trump-critic/
+    attribution: CBS News
+tags:
+  - slug: news
+    name: News
+    status: accepted
+  - slug: world
+    name: World
+    status: accepted
+  - slug: india
+    name: India
+    status: accepted
+  - slug: economy
+    name: Economy
+    status: accepted
+cards:
+  - key: n1205-rekodiq
+    status: accepted
+    knowledge_id: 2ad04540-a34e-4542-9071-a849b14cc8f3
+    tags:
+      - news
+      - world
+    items:
+      - text: |
+          ## Gunmen seize a foreign-run mine in Pakistan
+      - text: |
+          **5 December.** Separatist militants attacked *Reko Diq*, a copper and gold project in Balochistan run by the Canadian company Barrick.
+
+          - **Dead:** five, at least four of them civilians, according to a provincial official.
+          - **Hostages:** about two dozen to 30, including foreigners. Australia says two of its citizens are among them.
+          - **Who:** the Balochistan chief minister blamed separatists linked to the Baloch Liberation Army; the Baloch Liberation Front released footage that appears to show hostages.
+          - **Now:** Pakistani forces have started an operation to free them. The outcome is not yet known.
+
+          Barrick had already slowed work on Reko Diq and extended its review of the project to mid-2027, citing worsening security.
+    citations:
+      - source: cbc-rekodiq
+        locator: whole article
+      - source: mining-rekodiq
+        locator: whole article
+    checks:
+      - id: n1205-k-rekodiq
+        prompt: Why had Barrick already slowed work at Reko Diq before this attack?
+        answer: Because of worsening security in Pakistan and the region; it had extended its review of the project to mid-2027.
+  - key: n1205-kyiv
+    status: accepted
+    knowledge_id: 800a40ad-ce9c-4a72-bf8b-fb45274725a9
+    tags:
+      - news
+      - world
+    items:
+      - text: |
+          ## A missile hits a Kyiv shopping mall
+      - text: |
+          **3 December.** A Russian strike hit the three-storey *Oasis* mall in Kyiv's Obolon district before 9 am, with no air-raid warning.
+
+          - **Toll:** four killed. The city's military administration says 12 injured; police figures reported by the Irish Times say 26.
+          - **Weapon:** Kyiv's mayor and Reuters say a missile; the Irish Times called it a drone attack.
+          - It was the third day running of daytime strikes on Kyiv. One count puts civilian deaths across those three days at 33 or more.
+          - The German embassy was damaged, and Germany summoned Russia's ambassador.
+    citations:
+      - source: global-kyiv
+        locator: whole article
+      - source: irishtimes-kyiv
+        locator: whole article
+    checks:
+      - id: n1205-k-kyiv
+        prompt: What made the Oasis mall strike especially deadly for shoppers?
+        answer: It came in the morning with no air-raid warning beforehand, so people had no chance to shelter.
+  - key: n1205-sarov
+    status: accepted
+    knowledge_id: d66e5964-162f-44ee-ad44-90aa7759e134
+    tags:
+      - news
+      - world
+    items:
+      - text: |
+          ## Five killed at Russia's main nuclear weapons lab
+      - text: |
+          **3 December.** An explosion killed five workers at the Russian Federal Nuclear Center in *Sarov*, the secret city where Russia designs its nuclear weapons.
+
+          - **Cause, says the centre:** a gunpowder charge "self-detonated" in a workshop making *conventional* munitions, about 15 km from the town. The fire was put out quickly.
+          - **Radiation:** officials say none was released. The IAEA has asked Russia for more information.
+          - **Ukraine:** its military struck a munitions factory in Dzerzhinsk, about 150 km away, but denies any role at Sarov; the centre also says no drone was involved.
+
+          Sarov is run by Rosatom and closed to outsiders, so none of this can be checked independently.
+    citations:
+      - source: cbc-sarov
+        locator: whole article
+      - source: hill-sarov
+        locator: whole article
+    checks:
+      - id: n1205-k-sarov
+        prompt: What does Russia say caused the Sarov blast, and why can't anyone confirm it?
+        answer: A gunpowder charge that detonated by itself in a conventional-munitions workshop; Sarov is a closed, secret Rosatom site, so there is no independent access.
+  - key: n1205-fujian
+    status: accepted
+    knowledge_id: 783f2796-e02e-4ca2-9e98-7328fe71fe80
+    tags:
+      - news
+      - world
+    items:
+      - text: |
+          ## A truck fire in a Chinese tunnel kills 26
+      - text: |
+          **Night of 4 December.** A truck caught fire in the *Jikeng tunnel* on the Shenyang–Haikou expressway near Fuding, Fujian province, about 600 metres from the exit.
+
+          - **Toll:** 26 dead (22 at the scene, 4 later in hospital). Most were passengers on a bus driving behind the truck, trapped in the smoke.
+          - **Cause:** state TV says a tyre on the truck's heavy trailer caught fire; other outlets say the cause is not yet clear.
+          - **Arrests:** reports differ: the truck driver alone, or five people including both the truck and bus drivers.
+    citations:
+      - source: abc-fujian
+        locator: whole article
+      - source: scmp-fujian
+        locator: whole article
+    checks:
+      - id: n1205-k-fujian
+        prompt: Who were most of the victims of the Fujian tunnel fire?
+        answer: Passengers on a bus travelling behind the burning truck, caught in the smoke inside the tunnel.
+  - key: n1205-hormuz
+    status: accepted
+    knowledge_id: 41e87afd-484e-45bb-81af-9e3a57a4eb12
+    tags:
+      - news
+      - world
+    items:
+      - text: |
+          ## A US F-16 goes down near the Strait of Hormuz
+      - text: |
+          **4 December.** A US Air Force F-16 flying an overwatch mission went down near the Strait of Hormuz during the ongoing US–Iran war. The pilot ejected off Oman and was picked up by an *uncrewed* boat, a Saronic Corsair, then handed to a rescue team. US Central Command says the pilot is in good condition.
+
+          What brought it down is disputed:
+
+          - **A US official:** probably a surface-to-air missile.
+          - **Iran's military:** friendly fire from another F-16.
+          - **Central Command:** under investigation.
+    citations:
+      - source: cbs-f16
+        locator: whole article
+      - source: nbc-f16
+        locator: whole article
+    checks:
+      - id: n1205-k-hormuz
+        prompt: What was unusual about how the F-16 pilot was rescued?
+        answer: The pilot was first picked up by an uncrewed drone boat (a Saronic Corsair) before a human rescue team took over.
+  - key: n1205-huang
+    status: accepted
+    knowledge_id: b4dacf43-a033-47b1-ad80-8eef48e5cb6b
+    tags:
+      - news
+      - world
+      - economy
+    items:
+      - text: |
+          ## Nvidia's CEO admits its chips were smuggled to China
+      - text: |
+          **3 December.** At a Senate Banking Committee hearing, Jensen Huang said for the first time that he believes computers with Nvidia chips inside are being smuggled into China, against US export rules. In May 2025 he had said there was "no evidence of any chip diversion".
+
+          He blamed long supply chains and said Nvidia never knowingly diverted chips.
+
+          **The background:** US intelligence sources, reported by the New York Times, say Huang was close to *Alice Huang* (no relation), the controlling shareholder of Singapore's *Megaspeed*, which became an Nvidia cloud partner. US officials suspect she helped move chips to China; the US has put Megaspeed on its export blacklist. Megaspeed denies wrongdoing, China calls the spy claim "unsubstantiated", and no one has been charged.
+
+          Senators pressed him on when he learned of the blacklisting; he said he could not recall.
+    citations:
+      - source: npr-huang
+        locator: whole article
+      - source: fortune-huang
+        locator: whole article
+      - source: axios-alice
+        locator: whole article
+    checks:
+      - id: n1205-k-huang
+        prompt: What did Jensen Huang concede at the Senate hearing that he had denied in 2025?
+        answer: That Nvidia chips are being smuggled into China inside computers; in May 2025 he had said there was no evidence of chip diversion.
+  - key: n1205-nvda-filing
+    status: accepted
+    knowledge_id: 8d0f935f-701e-4dfc-922f-447004924e0b
+    tags:
+      - news
+      - economy
+    items:
+      - text: |
+          ## Nvidia misses a filing deadline, and tech stocks fall
+      - text: |
+          **4 December.** A day after the hearing, Nvidia told US regulators its quarterly report (quarter ended 25 October) would be late. It found *material weaknesses* in its internal controls, including how senior managers disclose possible conflicts of interest and the "tone at the top". It is its first missed deadline since 2006, and it plans to file by 9 December.
+
+          Nvidia says its past results are not wrong, but its earlier statement that controls worked, and its auditor PwC's report on them, should no longer be relied on.
+
+          **Markets on Friday:**
+
+          - Nvidia fell 7.8%, and the chip-stock index 6.4%.
+          - S&P 500 down 1.5%, Nasdaq down 2.4%, Dow down 0.8%.
+    citations:
+      - source: bloomberg-nvda
+        locator: whole article
+      - source: investing-nvda
+        locator: whole article
+      - source: sa-market
+        locator: whole article
+    checks:
+      - id: n1205-k-nvda-filing
+        prompt: Did Nvidia say its past financial results were wrong?
+        answer: No. It said the weaknesses did not cause misstatements, but its earlier conclusion that controls worked, and PwC's report on them, can no longer be relied on.
+  - key: n1205-jobs
+    status: accepted
+    knowledge_id: 26335ee8-525f-4d1b-92a6-6708cd24fde7
+    tags:
+      - news
+      - economy
+    items:
+      - text: |
+          ## US hiring stalls in November
+      - text: |
+          **4 December.** The US government's monthly jobs report:
+
+          - **Jobs:** 6,000 *fewer* jobs in November. Economists had expected a gain of 80,000–90,000.
+          - **Revisions:** September and October cut by a combined 78,000.
+          - **Unemployment:** down from 4.1% to 4.0%, but mostly because fewer people were looking for work (participation 61.8%), not because more were hired.
+          - **Pay:** average hourly earnings up 0.2% in the month to $38.10, 3.0% over the year.
+
+          The Federal Reserve meets on 9 December. Despite the weak jobs number, markets are pricing in a quarter-point rate *rise*, with inflation still high.
+    citations:
+      - source: bls-nov
+        locator: whole article
+      - source: sa-market
+        locator: whole article
+    checks:
+      - id: n1205-k-jobs
+        prompt: US unemployment fell to 4.0% in November. Why is that not good news?
+        answer: It fell mainly because fewer people were in the labour force, while the economy actually lost 6,000 jobs.
+  - key: n1205-oecd
+    status: accepted
+    knowledge_id: 50cf572c-3631-4ed5-a457-2667beffb3fa
+    tags:
+      - news
+      - economy
+    items:
+      - text: |
+          ## The OECD raises its world growth forecast
+      - text: |
+          **4 December.** The OECD's *Economic Outlook*, titled "Growth holds, but with thinner buffers":
+
+          - **World growth:** 3.2% in 2026, up from 2.9% in its September forecast, then 3.3% in 2027 and 2028.
+          - **Why higher:** a stronger third quarter in several countries, AI-related investment and trade, and government spending that softened the energy shock from the Middle East war.
+          - **Inflation:** G20 inflation 3.9% this year, still 2.8% in 2028, above central banks' usual 2% goals.
+          - **Risk:** if energy stays expensive and stock markets fall, world growth would be about 0.7 points lower in 2027.
+    citations:
+      - source: oecd-press
+        locator: whole article
+    checks:
+      - id: n1205-k-oecd
+        prompt: Name two reasons the OECD gave for raising its 2026 growth forecast.
+        answer: 'Any two of: a better-than-expected third quarter in several countries, AI-related investment and trade, and government support that absorbed the energy shock.'
+  - key: n1205-rbi
+    status: accepted
+    knowledge_id: e39e2168-97c8-4ae4-b7ac-ace645aac768
+    tags:
+      - news
+      - india
+      - economy
+    items:
+      - text: |
+          ## The RBI raises rates again
+      - text: |
+          **4 December.** The Reserve Bank of India's Monetary Policy Committee raised the *repo rate*, the rate at which it lends to banks, by 0.5 points to **6.00%**. It is the second rise in a row, after 0.25 points in October.
+
+          - **Why:** retail inflation reached 6.09% in October, above the RBI's 6% upper limit.
+          - **Growth:** still forecast at 7.5% for 2026–27.
+          - **Your loans:** banks have started raising lending rates, so floating-rate EMIs will go up.
+
+          Reports differ on whether the vote was unanimous or 5 to 1.
+    citations:
+      - source: angel-rbi
+        locator: whole article
+    checks:
+      - id: n1205-k-rbi
+        prompt: What pushed the RBI to raise the repo rate to 6%?
+        answer: Retail inflation of 6.09% in October, above the 6% upper limit of its tolerance band.
+  - key: n1205-delimitation
+    status: accepted
+    knowledge_id: 42794a89-772d-4933-a0b8-9b0bd70e26d1
+    tags:
+      - news
+      - india
+    items:
+      - text: |
+          ## Lok Sabha passes the delimitation and women's quota amendment
+      - text: |
+          **1 December.** The Lok Sabha passed the *Constitution (132nd Amendment) Bill, 2026* by 363 votes to 166, above the two-thirds a constitutional amendment needs. The bill would:
+
+          - **Enlarge legislatures:** 50% more seats in the Lok Sabha and state assemblies.
+          - **Freeze shares:** each state's share of Lok Sabha seats stays as it is until 2051.
+          - **Reserve seats for women** for 15 years, starting after the first delimitation under the new law, which suggests not in time for the 2029 election.
+
+          An earlier version, the 131st Amendment, was defeated. The row continues: Mamata Banerjee has warned INDIA bloc partners not to take back MPs who cross-voted. Amendments of this kind also need ratification by at least half the states.
+    citations:
+      - source: prs-132
+        locator: whole article
+      - source: outlook-132
+        locator: whole article
+    checks:
+      - id: n1205-k-delimitation
+        prompt: Why are women's reserved seats unlikely to apply in the 2029 Lok Sabha election?
+        answer: The reservation starts only after the first delimitation carried out under the new amendment, which is not expected before 2029.
+  - key: n1205-hooch
+    status: accepted
+    knowledge_id: afb20fe1-dbc3-4b53-ad36-870eb67fc103
+    tags:
+      - news
+      - india
+    items:
+      - text: |
+          ## Toxic liquor kills 37 in Odisha
+      - text: |
+          **This week.** Country liquor sold around Simulia in Balasore district has killed 37 people, according to reports on 5 December; the state had confirmed 25 by Friday. About 95 are in hospital, many seriously ill, and the toll may rise.
+
+          - **Cause:** doctors suspect *methanol*, a toxic alcohol, in the liquor. Victims are being given fomepizole, an antidote.
+          - **Response:** a Crime Branch investigation, due within two months; ten arrests; seven excise officials suspended.
+    citations:
+      - source: sambad-hooch
+        locator: whole article
+      - source: bs-hooch
+        locator: whole article
+    checks:
+      - id: n1205-k-hooch
+        prompt: What do doctors suspect made the Odisha liquor deadly?
+        answer: Methanol contamination in the country liquor.
+  - key: n1205-bolton
+    status: accepted
+    knowledge_id: 9de84a89-2235-4f64-b03b-5fb8d32c631b
+    tags:
+      - news
+      - world
+    items:
+      - text: |
+          ## John Bolton gets six months in prison
+      - text: |
+          **4 December.** John Bolton, 78, President Trump's former national security adviser, was sentenced to six months in prison and fined $2.25 million. He had pleaded guilty to keeping classified records while writing a book.
+
+          - **The case:** prosecutors said he sent more than 1,000 pages of classified material to family members through personal email, which a hacker tied to Iran's government later got into.
+          - **In court:** he said he had "erred seriously" and asked for probation. Judge Theodore Chuang said probation would be "insufficient".
+          - Trump, whom Bolton has criticised, called him a "total sleazebag".
+    citations:
+      - source: npr-bolton
+        locator: whole article
+      - source: cbs-bolton
+        locator: whole article
+    checks:
+      - id: n1205-k-bolton
+        prompt: Why did prosecutors treat Bolton's use of personal email as serious?
+        answer: He sent over 1,000 pages of classified material through it, and a hacker tied to Iran's government later accessed that email.
+decks:
+  - key: news-2026-12-05
+    status: accepted
+    knowledge_id: 19aaf0cf-9768-4520-a0bd-811b567a350e
+    title: The news, 5 December 2026
+    tags:
+      - news
+    cards:
+      - n1205-rekodiq
+      - n1205-kyiv
+      - n1205-sarov
+      - n1205-fujian
+      - n1205-hormuz
+      - n1205-huang
+      - n1205-nvda-filing
+      - n1205-jobs
+      - n1205-oecd
+      - n1205-rbi
+      - n1205-delimitation
+      - n1205-hooch
+      - n1205-bolton
+    checks:
+      - id: n1205-s
+        prompt: 'Several of today''s stories point the same way for money: name two signs that borrowing is getting more expensive, and one reason growth forecasts are still up.'
+        answer: The RBI raised its repo rate to 6% and banks are lifting lending rates; markets expect the US Fed to raise rates on 9 December. Growth forecasts are up because of AI investment and trade and a stronger third quarter (OECD).

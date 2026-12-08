@@ -81,7 +81,11 @@ func TestProposalValidate(t *testing.T) {
 		{"deck reached twice through nesting", func(p *Proposal) {
 			p.Tracks[0].Steps = []*ProposedStep{{Deck: "d2"}, {Track: "series"}}
 		}, "deck d2 appears more than once"},
-		{"step with deck and track", func(p *Proposal) { p.Tracks[0].Steps[0].Track = "series" }, "set either deck or track"},
+		{"step with deck and track", func(p *Proposal) { p.Tracks[0].Steps[0].Track = "series" }, "set exactly one of deck, track"},
+		{"steps that are already in Knowledge", func(p *Proposal) {
+			p.Tracks[0].Steps = append(p.Tracks[0].Steps, &ProposedStep{ExistingTrack: "t-old"}, &ProposedStep{ExistingDeck: "d-old"})
+		}, ""},
+		{"step with deck and existing track", func(p *Proposal) { p.Tracks[0].Steps[0].ExistingTrack = "t-old" }, "set exactly one of deck, track"},
 		{"unknown nested track", func(p *Proposal) { p.Tracks[0].Steps[1].Track = "zzz" }, "unknown track"},
 		{"unknown status", func(p *Proposal) { p.Cards[0].Status = "maybe" }, "unknown status"},
 	}

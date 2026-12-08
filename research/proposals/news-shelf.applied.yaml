@@ -1,0 +1,20 @@
+id: news-shelf
+spec_version: "0.6"
+model: claude-opus-5-5
+sources: []
+cards: []
+tracks:
+  - key: day-2026-12-05
+    status: accepted
+    knowledge_id: 6727b37c-0307-4109-acb8-ade07e917172
+    title: 5 December 2026
+    steps:
+      - existing_deck: 19aaf0cf-9768-4520-a0bd-811b567a350e
+  - key: news
+    status: edited
+    knowledge_id: f6c4833b-5e84-447e-883c-2fad850f246b
+    title: News
+    steps:
+      - existing_track: 30a36962-1a54-4bab-b852-8389f53aed8f
+      - existing_track: 79f4c1a7-a4b4-4d41-beef-47eeb6ee198c
+      - track: day-2026-12-05

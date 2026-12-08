@@ -1,0 +1,27 @@
+# The News shelf on home: one track, "News", whose steps are one track per
+# day, newest first. Each day's track (news, tech and finance decks) comes
+# from that day's daily-YYYY-MM-DD proposal.
+#
+# Home pins it just below "What is REL?" (REL_HOME_PINNED_TRACKS).
+#
+# To add a day: in news-shelf.applied.yaml, put the day's track id first in
+# the news track's steps, set the track's status to edited, and run
+#   go run ./cmd/relify -proposal research/proposals/news-shelf.applied.yaml \
+#     -accept-all -publish -out research/proposals/news-shelf.applied.yaml
+#
+# 5 December 2026 predates the daily tech and finance decks, so its track has
+# only the news deck.
+id: news-shelf
+spec_version: "0.6"
+model: claude-opus-5-5
+
+tracks:
+  - key: day-2026-12-05
+    title: "5 December 2026"
+    steps:
+      - existing_deck: 19aaf0cf-9768-4520-a0bd-811b567a350e
+  - key: news
+    title: "News"
+    steps:
+      - existing_track: 79f4c1a7-a4b4-4d41-beef-47eeb6ee198c
+      - track: day-2026-12-05

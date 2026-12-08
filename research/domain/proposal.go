@@ -230,10 +230,25 @@ type ProposedTrack struct {
 	Steps       []*ProposedStep `yaml:"steps" json:"steps" bson:"steps"`
 }
 
-// ProposedStep is one track step: exactly one of Deck and Track (keys).
+// ProposedStep is one track step: exactly one of Deck and Track (keys in
+// this proposal) or ExistingDeck and ExistingTrack (ids already in
+// Knowledge, such as a track published by an earlier proposal).
 type ProposedStep struct {
-	Deck  string `yaml:"deck,omitempty" json:"deck,omitempty" bson:"deck,omitempty"`
-	Track string `yaml:"track,omitempty" json:"track,omitempty" bson:"track,omitempty"`
+	Deck          string `yaml:"deck,omitempty" json:"deck,omitempty" bson:"deck,omitempty"`
+	Track         string `yaml:"track,omitempty" json:"track,omitempty" bson:"track,omitempty"`
+	ExistingDeck  string `yaml:"existing_deck,omitempty" json:"existingDeck,omitempty" bson:"existingDeck,omitempty"`
+	ExistingTrack string `yaml:"existing_track,omitempty" json:"existingTrack,omitempty" bson:"existingTrack,omitempty"`
+}
+
+// set counts how many of the step's four fields are filled.
+func (st *ProposedStep) set() int {
+	n := 0
+	for _, v := range []string{st.Deck, st.Track, st.ExistingDeck, st.ExistingTrack} {
+		if v != "" {
+			n++
+		}
+	}
+	return n
 }
 
 // Validate checks the proposal is well-formed: identity, sources, unique keys,
@@ -352,8 +367,8 @@ func (p *Proposal) Validate() error {
 		}
 		for i, st := range t.Steps {
 			switch {
-			case st == nil || (st.Deck == "") == (st.Track == ""):
-				add("track %s step %d: set either deck or track", t.Key, i+1)
+			case st == nil || st.set() != 1:
+				add("track %s step %d: set exactly one of deck, track, existing_deck and existing_track", t.Key, i+1)
 			case st.Deck != "" && !decks[st.Deck]:
 				add("track %s: unknown deck %q", t.Key, st.Deck)
 			case st.Track != "" && tracks[st.Track] == nil:
@@ -404,6 +419,9 @@ func (p *Proposal) flatten(key string, tracks map[string]*ProposedTrack) ([]stri
 					return err
 				}
 				continue
+			}
+			if st.Deck == "" {
+				continue // an existing deck or track: its contents are not in the proposal
 			}
 			if seen[st.Deck] {
 				return fmt.Errorf("deck %s appears more than once", st.Deck)

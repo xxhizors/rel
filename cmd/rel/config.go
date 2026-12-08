@@ -42,7 +42,7 @@ func LoadConfig() *Config {
 		// Comma-separated origins allowed to call the gateway from a browser.
 		GatewayAllowedOrigins: strings.Split(env("REL_GATEWAY_ALLOWED_ORIGINS", "http://localhost:3000"), ","),
 		// Comma-separated track titles pinned to the top of home, in order.
-		HomePinnedTracks: strings.Split(env("REL_HOME_PINNED_TRACKS", "What is REL?"), ","),
+		HomePinnedTracks: strings.Split(env("REL_HOME_PINNED_TRACKS", "What is REL?,News"), ","),
 		MongoURI:         env("REL_MONGO_URI", "mongodb://localhost:27017/?replicaSet=rs0&directConnection=true"),
 		MongoDatabase:    env("REL_MONGO_DATABASE", "rel"),
 		Neo4jURI:         env("REL_NEO4J_URI", "bolt://localhost:7687"),
