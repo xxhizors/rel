@@ -1439,7 +1439,11 @@ type DeckReaderWidget struct {
 	Ask *AskConfig `protobuf:"bytes,9,opt,name=ask,proto3" json:"ask,omitempty"`
 	// Where to open when the URL names no card: the card the reader left off
 	// on, 0-based. 0 for a deck not in progress.
-	StartIndex    int32 `protobuf:"varint,10,opt,name=start_index,json=startIndex,proto3" json:"start_index,omitempty"`
+	StartIndex int32 `protobuf:"varint,10,opt,name=start_index,json=startIndex,proto3" json:"start_index,omitempty"`
+	// Set when the deck was opened from another deck's further reading: the
+	// way back to the card it was opened from, labelled with that deck's
+	// title. "close" goes there too. Absent otherwise.
+	Back          *Button `protobuf:"bytes,11,opt,name=back,proto3" json:"back,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1542,6 +1546,13 @@ func (x *DeckReaderWidget) GetStartIndex() int32 {
 		return x.StartIndex
 	}
 	return 0
+}
+
+func (x *DeckReaderWidget) GetBack() *Button {
+	if x != nil {
+		return x.Back
+	}
+	return nil
 }
 
 // AskConfig is the wording of a card's Ask feature: the reader writes a
@@ -1647,8 +1658,11 @@ type ReaderCard struct {
 	// its current words. Its URL is in the deck's asset_urls.
 	AudioAssetId    string `protobuf:"bytes,6,opt,name=audio_asset_id,json=audioAssetId,proto3" json:"audio_asset_id,omitempty"`
 	AudioDurationMs int64  `protobuf:"varint,7,opt,name=audio_duration_ms,json=audioDurationMs,proto3" json:"audio_duration_ms,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The card's headline (its first heading), for the deck's outline. Empty
+	// when the card has none.
+	Headline      string `protobuf:"bytes,8,opt,name=headline,proto3" json:"headline,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReaderCard) Reset() {
@@ -1728,6 +1742,13 @@ func (x *ReaderCard) GetAudioDurationMs() int64 {
 		return x.AudioDurationMs
 	}
 	return 0
+}
+
+func (x *ReaderCard) GetHeadline() string {
+	if x != nil {
+		return x.Headline
+	}
+	return ""
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional
@@ -2161,7 +2182,7 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\timage_url\x18\x02 \x01(\tR\bimageUrl\"(\n" +
 	"\n" +
 	"TextWidget\x12\x1a\n" +
-	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\"\xf4\x03\n" +
+	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\"\xa0\x04\n" +
 	"\x10DeckReaderWidget\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x14\n" +
@@ -2175,7 +2196,8 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\x03ask\x18\t \x01(\v2\x19.rel.gateway.v1.AskConfigR\x03ask\x12\x1f\n" +
 	"\vstart_index\x18\n" +
 	" \x01(\x05R\n" +
-	"startIndex\x1a<\n" +
+	"startIndex\x12*\n" +
+	"\x04back\x18\v \x01(\v2\x16.rel.gateway.v1.ButtonR\x04back\x1a<\n" +
 	"\x0eAssetUrlsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xbc\x01\n" +
@@ -2188,7 +2210,7 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"shareIntro\x12\x16\n" +
 	"\x06thanks\x18\x05 \x01(\tR\x06thanks\x12\x1d\n" +
 	"\n" +
-	"max_length\x18\x06 \x01(\x05R\tmaxLength\"\xca\x02\n" +
+	"max_length\x18\x06 \x01(\x05R\tmaxLength\"\xe6\x02\n" +
 	"\n" +
 	"ReaderCard\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12\x18\n" +
@@ -2198,7 +2220,8 @@ const file_rel_gateway_v1_screens_proto_rawDesc = "" +
 	"\tcitations\x18\x04 \x03(\v2\x1a.rel.knowledge.v1.CitationR\tcitations\x12?\n" +
 	"\x0ffurther_reading\x18\x05 \x03(\v2\x16.rel.gateway.v1.ButtonR\x0efurtherReading\x12$\n" +
 	"\x0eaudio_asset_id\x18\x06 \x01(\tR\faudioAssetId\x12*\n" +
-	"\x11audio_duration_ms\x18\a \x01(\x03R\x0faudioDurationMs\"\xbe\x01\n" +
+	"\x11audio_duration_ms\x18\a \x01(\x03R\x0faudioDurationMs\x12\x1a\n" +
+	"\bheadline\x18\b \x01(\tR\bheadline\"\xbe\x01\n" +
 	"\fFinishWidget\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -2308,26 +2331,27 @@ var file_rel_gateway_v1_screens_proto_depIdxs = []int32{
 	9,  // 29: rel.gateway.v1.DeckReaderWidget.finish:type_name -> rel.gateway.v1.Action
 	9,  // 30: rel.gateway.v1.DeckReaderWidget.close:type_name -> rel.gateway.v1.Action
 	21, // 31: rel.gateway.v1.DeckReaderWidget.ask:type_name -> rel.gateway.v1.AskConfig
-	31, // 32: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
-	32, // 33: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
-	12, // 34: rel.gateway.v1.ReaderCard.further_reading:type_name -> rel.gateway.v1.Button
-	24, // 35: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
-	12, // 36: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
-	26, // 37: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
-	9,  // 38: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
-	2,  // 39: rel.gateway.v1.Step.read_state:type_name -> rel.gateway.v1.ReadState
-	12, // 40: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
-	5,  // 41: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
-	3,  // 42: rel.gateway.v1.ReaderService.RecordQuestion:input_type -> rel.gateway.v1.RecordQuestionRequest
-	0,  // 43: rel.gateway.v1.ReaderService.RecordProgress:input_type -> rel.gateway.v1.RecordProgressRequest
-	6,  // 44: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
-	4,  // 45: rel.gateway.v1.ReaderService.RecordQuestion:output_type -> rel.gateway.v1.RecordQuestionResponse
-	1,  // 46: rel.gateway.v1.ReaderService.RecordProgress:output_type -> rel.gateway.v1.RecordProgressResponse
-	44, // [44:47] is the sub-list for method output_type
-	41, // [41:44] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	12, // 32: rel.gateway.v1.DeckReaderWidget.back:type_name -> rel.gateway.v1.Button
+	31, // 33: rel.gateway.v1.ReaderCard.media_items:type_name -> rel.knowledge.v1.MediaItem
+	32, // 34: rel.gateway.v1.ReaderCard.citations:type_name -> rel.knowledge.v1.Citation
+	12, // 35: rel.gateway.v1.ReaderCard.further_reading:type_name -> rel.gateway.v1.Button
+	24, // 36: rel.gateway.v1.FinishWidget.checks:type_name -> rel.gateway.v1.FinishCheck
+	12, // 37: rel.gateway.v1.FinishWidget.actions:type_name -> rel.gateway.v1.Button
+	26, // 38: rel.gateway.v1.StepListWidget.steps:type_name -> rel.gateway.v1.Step
+	9,  // 39: rel.gateway.v1.Step.action:type_name -> rel.gateway.v1.Action
+	2,  // 40: rel.gateway.v1.Step.read_state:type_name -> rel.gateway.v1.ReadState
+	12, // 41: rel.gateway.v1.EmptyStateWidget.action:type_name -> rel.gateway.v1.Button
+	5,  // 42: rel.gateway.v1.ReaderService.GetScreen:input_type -> rel.gateway.v1.GetScreenRequest
+	3,  // 43: rel.gateway.v1.ReaderService.RecordQuestion:input_type -> rel.gateway.v1.RecordQuestionRequest
+	0,  // 44: rel.gateway.v1.ReaderService.RecordProgress:input_type -> rel.gateway.v1.RecordProgressRequest
+	6,  // 45: rel.gateway.v1.ReaderService.GetScreen:output_type -> rel.gateway.v1.GetScreenResponse
+	4,  // 46: rel.gateway.v1.ReaderService.RecordQuestion:output_type -> rel.gateway.v1.RecordQuestionResponse
+	1,  // 47: rel.gateway.v1.ReaderService.RecordProgress:output_type -> rel.gateway.v1.RecordProgressResponse
+	45, // [45:48] is the sub-list for method output_type
+	42, // [42:45] is the sub-list for method input_type
+	42, // [42:42] is the sub-list for extension type_name
+	42, // [42:42] is the sub-list for extension extendee
+	0,  // [0:42] is the sub-list for field type_name
 }
 
 func init() { file_rel_gateway_v1_screens_proto_init() }

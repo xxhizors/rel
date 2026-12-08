@@ -47,12 +47,18 @@ export function resolveAction(action: Action | undefined): Destination {
 
 /**
  * The app route for a screen. A deck read as part of a track keeps the track
- * in the query (`?track=`), so closing and finishing return to it.
+ * in the query (`?track=`), so closing and finishing return to it. A deck
+ * opened from further reading keeps its way back (`?from=`), and the way
+ * back opens its deck at a card (`?card=`).
  */
 export function screenPath(name: string, params: Record<string, string> = {}): Destination {
   const deckId = params["deck_id"];
   const trackId = params["track_id"];
-  const inTrack = trackId ? `?track=${encodeURIComponent(trackId)}` : "";
+  const query = new URLSearchParams();
+  if (trackId) query.set("track", trackId);
+  if (params["card"]) query.set("card", params["card"]);
+  if (params["from"]) query.set("from", params["from"]);
+  const inTrack = query.size > 0 ? `?${query.toString()}` : "";
   switch (name) {
     case Screens.home:
       return { kind: "path", path: "/" };

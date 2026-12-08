@@ -4,11 +4,15 @@ import { loadScreen } from "@/lib/screens";
 import { Screens } from "@rel/core";
 import type { Metadata } from "next";
 
-type Props = { params: Promise<{ deckId: string }>; searchParams: Promise<{ track?: string }> };
+type Props = { params: Promise<{ deckId: string }>; searchParams: Promise<{ track?: string; from?: string }> };
 
 async function screenParams({ params, searchParams }: Props) {
-  const [{ deckId }, { track }] = await Promise.all([params, searchParams]);
-  return { deck_id: deckId, track_id: typeof track === "string" ? track : undefined };
+  const [{ deckId }, { track, from }] = await Promise.all([params, searchParams]);
+  return {
+    deck_id: deckId,
+    track_id: typeof track === "string" ? track : undefined,
+    from: typeof from === "string" ? from : undefined,
+  };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -464,6 +465,71 @@ func TestPickChecksCapsTheFinishScreen(t *testing.T) {
 	for _, c := range cases {
 		if got := idsOf(pickChecks(mk("c", c.cards), mk("d", c.deck), FinishCheckLimit)); got != c.want {
 			t.Errorf("%d card and %d deck checks: got %s, want %s", c.cards, c.deck, got, c.want)
+		}
+	}
+}
+
+func TestFurtherReadingLeadsBack(t *testing.T) {
+	k := sampleKnowledge()
+	k.deck["r2"].FurtherReading = []*kpb.FurtherReading{{CardId: "c2", DeckId: "outro", DeckTitle: "Putting it together"}}
+
+	// From card 2 of r2, read in the track "learn".
+	link := get(t, k, ScreenDeck, map[string]string{ParamDeckID: "r2", ParamTrackID: "learn"}).
+		GetWidgets()[0].GetDeckReader().GetCards()[1].GetFurtherReading()[0].GetAction().GetOpenScreen().GetParams()
+	if link[ParamDeckID] != "outro" || link[ParamFrom] != "r2.2.learn" || link[ParamTrackID] != "" {
+		t.Fatalf("further reading opens on its own, with the way back: %v", link)
+	}
+
+	reader := get(t, k, ScreenDeck, link).GetWidgets()[0].GetDeckReader()
+	back := reader.GetBack()
+	want := map[string]string{ParamDeckID: "r2", ParamCard: "2", ParamTrackID: "learn"}
+	if back.GetLabel() != "Lag" || !maps.Equal(back.GetAction().GetOpenScreen().GetParams(), want) {
+		t.Fatalf("back = %+v", back)
+	}
+	if !maps.Equal(reader.GetClose().GetOpenScreen().GetParams(), want) {
+		t.Fatalf("close goes back too: %+v", reader.GetClose())
+	}
+	if reader.GetFinish().GetOpenScreen().GetParams()[ParamFrom] != "r2.2.learn" {
+		t.Fatal("finish keeps the way back")
+	}
+
+	finish := get(t, k, ScreenDeckFinish, link).GetWidgets()[0].GetFinish()
+	if a := finish.GetActions()[0]; a.GetLabel() != "Back to Lag" || !maps.Equal(a.GetAction().GetOpenScreen().GetParams(), want) {
+		t.Fatalf("finish leads back first: %+v", finish.GetActions())
+	}
+
+	plain := get(t, k, ScreenDeck, map[string]string{ParamDeckID: "r2"}).GetWidgets()[0].GetDeckReader()
+	if plain.GetBack() != nil {
+		t.Fatal("no way back for a deck opened directly")
+	}
+}
+
+func TestTrail(t *testing.T) {
+	trail := parseTrail("a.3,b.1.t,bad,c.x,d.0,e.2,f.4")
+	if got := formatTrail(trail); got != "b.1.t,e.2,f.4" {
+		t.Fatalf("malformed steps skipped, last %d kept: %q", TrailDepth, got)
+	}
+	// Going back one step keeps the rest of the trail.
+	if p := returnTo(trail).GetOpenScreen().GetParams(); p[ParamDeckID] != "f" || p[ParamCard] != "4" || p[ParamFrom] != "b.1.t,e.2" {
+		t.Fatalf("return = %v", p)
+	}
+	if len(parseTrail("")) != 0 {
+		t.Fatal("empty param, empty trail")
+	}
+}
+
+func TestHeadline(t *testing.T) {
+	text := func(md string) *kpb.MediaItem {
+		return &kpb.MediaItem{Content: &kpb.MediaItem_Text{Text: &kpb.TextContent{Markdown: md}}}
+	}
+	cases := map[string]*kpb.CardVersion{
+		"Gold edges up": {MediaItems: []*kpb.MediaItem{{Id: "img"}, text("\n## Gold edges up\n"), text("**8 December.** ...")}},
+		"":              {MediaItems: []*kpb.MediaItem{text("Plain text first")}},
+		"Small heading": {MediaItems: []*kpb.MediaItem{text("### Small heading")}},
+	}
+	for want, c := range cases {
+		if got := headline(c); got != want {
+			t.Errorf("headline = %q, want %q", got, want)
 		}
 	}
 }
