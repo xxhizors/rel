@@ -8,6 +8,7 @@ import { MediaItemView } from "../media/MediaItemView";
 import { ActionLink } from "../screen/ActionLink";
 import { AppHeader } from "../ui/AppHeader";
 import { AskPanel } from "./AskPanel";
+import { DeckOutline } from "./DeckOutline";
 import { ListenBar } from "./ListenBar";
 import { CardClock, sendProgress } from "@/lib/progress";
 
@@ -35,10 +36,14 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
   const index = params.has("card") ? cardIndexFromParam(params.get("card"), count) : Math.min(widget.startIndex, Math.max(count - 1, 0));
   const card = widget.cards[index];
   const finish = resolveAction(widget.finish);
+  // Going back from the first card leaves the deck, the way close does: to
+  // the card further reading came from, the track, or home.
+  const leave = resolveAction(widget.close);
   const atEnd = index === count - 1;
-  const atStart = index === 0;
   // While a question is being written, taps and keys don't turn the page.
   const [composing, setComposing] = useState(false);
+  // The list of the deck's cards, opened from the position or progress bar.
+  const [outlineOpen, setOutlineOpen] = useState(false);
 
   // The card on screen, updated as soon as the page turns: a key pressed right
   // after a tap can arrive before React re-renders with the new card.
@@ -80,7 +85,10 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
 
   const turnTo = useCallback(
     (to: number) => {
-      if (to < 0) return;
+      if (to < 0) {
+        if (leave.kind === "path") router.push(leave.path);
+        return;
+      }
       if (to >= count) {
         const last = widget.cards[count - 1];
         if (last) progress(last.cardId, true);
@@ -95,14 +103,14 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
       pos.current = to;
       window.scrollTo({ top: 0 });
     },
-    [count, finish, router, progress, widget.cards],
+    [count, finish, leave, router, progress, widget.cards],
   );
   const go = useCallback((by: 1 | -1) => turnTo(pos.current + by), [turnTo]);
   const listenable = widget.cards.some((c) => c.audioAssetId);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (composing || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (composing || outlineOpen || e.altKey || e.metaKey || e.ctrlKey) return;
       // Media controls and fields use the arrow keys themselves.
       if (e.target instanceof Element && e.target.closest("input, textarea, video, audio, iframe")) return;
       if (e.key === "ArrowRight") go(1);
@@ -110,7 +118,7 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, composing]);
+  }, [go, composing, outlineOpen]);
 
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
@@ -136,18 +144,53 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
     <div className="flex min-h-dvh flex-col">
       <AppHeader
         end={
-          <p className="text-[0.9rem] text-muted tabular-nums" aria-live="polite">
-            {index + 1} of {count}
-          </p>
+          <button
+            type="button"
+            onClick={() => setOutlineOpen(true)}
+            aria-haspopup="dialog"
+            aria-label={`Card ${index + 1} of ${count}. Show all cards`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-[0.9rem] text-muted tabular-nums hover:text-ink"
+          >
+            <span aria-live="polite">
+              {index + 1} of {count}
+            </span>
+            <ListIcon />
+          </button>
         }
-        below={<Progress index={index} count={count} />}
+        below={<Progress index={index} cards={widget.cards} onOpen={() => setOutlineOpen(true)} />}
       >
-        {/* Up to where the deck was opened from: its track, or home. */}
-        <ActionLink action={widget.close} label="Close deck" className="block truncate border-l border-line pl-3 font-serif text-[1rem] font-semibold hover:text-signal">
-          <span aria-hidden="true">{widget.title}</span>
-        </ActionLink>
+        <div className="border-l border-line pl-3">
+          {/* Opened from another deck's further reading: the way back to that card. */}
+          {widget.back && (
+            <ActionLink
+              action={widget.back.action}
+              label={`Back to ${widget.back.label}`}
+              className="flex max-w-full items-center gap-1 text-[0.8rem] leading-tight text-signal hover:underline"
+            >
+              <span aria-hidden="true">‹</span>
+              <span className="truncate">{widget.back.label}</span>
+            </ActionLink>
+          )}
+          {/* Up to where the deck was opened from: its track, the deck it came from, or home. */}
+          <ActionLink action={widget.close} label="Close deck" className="block truncate font-serif text-[1rem] font-semibold hover:text-signal">
+            <span aria-hidden="true">{widget.title}</span>
+          </ActionLink>
+        </div>
         <h1 className="sr-only">{widget.title}</h1>
       </AppHeader>
+      {outlineOpen && (
+        <DeckOutline
+          title={widget.title}
+          cards={widget.cards}
+          index={index}
+          estimatedMinutes={widget.estimatedMinutes}
+          onPick={(i) => {
+            setOutlineOpen(false);
+            turnTo(i);
+          }}
+          onClose={() => setOutlineOpen(false)}
+        />
+      )}
 
       <main
         className={`relative flex-1 cursor-pointer touch-pan-y select-text px-4 pt-4 ${listenable ? "pb-24" : "pb-10"}`}
@@ -190,7 +233,7 @@ export function DeckReaderWidget({ widget }: { widget: Reader }) {
           </CardFooter>
         </article>
 
-        <EdgeButton side="left" label="Back" disabled={atStart || composing} onClick={() => go(-1)} />
+        <EdgeButton side="left" label="Back" disabled={composing} onClick={() => go(-1)} />
         {atEnd ? (
           <ActionLink
             action={widget.finish}
@@ -233,26 +276,55 @@ function EdgeButton({ side, label, disabled, onClick }: { side: "left" | "right"
   );
 }
 
-/** One segment per card: the deck is a sequence, and you can see where you are in it. */
-function Progress({ index, count }: { index: number; count: number }) {
+/**
+ * One segment per card: the deck is a sequence, and you can see where you are
+ * in it. A dot under a segment marks a card with further reading. Tapping the
+ * bar shows the outline.
+ */
+function Progress({ index, cards, onOpen }: { index: number; cards: ReaderCard[]; onOpen: () => void }) {
+  const count = cards.length;
   return (
-    <div
-      role="progressbar"
-      aria-label="Progress through the deck"
-      aria-valuemin={1}
-      aria-valuemax={count}
-      aria-valuenow={index + 1}
-      className="mx-auto flex max-w-[42rem] gap-1 px-4 pb-2"
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Show all cards"
+      className="mx-auto block w-full max-w-[42rem] cursor-pointer px-4 pt-1 pb-1.5 sm:px-8"
     >
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
-          <span
-            className="block h-full rounded-full bg-signal transition-[width] duration-300"
-            style={{ width: i <= index ? "100%" : "0%" }}
-          />
-        </span>
-      ))}
-    </div>
+      <span
+        role="progressbar"
+        aria-label="Progress through the deck"
+        aria-valuemin={1}
+        aria-valuemax={count}
+        aria-valuenow={index + 1}
+        className="flex gap-1"
+      >
+        {cards.map((c, i) => (
+          <span key={i} className="flex flex-1 flex-col items-center gap-[3px]">
+            <span className="h-1 w-full overflow-hidden rounded-full bg-line">
+              <span
+                className="block h-full rounded-full bg-signal transition-[width] duration-300"
+                style={{ width: i <= index ? "100%" : "0%" }}
+              />
+            </span>
+            <span
+              data-further={c.furtherReading.length > 0 || undefined}
+              className={`size-1 rounded-full ${c.furtherReading.length > 0 ? (i <= index ? "bg-signal" : "bg-muted") : "bg-transparent"}`}
+            />
+          </span>
+        ))}
+      </span>
+    </button>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M5.5 4h8M5.5 8h8M5.5 12h8" />
+      <circle cx="2.5" cy="4" r="0.6" fill="currentColor" />
+      <circle cx="2.5" cy="8" r="0.6" fill="currentColor" />
+      <circle cx="2.5" cy="12" r="0.6" fill="currentColor" />
+    </svg>
   );
 }
 

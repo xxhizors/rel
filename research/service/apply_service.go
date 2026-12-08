@@ -287,6 +287,14 @@ func (a *applier) tracks(ctx context.Context) error {
 func (a *applier) steps(t *domain.ProposedTrack) ([]*kpb.TrackStep, error) {
 	out := make([]*kpb.TrackStep, len(t.Steps))
 	for i, st := range t.Steps {
+		switch {
+		case st.ExistingDeck != "":
+			out[i] = &kpb.TrackStep{Kind: kpb.TrackStepKind_TRACK_STEP_KIND_DECK, Id: st.ExistingDeck}
+			continue
+		case st.ExistingTrack != "":
+			out[i] = &kpb.TrackStep{Kind: kpb.TrackStepKind_TRACK_STEP_KIND_TRACK, Id: st.ExistingTrack}
+			continue
+		}
 		if st.Deck != "" {
 			id := a.knowledgeID(domain.NodeRef{Kind: domain.NodeDeck, Key: st.Deck})
 			if id == "" {

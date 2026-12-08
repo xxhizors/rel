@@ -7,7 +7,7 @@ export default async function HomePage() {
   const screen = await loadScreen(Screens.home);
   return (
     <>
-      <AppHeader>
+      <AppHeader wide>
         {/* Where the reader puts the deck title. */}
         <p className="truncate border-l border-line pl-3 font-serif text-[1rem] font-semibold text-muted">Read, evaluate, learn</p>
       </AppHeader>

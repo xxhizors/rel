@@ -106,9 +106,19 @@ describe("DeckReaderWidget", () => {
     expect(window.location.search).toBe("?card=1");
   });
 
-  it("the first screen has no Back", () => {
+  it("going back from the first card leaves the deck the way close does", () => {
+    const back = { label: "Tech news", action: openScreen("deck", { deck_id: "tech", card: "4" }) };
+    render(<DeckReaderWidget widget={create(DeckReaderWidgetSchema, { ...base, close: back.action, back, cards: widget.cards })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(push).toHaveBeenLastCalledWith("/decks/tech?card=4");
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" })));
+    expect(push).toHaveBeenCalledTimes(2);
+  });
+
+  it("a left tap on the first card of a deck opened on its own goes home", () => {
     render(<DeckReaderWidget widget={widget} />);
-    expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("main"), { clientX: 5, clientY: 300 });
+    expect(push).toHaveBeenLastCalledWith("/");
   });
 
   it("the last screen offers Finish deck", () => {
@@ -155,5 +165,59 @@ describe("DeckReaderWidget", () => {
     const nav = screen.getByRole("navigation", { name: "Further reading" });
     expect(nav.querySelector("a")?.getAttribute("href")).toBe("/decks/bills");
     expect(nav.textContent).toContain("India's 2026 delimitation bills");
+  });
+
+  it("opened from further reading, leads back to the card it came from", () => {
+    const back = { label: "Tech news", action: openScreen("deck", { deck_id: "tech", card: "4", from: "x.1" }) };
+    render(<DeckReaderWidget widget={create(DeckReaderWidgetSchema, { ...base, close: back.action, back, cards: widget.cards })} />);
+    const link = screen.getByRole("link", { name: "Back to Tech news" });
+    expect(link.getAttribute("href")).toBe("/decks/tech?card=4&from=x.1");
+    expect(screen.getByRole("link", { name: "Close deck" }).getAttribute("href")).toBe("/decks/tech?card=4&from=x.1");
+  });
+
+  it("without a way back, shows no breadcrumb", () => {
+    render(<DeckReaderWidget widget={widget} />);
+    expect(screen.queryByRole("link", { name: /^Back to/ })).toBeNull();
+  });
+
+  it("lists the deck's cards by headline and goes to the one picked", async () => {
+    const outlined = create(DeckReaderWidgetSchema, {
+      ...base,
+      cards: [
+        { ...card("c1", "First idea"), headline: "Markets rise" },
+        { ...card("c2", "Second idea"), headline: "Rupee firms", furtherReading: [{ label: "The rupee", action: openScreen("deck", { deck_id: "r" }) }] },
+        card("c3", "Third idea"),
+      ],
+    });
+    search = new URLSearchParams("card=2");
+    render(<DeckReaderWidget widget={outlined} />);
+    await userEvent.click(screen.getByRole("button", { name: "Card 2 of 3. Show all cards" }));
+    const dialog = screen.getByRole("dialog");
+    const items = Array.from(dialog.querySelectorAll("li button")).map((b) => b.getAttribute("aria-label"));
+    expect(items).toEqual(["Card 1, Markets rise, Read", "Card 2, Rupee firms, You are here, has further reading", "Card 3, Card 3"]);
+    // Arrow keys don't turn the page under the list.
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })));
+    expect(window.location.search).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: "Card 3, Card 3" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.location.search).toBe("?card=3");
+  });
+
+  it("closes the list with Escape", async () => {
+    render(<DeckReaderWidget widget={widget} />);
+    await userEvent.click(screen.getByRole("button", { name: "Show all cards" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("marks cards with further reading on the progress bar", () => {
+    const marked = create(DeckReaderWidgetSchema, {
+      ...base,
+      cards: [card("c1", "a"), { ...card("c2", "b"), furtherReading: [{ label: "More", action: openScreen("deck", { deck_id: "m" }) }] }],
+    });
+    const { container } = render(<DeckReaderWidget widget={marked} />);
+    const dots = container.querySelectorAll("[role=progressbar] [data-further]");
+    expect(dots.length).toBe(1);
   });
 });

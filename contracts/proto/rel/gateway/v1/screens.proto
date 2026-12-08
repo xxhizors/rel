@@ -227,6 +227,10 @@ message DeckReaderWidget {
   // Where to open when the URL names no card: the card the reader left off
   // on, 0-based. 0 for a deck not in progress.
   int32 start_index = 10;
+  // Set when the deck was opened from another deck's further reading: the
+  // way back to the card it was opened from, labelled with that deck's
+  // title. "close" goes there too. Absent otherwise.
+  Button back = 11;
 }
 
 // AskConfig is the wording of a card's Ask feature: the reader writes a
@@ -256,6 +260,9 @@ message ReaderCard {
   // its current words. Its URL is in the deck's asset_urls.
   string audio_asset_id = 6;
   int64 audio_duration_ms = 7;
+  // The card's headline (its first heading), for the deck's outline. Empty
+  // when the card has none.
+  string headline = 8;
 }
 
 // FinishWidget ends a deck: a message, the deck's checks as optional

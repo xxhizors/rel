@@ -31,6 +31,12 @@ const (
 	// ParamTrackID is the track a deck is read as part of: it decides where
 	// "close" goes and what "Next" is on the finish screen.
 	ParamTrackID = "track_id"
+	// ParamFrom is the way back for a deck opened from another deck's
+	// further reading (see trail.go).
+	ParamFrom = "from"
+	// ParamCard opens the deck reader at a card, numbered from 1. Only the
+	// way back sets it; the app keeps the reader's own position.
+	ParamCard = "card"
 )
 
 // FinishCheckLimit is how many questions the finish screen asks at most:
@@ -120,9 +126,9 @@ func (s *ScreenService) GetScreen(ctx context.Context, client Client, name strin
 	case ScreenTrack:
 		screen, err = s.track(ctx, params[ParamTrackID])
 	case ScreenDeck:
-		screen, err = s.deck(ctx, params[ParamDeckID], params[ParamTrackID])
+		screen, err = s.deck(ctx, params[ParamDeckID], params[ParamTrackID], parseTrail(params[ParamFrom]))
 	case ScreenDeckFinish:
-		screen, err = s.deckFinish(ctx, params[ParamDeckID], params[ParamTrackID])
+		screen, err = s.deckFinish(ctx, params[ParamDeckID], params[ParamTrackID], parseTrail(params[ParamFrom]))
 	default:
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("unknown screen %q", name))
 	}
@@ -245,9 +251,11 @@ func (s *ScreenService) track(ctx context.Context, trackID string) (*pb.Screen, 
 }
 
 // deck: the deck reader. Read as part of a track, "close" returns to the
-// track and "finish" carries it on. A deck that is not published gets an
-// empty state, so the app needs no special case.
-func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.Screen, error) {
+// track and "finish" carries it on. Opened from another deck's further
+// reading (trail), "close" and "back" return to the card it came from. A
+// deck that is not published gets an empty state, so the app needs no
+// special case.
+func (s *ScreenService) deck(ctx context.Context, deckID, trackID string, trail []trailStep) (*pb.Screen, error) {
 	res, screen, err := s.publishedDeck(ctx, ScreenDeck, deckID)
 	if res == nil {
 		return screen, err
@@ -268,11 +276,19 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 	if err != nil {
 		return nil, err
 	}
+	// Further reading opens with the way back to the card it is on.
+	cardNumber := map[string]int{}
+	for i, c := range res.GetCards() {
+		if _, ok := cardNumber[c.GetCardId()]; !ok {
+			cardNumber[c.GetCardId()] = i + 1
+		}
+	}
 	further := map[string][]*pb.Button{}
 	for _, f := range res.GetFurtherReading() {
+		here := trailStep{deckID: d.GetDeckId(), card: max(cardNumber[f.GetCardId()], 1), trackID: trackID}
 		further[f.GetCardId()] = append(further[f.GetCardId()], &pb.Button{
 			Label:  f.GetDeckTitle(),
-			Action: openScreen(ScreenDeck, map[string]string{ParamDeckID: f.GetDeckId()}),
+			Action: openScreen(ScreenDeck, withTrail(map[string]string{ParamDeckID: f.GetDeckId()}, append(slices.Clone(trail), here))),
 		})
 	}
 	cards := make([]*pb.ReaderCard, len(res.GetCards()))
@@ -283,6 +299,7 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			MediaItems:     c.GetMediaItems(),
 			Citations:      c.GetProvenance().GetCitations(),
 			FurtherReading: further[c.GetCardId()],
+			Headline:       headline(c),
 		}
 		if a := audio[c.GetCardId()]; a != nil && a.GetVersion() == c.GetVersion() {
 			cards[i].AudioAssetId, cards[i].AudioDurationMs = a.GetAssetId(), a.GetDurationMs()
@@ -292,6 +309,15 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 	if trackID != "" {
 		closeTo = openScreen(ScreenTrack, map[string]string{ParamTrackID: trackID})
 	}
+	var back *pb.Button
+	if len(trail) > 0 {
+		cat, err := s.catalogue(ctx)
+		if err != nil {
+			return nil, err
+		}
+		back = cat.backButton(trail)
+		closeTo = back.GetAction()
+	}
 	return &pb.Screen{Name: ScreenDeck, Title: d.GetTitle(), Widgets: []*pb.Widget{
 		{Id: "reader", Kind: &pb.Widget_DeckReader{DeckReader: &pb.DeckReaderWidget{
 			DeckId:           d.GetDeckId(),
@@ -300,8 +326,9 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 			Cards:            cards,
 			AssetUrls:        urls,
 			EstimatedMinutes: res.GetStats().GetEstimatedMinutes(),
-			Finish:           openScreen(ScreenDeckFinish, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID)),
+			Finish:           openScreen(ScreenDeckFinish, withTrail(withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID), trail)),
 			Close:            closeTo,
+			Back:             back,
 			Ask:              askConfig(),
 			StartIndex:       s.startIndex(ctx, d.GetDeckId(), d.GetVersion()),
 		}}},
@@ -310,7 +337,8 @@ func (s *ScreenService) deck(ctx context.Context, deckID, trackID string) (*pb.S
 
 // deck_finish: what the reader sees after the last card. Read as part of a
 // track, it offers the next deck in the track (nested tracks flattened).
-func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string) (*pb.Screen, error) {
+// Opened from further reading, it leads back to the card it came from.
+func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string, trail []trailStep) (*pb.Screen, error) {
 	res, screen, err := s.publishedDeck(ctx, ScreenDeckFinish, deckID)
 	if res == nil {
 		return screen, err
@@ -329,10 +357,18 @@ func (s *ScreenService) deckFinish(ctx context.Context, deckID, trackID string) 
 	checks := pickChecks(cardChecks, deckChecks, FinishCheckLimit)
 
 	message := plural(int(res.GetStats().GetCardCount()), "card") + " · " + minutes(res.GetStats().GetEstimatedMinutes())
-	again := openScreen(ScreenDeck, withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID))
+	again := openScreen(ScreenDeck, withTrail(withTrack(map[string]string{ParamDeckID: d.GetDeckId()}, trackID), trail))
 	actions := []*pb.Button{{Label: "Back to home", Action: openScreen(ScreenHome, nil)}, {Label: "Read again", Action: again}}
 
-	if trackID != "" {
+	if len(trail) > 0 {
+		cat, err := s.catalogue(ctx)
+		if err != nil {
+			return nil, err
+		}
+		back := cat.backButton(trail)
+		back.Label = "Back to " + back.GetLabel()
+		actions = []*pb.Button{back, {Label: "Read again", Action: again}, {Label: "Back to home", Action: openScreen(ScreenHome, nil)}}
+	} else if trackID != "" {
 		cat, err := s.catalogue(ctx)
 		if err != nil {
 			return nil, err
