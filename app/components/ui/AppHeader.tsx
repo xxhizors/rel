@@ -7,16 +7,19 @@ type Props = {
   end?: React.ReactNode;
   /** Shown under the bar, e.g. a progress bar. */
   below?: React.ReactNode;
+  /** Line up with a wide page (home's shelves) rather than a reading column. */
+  wide?: boolean;
 };
 
 /**
  * The bar at the top of a screen: REL on the left always goes home; the
  * middle names the screen; the right holds the screen's own controls.
  */
-export function AppHeader({ children, end, below }: Props) {
+export function AppHeader({ children, end, below, wide = false }: Props) {
   return (
     <header className="sticky top-0 z-10 bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/75">
-      <div className="mx-auto flex max-w-[42rem] items-center gap-3 px-4 pt-2.5 pb-2">
+      {/* Same width and padding as the page below it, so REL lines up with the content. */}
+      <div className={`mx-auto flex ${wide ? "max-w-5xl" : "max-w-[42rem]"} items-center gap-3 px-4 pt-2.5 pb-2 sm:px-8`}>
         <Link
           href="/"
           aria-label="Home"
